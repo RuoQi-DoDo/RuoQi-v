@@ -50,7 +50,7 @@ class HomePage extends StatelessWidget {
               // 标签与动作在右），窄屏由卡片自身退化为纵向堆叠。
               for (var i = 0; i < _entries.length; i++) ...[
                 if (i > 0) const SizedBox(height: RuQiSpacing.sm),
-                _EntryCard(entry: _entries[i]),
+                _EntryCard(entry: _entries[i], index: i),
               ],
               const SizedBox(height: RuQiSpacing.xl),
               const _PageFooter(),
@@ -68,7 +68,7 @@ const double _contentMaxWidth = 1000;
 /// 卡片宽于该值时用横向版式（图标在左、动作在右）。
 const double _wideCardBreakpoint = 680;
 
-/// 顶栏：品牌 + 版本徽标成组在左，右侧是背景模式切换。
+/// 顶栏：品牌在左，右侧是背景模式切换。
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.themeMode, this.onThemeModeChanged});
 
@@ -86,6 +86,8 @@ class _TopBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.lg),
           child: Row(
             children: [
+              const RuQiBrandMark(size: 24),
+              const SizedBox(width: RuQiSpacing.xs),
               Text(
                 'RuoQi-Business',
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -93,8 +95,6 @@ class _TopBar extends StatelessWidget {
                   color: colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(width: RuQiSpacing.xs),
-              const AppBadge(appName: 'business-pc', version: '1.0.0'),
               const Spacer(),
               RuQiThemeModeSwitch(
                 themeMode: themeMode,
@@ -224,9 +224,10 @@ class _Entry {
 
 /// 入口卡片：图标 + 标题 + 说明 + 页面清单 + 标签，悬停时描边转主色并轻微上浮。
 class _EntryCard extends StatefulWidget {
-  const _EntryCard({required this.entry});
+  const _EntryCard({required this.entry, required this.index});
 
   final _Entry entry;
+  final int index;
 
   @override
   State<_EntryCard> createState() => _EntryCardState();
@@ -274,8 +275,15 @@ class _EntryCardState extends State<_EntryCard> {
             borderRadius: radius,
             onTap: () => PrototypeDialog.show(
               context,
-              title: widget.entry.dialogTitle,
-              child: widget.entry.builder(),
+              initialIndex: widget.index,
+              apps: [
+                for (final entry in _entries)
+                  PrototypeApp(
+                    label: entry.title,
+                    title: entry.dialogTitle,
+                    builder: entry.builder,
+                  ),
+              ],
             ),
             child: Padding(
               padding: const EdgeInsets.all(RuQiSpacing.lg),

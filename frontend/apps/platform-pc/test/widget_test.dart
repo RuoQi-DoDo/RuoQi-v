@@ -16,28 +16,34 @@ void main() {
     expect(find.text('RuoQi-Platform'), findsOneWidget);
     expect(find.text('系统管理'), findsOneWidget);
     expect(find.text('系统全局管理'), findsOneWidget);
-    expect(find.text('运营后台'), findsOneWidget);
+    expect(find.text('租户运营后台'), findsOneWidget);
     expect(find.text('租户管理后台'), findsOneWidget);
+    expect(find.text('管理后台'), findsNothing);
+    expect(find.text('一账通 ID'), findsNothing);
+    expect(find.text('运营端'), findsNothing);
+    expect(find.text('SSO'), findsNothing);
     expect(find.text('WMS管理'), findsOneWidget);
     expect(find.text('仓库管理后台'), findsOneWidget);
-    expect(find.text('platform-pc · v1.0.0'), findsOneWidget);
+    expect(find.text('WMS'), findsNothing);
+    expect(find.text('规则引擎'), findsNothing);
+    expect(find.text('platform-pc · v1.0.0'), findsNothing);
 
     // 整页文案可选中复制：页头、卡片、页脚都在 SelectionArea 内。
     expect(
       find.ancestor(
-        of: find.text('platform-pc · v1.0.0'),
+        of: find.text('平台工作台'),
         matching: find.byType(SelectionArea),
       ),
       findsOneWidget,
     );
 
-    // 版本徽标跟在品牌文案右侧同一行，右侧是背景模式切换 + 账号菜单。
+    // 品牌图标与文字在左，背景模式切换和账号菜单依次靠右。
+    expect(find.byType(RuQiBrandMark), findsOneWidget);
+    final logo = tester.getCenter(find.byType(RuQiBrandMark));
     final brand = tester.getCenter(find.text('RuoQi-Platform'));
-    final badge = tester.getCenter(find.text('platform-pc · v1.0.0'));
     final switchCenter = tester.getCenter(find.byType(RuQiThemeModeSwitch));
-    expect(badge.dx, greaterThan(brand.dx));
-    expect((badge.dy - brand.dy).abs(), lessThan(6));
-    expect(switchCenter.dx, greaterThan(badge.dx));
+    expect(logo.dx, lessThan(brand.dx));
+    expect(switchCenter.dx, greaterThan(brand.dx));
     expect(
       tester.getRect(find.byTooltip('账号菜单')).left,
       greaterThan(switchCenter.dx),
@@ -95,6 +101,30 @@ void main() {
     // 内容区为个人资料正文（左侧菜单已选中「个人资料」）。
     expect(find.text('更换头像'), findsOneWidget);
     expect(find.text('个人资料'), findsWidgets);
+  });
+
+  testWidgets('个人档案可通过应用菜单切换其它后台', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const PlatformApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('账号菜单'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('个人资料'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('个人中心'), findsOneWidget);
+    await tester.tap(find.byTooltip('切换应用'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, '个人档案'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(MenuItemButton, 'WMS管理'));
+    await tester.pumpAndSettle();
+    expect(find.text('WMS管理'), findsNWidgets(2));
+    expect(find.byTooltip('切换应用'), findsOneWidget);
   });
 
   testWidgets('账号菜单「退出」经二次确认后给出退出反馈', (tester) async {
@@ -188,12 +218,40 @@ void main() {
     await tester.pumpWidget(const PlatformApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('运营后台'));
+    await tester.tap(find.text('租户运营后台'));
     await tester.pumpAndSettle();
-    // 控制台顶栏与首页卡片同名，因此是 2 处；外壳带「退出」。
-    expect(find.text('运营后台'), findsNWidgets(2));
-    expect(find.text('退出'), findsOneWidget);
+    // 控制台顶栏与首页卡片同名，因此是 2 处；外壳带返回工作台图标。
+    expect(find.text('租户运营后台'), findsNWidgets(2));
+    expect(find.byTooltip('返回工作台'), findsOneWidget);
 
     tester.view.reset();
+  });
+
+  testWidgets('平台控制台应用菜单可切换后台', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const PlatformApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('系统管理'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('切换应用'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('切换应用'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, '系统管理'), findsOneWidget);
+    expect(find.widgetWithText(MenuItemButton, '个人档案'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.tap(find.widgetWithText(MenuItemButton, '租户运营后台'));
+    await tester.pumpAndSettle();
+    expect(find.text('租户运营后台'), findsNWidgets(2));
+
+    await tester.tap(find.byTooltip('切换应用'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, '系统管理'));
+    await tester.pumpAndSettle();
+    expect(find.text('管理后台'), findsOneWidget);
+    expect(find.byTooltip('切换应用'), findsOneWidget);
   });
 }

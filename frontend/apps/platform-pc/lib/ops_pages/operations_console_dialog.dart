@@ -13,17 +13,34 @@ import 'operations_sidebar.dart';
 
 /// 运营后台（租户管理后台）入口弹窗。
 class OperationsConsoleDialog {
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(
+    BuildContext context, {
+    List<String> appLabels = const [],
+    int selectedAppIndex = -1,
+    ValueChanged<int>? onAppSelected,
+  }) {
     return showDialog<void>(
       context: context,
       barrierColor: Theme.of(context).colorScheme.scrim,
-      builder: (_) => const _OperationsConsoleDialog(),
+      builder: (_) => _OperationsConsoleDialog(
+        appLabels: appLabels,
+        selectedAppIndex: selectedAppIndex,
+        onAppSelected: onAppSelected,
+      ),
     );
   }
 }
 
 class _OperationsConsoleDialog extends StatefulWidget {
-  const _OperationsConsoleDialog();
+  const _OperationsConsoleDialog({
+    this.appLabels = const [],
+    this.selectedAppIndex = -1,
+    this.onAppSelected,
+  });
+
+  final List<String> appLabels;
+  final int selectedAppIndex;
+  final ValueChanged<int>? onAppSelected;
 
   @override
   State<_OperationsConsoleDialog> createState() =>
@@ -51,8 +68,11 @@ class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
         children: [
           // 顶部导航栏：品牌 + 退出
           ConsoleTopBar(
-            title: '运营后台',
+            title: '租户运营后台',
             onExit: () => Navigator.of(context).pop(),
+            appLabels: widget.appLabels,
+            selectedAppIndex: widget.selectedAppIndex,
+            onAppSelected: widget.onAppSelected,
           ),
           Expanded(
             child: Row(

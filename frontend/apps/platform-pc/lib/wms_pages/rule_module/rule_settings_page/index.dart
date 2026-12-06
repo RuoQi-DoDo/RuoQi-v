@@ -91,16 +91,22 @@ class WmsRuleSidebar extends StatefulWidget {
 
 class _WmsRuleSidebarState extends State<WmsRuleSidebar> {
   String _query = '';
-  final Set<String> _collapsed = {};
+  late Set<String> _expandedCategories;
 
   String get _selectedCategoryId =>
       wmsRulePageById(widget.selectedPageId).categoryId;
 
   @override
+  void initState() {
+    super.initState();
+    _expandedCategories = {_selectedCategoryId};
+  }
+
+  @override
   void didUpdateWidget(covariant WmsRuleSidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedPageId != widget.selectedPageId) {
-      _collapsed.remove(_selectedCategoryId);
+      _expandedCategories.add(_selectedCategoryId);
     }
   }
 
@@ -182,24 +188,21 @@ class _WmsRuleSidebarState extends State<WmsRuleSidebar> {
     required bool forceExpanded,
   }) {
     final theme = Theme.of(context);
-    final expanded =
-        forceExpanded ||
-        (!_collapsed.contains(category.id) &&
-            (_selectedCategoryId == category.id ||
-                !wmsRuleCategories.any(
-                  (item) => item.id == _selectedCategoryId,
-                )));
+    final expanded = forceExpanded || _expandedCategories.contains(category.id);
     return [
       InkWell(
         onTap: () {
           setState(() {
-            if (expanded && !forceExpanded) {
-              _collapsed.add(category.id);
-            } else {
-              _collapsed.remove(category.id);
+            if (!forceExpanded) {
+              if (expanded) {
+                _expandedCategories.remove(category.id);
+              } else {
+                _expandedCategories.add(category.id);
+              }
             }
           });
-          if (pages.isNotEmpty &&
+          if (!expanded &&
+              pages.isNotEmpty &&
               wmsRulePageById(widget.selectedPageId).categoryId !=
                   category.id) {
             widget.onSelected(pages.first);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:common/common.dart';
@@ -87,7 +89,17 @@ class HomePage extends StatelessWidget {
                     builder: (context, constraints) {
                       final cards = [
                         for (final entry in _entries)
-                          _ConsoleEntryCard(entry: entry),
+                          _ConsoleEntryCard(
+                            entry: entry,
+                            onOpen: () => _openPlatformConsole(
+                              context,
+                              entry.console,
+                              themeMode: themeMode,
+                              onThemeModeChanged: onThemeModeChanged,
+                              accent: accent,
+                              onAccentChanged: onAccentChanged,
+                            ),
+                          ),
                       ];
                       final columns = constraints.maxWidth >= 900
                           ? 3
@@ -123,15 +135,16 @@ class HomePage extends StatelessWidget {
 }
 
 /// 账号菜单「个人资料」：打开个人中心（personal_pages）。
-void openPlatformProfile(
+Future<void> openPlatformProfile(
   BuildContext context, {
   ThemeMode? themeMode,
   ValueChanged<ThemeMode>? onThemeModeChanged,
   Color? accent,
   ValueChanged<Color>? onAccentChanged,
 }) {
-  PersonalConsoleDialog.show(
+  return _openPlatformConsole(
     context,
+    _PlatformConsole.profile,
     themeMode: themeMode,
     onThemeModeChanged: onThemeModeChanged,
     accent: accent,
@@ -176,7 +189,7 @@ const double _twoColumnBreakpoint = 760;
 
 /// 顶栏内容：与正文共用同一条内容栏（maxWidth 1000 + 24 水平内边距），
 /// 这样左侧品牌、右侧开关和下方卡片的左右边缘严格对齐。
-/// 版本徽标紧跟在品牌文案之后成组，右侧是背景模式切换 + 账号菜单。
+/// 左侧是品牌文案，右侧是背景模式切换 + 账号菜单。
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.themeMode,
@@ -201,6 +214,8 @@ class _TopBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.lg),
           child: Row(
             children: [
+              const RuQiBrandMark(size: 24),
+              const SizedBox(width: RuQiSpacing.xs),
               Text(
                 'RuoQi-Platform',
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -208,8 +223,6 @@ class _TopBar extends StatelessWidget {
                   color: colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(width: RuQiSpacing.xs),
-              const AppBadge(appName: 'platform-pc', version: '1.0.0'),
               const Spacer(),
               RuQiThemeModeSwitch(
                 themeMode: themeMode,
@@ -241,26 +254,108 @@ const _entries = <_ConsoleEntry>[
     title: '系统管理',
     subtitle: '系统全局管理',
     modules: '设置 · 用户 · 权限 · 菜单 · 基础 · 语言 · 日志',
-    tags: ['管理后台', '一账通 ID'],
-    onOpen: SystemSettingsDialog.show,
+    console: _PlatformConsole.system,
   ),
   _ConsoleEntry(
     icon: Icons.dashboard_customize_outlined,
-    title: '运营后台',
+    title: '租户运营后台',
     subtitle: '租户管理后台',
     modules: '租户 · 团队空间 · 项目 · API 授权 · 个人中心',
-    tags: ['运营端', 'SSO'],
-    onOpen: OperationsConsoleDialog.show,
+    console: _PlatformConsole.operations,
   ),
   _ConsoleEntry(
     icon: Icons.warehouse_outlined,
     title: 'WMS管理',
     subtitle: '仓库管理后台',
     modules: '规则设置 · 出库作业 · 入库作业 · 仓内作业',
-    tags: ['WMS', '规则引擎'],
-    onOpen: WmsConsoleDialog.show,
+    console: _PlatformConsole.wms,
   ),
 ];
+
+enum _PlatformConsole {
+  system('系统管理'),
+  operations('租户运营后台'),
+  wms('WMS管理'),
+  profile('个人档案');
+
+  const _PlatformConsole(this.label);
+
+  final String label;
+}
+
+Future<void> _openPlatformConsole(
+  BuildContext context,
+  _PlatformConsole selected, {
+  ThemeMode? themeMode,
+  ValueChanged<ThemeMode>? onThemeModeChanged,
+  Color? accent,
+  ValueChanged<Color>? onAccentChanged,
+}) {
+  final labels = [for (final app in _PlatformConsole.values) app.label];
+  final onAppSelected = (int index) => _switchPlatformConsole(
+    context,
+    _PlatformConsole.values[index],
+    themeMode: themeMode,
+    onThemeModeChanged: onThemeModeChanged,
+    accent: accent,
+    onAccentChanged: onAccentChanged,
+  );
+  return switch (selected) {
+    _PlatformConsole.system => SystemSettingsDialog.show(
+      context,
+      appLabels: labels,
+      selectedAppIndex: selected.index,
+      onAppSelected: onAppSelected,
+    ),
+    _PlatformConsole.operations => OperationsConsoleDialog.show(
+      context,
+      appLabels: labels,
+      selectedAppIndex: selected.index,
+      onAppSelected: onAppSelected,
+    ),
+    _PlatformConsole.wms => WmsConsoleDialog.show(
+      context,
+      appLabels: labels,
+      selectedAppIndex: selected.index,
+      onAppSelected: onAppSelected,
+    ),
+    _PlatformConsole.profile => PersonalConsoleDialog.show(
+      context,
+      themeMode: themeMode,
+      onThemeModeChanged: onThemeModeChanged,
+      accent: accent,
+      onAccentChanged: onAccentChanged,
+      appLabels: labels,
+      selectedAppIndex: selected.index,
+      onAppSelected: onAppSelected,
+    ),
+  };
+}
+
+void _switchPlatformConsole(
+  BuildContext context,
+  _PlatformConsole selected, {
+  ThemeMode? themeMode,
+  ValueChanged<ThemeMode>? onThemeModeChanged,
+  Color? accent,
+  ValueChanged<Color>? onAccentChanged,
+}) {
+  Navigator.of(context).pop();
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (context.mounted) {
+      unawaited(
+        _openPlatformConsole(
+          context,
+          selected,
+          themeMode: themeMode,
+          onThemeModeChanged: onThemeModeChanged,
+          accent: accent,
+          onAccentChanged: onAccentChanged,
+        ),
+      );
+    }
+  });
+}
 
 class _ConsoleEntry {
   const _ConsoleEntry({
@@ -268,8 +363,7 @@ class _ConsoleEntry {
     required this.title,
     required this.subtitle,
     required this.modules,
-    required this.tags,
-    required this.onOpen,
+    required this.console,
   });
 
   final IconData icon;
@@ -281,10 +375,7 @@ class _ConsoleEntry {
   /// 体系内的模块清单，用 `·` 分隔。
   final String modules;
 
-  /// 卡片底部的能力标签，对应入口页的 `.tag` 胶囊。
-  final List<String> tags;
-
-  final void Function(BuildContext context) onOpen;
+  final _PlatformConsole console;
 }
 
 class _PageHeader extends StatelessWidget {
@@ -311,7 +402,7 @@ class _PageHeader extends StatelessWidget {
         const SizedBox(height: RuQiSpacing.sm),
         Text(
           '三个工作入口：系统管理面向系统全局管理，'
-          '运营后台面向租户管理后台，WMS管理提供仓库管理后台。'
+          '租户运营后台面向租户管理后台，WMS管理提供仓库管理后台。'
           '入口在弹窗内打开，关闭后回到本页。',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: muted,
@@ -339,11 +430,12 @@ class _PageFooter extends StatelessWidget {
   }
 }
 
-/// 入口卡片：图标 + 标题 + 说明 + 能力标签，悬停时底色转 #FAFAFA 并轻微上浮。
+/// 入口卡片：图标 + 标题 + 说明 + 打开动作，悬停时底色转 #FAFAFA 并轻微上浮。
 class _ConsoleEntryCard extends StatefulWidget {
-  const _ConsoleEntryCard({required this.entry});
+  const _ConsoleEntryCard({required this.entry, required this.onOpen});
 
   final _ConsoleEntry entry;
+  final VoidCallback onOpen;
 
   @override
   State<_ConsoleEntryCard> createState() => _ConsoleEntryCardState();
@@ -396,7 +488,7 @@ class _ConsoleEntryCardState extends State<_ConsoleEntryCard> {
           type: MaterialType.transparency,
           child: InkWell(
             borderRadius: radius,
-            onTap: () => entry.onOpen(context),
+            onTap: widget.onOpen,
             child: Padding(
               padding: const EdgeInsets.all(RuQiSpacing.lg),
               child: Column(
@@ -460,63 +552,30 @@ class _ConsoleEntryCardState extends State<_ConsoleEntryCard> {
                     ],
                   ),
                   const SizedBox(height: RuQiSpacing.md),
-                  Row(
-                    children: [
-                      for (final tag in entry.tags) ...[
-                        _TagPill(label: tag),
-                        const SizedBox(width: RuQiSpacing.xs),
-                      ],
-                      const Spacer(),
-                      Text(
-                        '打开',
-                        style: theme.textTheme.labelLarge?.copyWith(
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '打开',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: RuQiSpacing.xxs),
+                        Icon(
+                          Icons.arrow_forward,
+                          size: 18,
                           color: colorScheme.primary,
                         ),
-                      ),
-                      const SizedBox(width: RuQiSpacing.xxs),
-                      Icon(
-                        Icons.arrow_forward,
-                        size: 18,
-                        color: colorScheme.primary,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 能力标签，样式对应入口页的 `.tag` 胶囊。
-class _TagPill extends StatelessWidget {
-  const _TagPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final ext = theme.extension<RuQiThemeExtension>();
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: RuQiSpacing.xs + 2,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        // 规范 §6.6 `tag-outline`：1px hairlineStrong + onSurfaceVariant 文本。
-        border: Border.all(
-          color: ext?.hairlineStrong ?? theme.colorScheme.outline,
-        ),
-      ),
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );

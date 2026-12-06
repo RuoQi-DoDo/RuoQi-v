@@ -20,7 +20,7 @@ class _PlatformAppState extends State<PlatformApp> {
   /// 由首页顶栏右上角的三档切换或 个人中心 → 主题 修改。
   ThemeMode _themeMode = ThemeMode.light;
 
-  /// 强调色：默认青色，可由 个人中心 → 主题 更换。
+  /// 强调色：默认紫色，可由 个人中心 → 主题 更换。
   Color _accent = defaultAccentColor;
 
   @override

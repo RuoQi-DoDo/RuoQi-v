@@ -19,6 +19,9 @@ class PersonalConsoleDialog {
     ValueChanged<ThemeMode>? onThemeModeChanged,
     Color? accent,
     ValueChanged<Color>? onAccentChanged,
+    List<String> appLabels = const [],
+    int selectedAppIndex = -1,
+    ValueChanged<int>? onAppSelected,
   }) {
     return showDialog<void>(
       context: context,
@@ -28,6 +31,9 @@ class PersonalConsoleDialog {
         onThemeModeChanged: onThemeModeChanged,
         accent: accent,
         onAccentChanged: onAccentChanged,
+        appLabels: appLabels,
+        selectedAppIndex: selectedAppIndex,
+        onAppSelected: onAppSelected,
       ),
     );
   }
@@ -39,12 +45,18 @@ class _PersonalConsoleDialog extends StatefulWidget {
     this.onThemeModeChanged,
     this.accent,
     this.onAccentChanged,
+    this.appLabels = const [],
+    this.selectedAppIndex = -1,
+    this.onAppSelected,
   });
 
   final ThemeMode? themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
   final Color? accent;
   final ValueChanged<Color>? onAccentChanged;
+  final List<String> appLabels;
+  final int selectedAppIndex;
+  final ValueChanged<int>? onAppSelected;
 
   @override
   State<_PersonalConsoleDialog> createState() => _PersonalConsoleDialogState();
@@ -94,6 +106,9 @@ class _PersonalConsoleDialogState extends State<_PersonalConsoleDialog> {
           ConsoleTopBar(
             title: '个人中心',
             onExit: () => Navigator.of(context).pop(),
+            appLabels: widget.appLabels,
+            selectedAppIndex: widget.selectedAppIndex,
+            onAppSelected: widget.onAppSelected,
           ),
           Expanded(
             child: Row(

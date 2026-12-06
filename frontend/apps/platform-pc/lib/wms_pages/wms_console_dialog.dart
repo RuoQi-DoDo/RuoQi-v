@@ -9,11 +9,20 @@ import 'rule_module/rule_settings_page/index.dart';
 
 /// WMS管理入口：全屏控制台弹窗，关闭后回到平台工作台。
 class WmsConsoleDialog {
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(
+    BuildContext context, {
+    List<String> appLabels = const [],
+    int selectedAppIndex = -1,
+    ValueChanged<int>? onAppSelected,
+  }) {
     return showDialog<void>(
       context: context,
       barrierColor: Theme.of(context).colorScheme.scrim,
-      builder: (_) => const _WmsConsoleDialog(),
+      builder: (_) => _WmsConsoleDialog(
+        appLabels: appLabels,
+        selectedAppIndex: selectedAppIndex,
+        onAppSelected: onAppSelected,
+      ),
     );
   }
 }
@@ -38,7 +47,15 @@ enum _WmsConsoleSection {
 }
 
 class _WmsConsoleDialog extends StatefulWidget {
-  const _WmsConsoleDialog();
+  const _WmsConsoleDialog({
+    this.appLabels = const [],
+    this.selectedAppIndex = -1,
+    this.onAppSelected,
+  });
+
+  final List<String> appLabels;
+  final int selectedAppIndex;
+  final ValueChanged<int>? onAppSelected;
 
   @override
   State<_WmsConsoleDialog> createState() => _WmsConsoleDialogState();
@@ -57,6 +74,9 @@ class _WmsConsoleDialogState extends State<_WmsConsoleDialog> {
           ConsoleTopBar(
             title: 'WMS管理',
             onExit: () => Navigator.of(context).pop(),
+            appLabels: widget.appLabels,
+            selectedAppIndex: widget.selectedAppIndex,
+            onAppSelected: widget.onAppSelected,
           ),
           Expanded(
             child: Row(

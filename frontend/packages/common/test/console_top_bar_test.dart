@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 控制台顶栏（规范 §6.7）：品牌 + 标题 + 板块 Tab 在左，
-/// 退出按钮固定贴住右上角。
+/// 返回工作台按钮固定贴住右上角。
 void main() {
   const screen = Size(1440, 900);
 
@@ -11,6 +11,9 @@ void main() {
     WidgetTester tester, {
     String title = 'XX运营后台',
     List<String> tabs = const [],
+    List<String> appLabels = const [],
+    int selectedAppIndex = -1,
+    ValueChanged<int>? onAppSelected,
   }) async {
     tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1.0;
@@ -27,6 +30,9 @@ void main() {
                 sectionIndex: 0,
                 onSectionSelected: (_) {},
                 onExit: () {},
+                appLabels: appLabels,
+                selectedAppIndex: selectedAppIndex,
+                onAppSelected: onAppSelected,
               ),
               const Expanded(child: SizedBox()),
             ],
@@ -36,16 +42,20 @@ void main() {
     );
   }
 
-  /// 退出按钮到窗口右边缘的距离。
+  /// 返回工作台按钮到窗口右边缘的距离。
   double exitRightGap(WidgetTester tester) {
-    final rect = tester.getRect(find.widgetWithText(OutlinedButton, '退出'));
+    final rect = tester.getRect(
+      find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
+    );
     return screen.width - rect.right;
   }
 
-  testWidgets('无板块 Tab 时退出按钮贴右上角', (tester) async {
+  testWidgets('无板块 Tab 时返回工作台按钮贴右上角', (tester) async {
     await pumpTopBar(tester);
 
-    final rect = tester.getRect(find.widgetWithText(OutlinedButton, '退出'));
+    final rect = tester.getRect(
+      find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
+    );
     // 顶栏高 56：按钮上半部分位于顶栏内，即右上角而非顶栏中部。
     expect(rect.top, lessThan(28));
     expect(rect.height, lessThanOrEqualTo(56));
@@ -55,7 +65,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('有板块 Tab 时退出按钮贴右上角', (tester) async {
+  testWidgets('有板块 Tab 时返回工作台按钮贴右上角', (tester) async {
     await pumpTopBar(
       tester,
       title: 'XX管理后台',
@@ -65,12 +75,12 @@ void main() {
     expect(
       exitRightGap(tester),
       lessThanOrEqualTo(RuQiSpacing.md + 0.5),
-      reason: 'Tab 数量变化不应把退出按钮推离右上角',
+      reason: 'Tab 数量变化不应把返回工作台按钮推离右上角',
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('窄屏下标题省略，退出按钮仍在右上角', (tester) async {
+  testWidgets('窄屏下标题省略，返回工作台按钮仍在右上角', (tester) async {
     tester.view.physicalSize = const Size(414, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -80,10 +90,7 @@ void main() {
         home: Scaffold(
           body: Column(
             children: [
-              ConsoleTopBar(
-                title: '伙伴 App — 伙伴移动端',
-                onExit: () {},
-              ),
+              ConsoleTopBar(title: '伙伴 App — 伙伴移动端', onExit: () {}),
               const Expanded(child: SizedBox()),
             ],
           ),
@@ -91,16 +98,22 @@ void main() {
       ),
     );
 
-    final rect = tester.getRect(find.widgetWithText(OutlinedButton, '退出'));
+    final rect = tester.getRect(
+      find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
+    );
     expect(414 - rect.right, lessThanOrEqualTo(RuQiSpacing.md + 0.5));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('退出按钮为中性描边，默认不使用主色', (tester) async {
+  testWidgets('返回工作台按钮使用小程序图标和中性描边', (tester) async {
     await pumpTopBar(tester);
 
-    final button = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, '退出'),
+    expect(find.byTooltip('返回工作台'), findsOneWidget);
+    expect(find.byIcon(Icons.radio_button_checked_rounded), findsOneWidget);
+    expect(find.text('返回工作台'), findsNothing);
+
+    final button = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
     );
     final style = button.style!;
     expect(
@@ -111,5 +124,34 @@ void main() {
       style.foregroundColor!.resolve(const <WidgetState>{}),
       const Color(0xFF64748B),
     );
+  });
+
+  testWidgets('品牌直接使用 favicon 的 RQ 标识，不套方框', (tester) async {
+    await pumpTopBar(tester);
+
+    expect(find.byType(RuQiBrandMark), findsOneWidget);
+    expect(find.byKey(const ValueKey('ruoqi-brand-mark-logo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('console-brand-mark')), findsNothing);
+    expect(find.byIcon(Icons.bolt_rounded), findsNothing);
+  });
+
+  testWidgets('品牌右侧的应用菜单可切换当前应用', (tester) async {
+    var selectedIndex = -1;
+    await pumpTopBar(
+      tester,
+      appLabels: const ['客户', '商户', '伙伴'],
+      selectedAppIndex: 0,
+      onAppSelected: (index) => selectedIndex = index,
+    );
+
+    expect(find.byTooltip('切换应用'), findsOneWidget);
+    await tester.tap(find.text('RuoQi'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, '客户'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(MenuItemButton, '伙伴'));
+    await tester.pumpAndSettle();
+    expect(selectedIndex, 2);
   });
 }

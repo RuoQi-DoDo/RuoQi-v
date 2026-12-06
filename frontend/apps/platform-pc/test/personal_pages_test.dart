@@ -39,8 +39,10 @@ void main() {
       expect(inSidebar(label), findsOneWidget, reason: '左侧菜单应有 $label');
     }
 
-    // 退出按钮仍贴右上角（共用 ConsoleTopBar）。
-    final exit = tester.getRect(find.widgetWithText(OutlinedButton, '退出'));
+    // 返回工作台按钮仍贴右上角（共用 ConsoleTopBar）。
+    final exit = tester.getRect(
+      find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
+    );
     expect(screenWidth - exit.right, lessThanOrEqualTo(RuQiSpacing.md + 0.5));
     expect(exit.top, lessThan(28));
 
@@ -100,14 +102,24 @@ void main() {
     expect(find.text('自定义您的应用程序主题。'), findsOneWidget);
     expect(find.text('背景'), findsOneWidget);
     expect(find.text('强调色'), findsOneWidget);
-    // 外壳未注入外观设置时按「跟随系统」显示，强调色退回默认青色。
+    // 外壳未注入外观设置时按「跟随系统」显示，强调色退回默认紫色。
     expect(find.text('跟随系统'), findsOneWidget);
-    expect(find.text('青色'), findsOneWidget);
+    expect(find.text('紫色'), findsOneWidget);
     // 三档背景 + 九档强调色。
     for (final label in ['跟随系统', '亮色', '暗色']) {
       expect(find.byTooltip(label), findsOneWidget, reason: '背景应有 $label');
     }
-    for (final label in ['绿色', '青色', '蓝色', '靛蓝', '紫色', '琥珀', '橙色', '红色', '玫红']) {
+    for (final label in [
+      '绿色',
+      '青色',
+      '蓝色',
+      '靛蓝',
+      '紫色',
+      '琥珀',
+      '橙色',
+      '红色',
+      '玫红',
+    ]) {
       expect(find.byTooltip(label), findsOneWidget, reason: '强调色应有 $label');
     }
     expect(tester.takeException(), isNull);
@@ -129,12 +141,12 @@ void main() {
     await tester.tap(inSidebar('主题'));
     await tester.pumpAndSettle();
 
-    // 默认强调色 = 青
-    const teal = Color(0xFF0D9488);
-    expect(find.text('青色'), findsOneWidget);
+    // 默认强调色 = 紫
+    const purple = Color(0xFF9333EA);
+    expect(find.text('紫色'), findsOneWidget);
     expect(
       Theme.of(tester.element(find.text('强调色'))).colorScheme.primary,
-      teal,
+      purple,
     );
 
     // 背景 → 暗色
@@ -145,16 +157,16 @@ void main() {
       ThemeMode.dark,
     );
 
-    // 强调色 → 紫色
-    await tester.tap(find.byTooltip('紫色'));
+    // 强调色 → 青色
+    await tester.tap(find.byTooltip('青色'));
     await tester.pumpAndSettle();
-    const purple = Color(0xFF9333EA);
+    const teal = Color(0xFF0D9488);
     expect(
       Theme.of(tester.element(find.text('强调色'))).colorScheme.primary,
-      purple,
+      teal,
     );
     // 当前取值跟随更新（左侧菜单选中态用的是 primaryContainer）。
-    expect(find.text('紫色'), findsOneWidget);
+    expect(find.text('青色'), findsOneWidget);
 
     // 切到别的页面再回到主题页，取值仍是刚选的那套。
     await tester.tap(inSidebar('本地化'));
@@ -162,7 +174,7 @@ void main() {
     await tester.tap(inSidebar('主题'));
     await tester.pumpAndSettle();
     expect(find.text('暗色'), findsOneWidget);
-    expect(find.text('紫色'), findsOneWidget);
+    expect(find.text('青色'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

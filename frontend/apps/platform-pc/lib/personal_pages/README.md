@@ -19,5 +19,5 @@
   `onOpenPage` 回调切换左侧菜单选中项；整页路由单独打开时退化为 push。
 - 主题页的取值来自应用外壳（`PlatformApp` 的 `themeMode` / `accent`），
   改完立即生效：背景走 `MaterialApp.themeMode`，强调色走 `ruoQiTheme(accent:)`。
-- 色板与默认值在 `lib/appearance.dart`：默认强调色为**青色**，末档玫红即
+- 色板与默认值在 `lib/appearance.dart`：默认强调色为**紫色**，末档玫红即
   规范品牌色（选它等同于恢复设计规范默认取色）。
