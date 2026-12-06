@@ -39,8 +39,10 @@ void main() {
       expect(inSidebar(label), findsOneWidget, reason: '左侧菜单应有 $label');
     }
 
-    // 退出按钮仍贴右上角（共用 ConsoleTopBar）。
-    final exit = tester.getRect(find.widgetWithText(OutlinedButton, '退出'));
+    // 返回工作台按钮仍贴右上角（共用 ConsoleTopBar）。
+    final exit = tester.getRect(
+      find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
+    );
     expect(screenWidth - exit.right, lessThanOrEqualTo(RuQiSpacing.md + 0.5));
     expect(exit.top, lessThan(28));
 

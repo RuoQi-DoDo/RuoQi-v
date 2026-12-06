@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ruoqi_platform_pc/ops_pages/operations_console_dialog.dart';
+import 'package:ruoqi_platform_pc/ops_pages/operations_sidebar.dart';
 
 void main() {
   Future<void> openDialog(WidgetTester tester) async {
@@ -31,6 +32,11 @@ void main() {
     return false;
   }
 
+  Finder inSidebar(String label) => find.descendant(
+    of: find.byType(OperationsSidebar),
+    matching: find.text(label),
+  );
+
   testWidgets('业务静态页打开不出现原型顶部菜单', (tester) async {
     await openDialog(tester);
 
@@ -58,6 +64,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('租户列表').hitTestable(), findsWidgets);
     expect(find.text('开户审核').hitTestable(), findsWidgets);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('展开新板块时保留其它已展开板块', (tester) async {
+    await openDialog(tester);
+
+    await tester.tap(inSidebar('项目').first);
+    await tester.pumpAndSettle();
+
+    expect(inSidebar('租户列表'), findsOneWidget);
+    expect(inSidebar('开户审核'), findsOneWidget);
+    expect(inSidebar('项目列表'), findsOneWidget);
+    expect(inSidebar('变更审核'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

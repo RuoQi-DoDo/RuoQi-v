@@ -241,7 +241,6 @@ const _entries = <_ConsoleEntry>[
     title: '系统管理',
     subtitle: '系统全局管理',
     modules: '设置 · 用户 · 权限 · 菜单 · 基础 · 语言 · 日志',
-    tags: ['管理后台', '一账通 ID'],
     onOpen: SystemSettingsDialog.show,
   ),
   _ConsoleEntry(
@@ -249,7 +248,6 @@ const _entries = <_ConsoleEntry>[
     title: '租户运营后台',
     subtitle: '租户管理后台',
     modules: '租户 · 团队空间 · 项目 · API 授权 · 个人中心',
-    tags: ['运营端', 'SSO'],
     onOpen: OperationsConsoleDialog.show,
   ),
   _ConsoleEntry(
@@ -257,7 +255,6 @@ const _entries = <_ConsoleEntry>[
     title: 'WMS管理',
     subtitle: '仓库管理后台',
     modules: '规则设置 · 出库作业 · 入库作业 · 仓内作业',
-    tags: ['WMS', '规则引擎'],
     onOpen: WmsConsoleDialog.show,
   ),
 ];
@@ -268,7 +265,6 @@ class _ConsoleEntry {
     required this.title,
     required this.subtitle,
     required this.modules,
-    required this.tags,
     required this.onOpen,
   });
 
@@ -280,9 +276,6 @@ class _ConsoleEntry {
 
   /// 体系内的模块清单，用 `·` 分隔。
   final String modules;
-
-  /// 卡片底部的能力标签，对应入口页的 `.tag` 胶囊。
-  final List<String> tags;
 
   final void Function(BuildContext context) onOpen;
 }
@@ -339,7 +332,7 @@ class _PageFooter extends StatelessWidget {
   }
 }
 
-/// 入口卡片：图标 + 标题 + 说明 + 能力标签，悬停时底色转 #FAFAFA 并轻微上浮。
+/// 入口卡片：图标 + 标题 + 说明 + 打开动作，悬停时底色转 #FAFAFA 并轻微上浮。
 class _ConsoleEntryCard extends StatefulWidget {
   const _ConsoleEntryCard({required this.entry});
 
@@ -460,63 +453,30 @@ class _ConsoleEntryCardState extends State<_ConsoleEntryCard> {
                     ],
                   ),
                   const SizedBox(height: RuQiSpacing.md),
-                  Row(
-                    children: [
-                      for (final tag in entry.tags) ...[
-                        _TagPill(label: tag),
-                        const SizedBox(width: RuQiSpacing.xs),
-                      ],
-                      const Spacer(),
-                      Text(
-                        '打开',
-                        style: theme.textTheme.labelLarge?.copyWith(
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '打开',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: RuQiSpacing.xxs),
+                        Icon(
+                          Icons.arrow_forward,
+                          size: 18,
                           color: colorScheme.primary,
                         ),
-                      ),
-                      const SizedBox(width: RuQiSpacing.xxs),
-                      Icon(
-                        Icons.arrow_forward,
-                        size: 18,
-                        color: colorScheme.primary,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 能力标签，样式对应入口页的 `.tag` 胶囊。
-class _TagPill extends StatelessWidget {
-  const _TagPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final ext = theme.extension<RuQiThemeExtension>();
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: RuQiSpacing.xs + 2,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        // 规范 §6.6 `tag-outline`：1px hairlineStrong + onSurfaceVariant 文本。
-        border: Border.all(
-          color: ext?.hairlineStrong ?? theme.colorScheme.outline,
-        ),
-      ),
-      child: Text(
-        label,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );

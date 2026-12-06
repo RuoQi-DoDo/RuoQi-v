@@ -7,7 +7,7 @@ import 'theme/tokens.dart';
 ///
 /// `surface` 背景 + `onSurface` 文本、高 56、无阴影；
 /// 左侧 Logo + 标题，中间板块 Tab（选中项主色 + 下划线指示条），
-/// 右侧退出按钮（`button-secondary` 样式）。
+/// 右侧返回工作台按钮（`button-secondary` 样式）。
 ///
 /// 平台端「系统管理 / 运营后台」与业务端「客户 / 商户 / 伙伴」的弹窗
 /// 共用这一条顶栏，保证各端弹窗顶部完全一致。
@@ -48,7 +48,7 @@ class ConsoleTopBar extends StatelessWidget {
       child: Row(
         children: [
           // 左侧整组（品牌 + 标题 + 板块 Tab）吃掉剩余宽度，标题 flex
-          // 分到的空档留在组内；退出按钮是行尾的非 flex 项，始终贴右上角。
+          // 分到的空档留在组内；返回按钮是行尾的非 flex 项，始终贴右上角。
           Expanded(
             child: Row(
               children: [
@@ -73,7 +73,7 @@ class ConsoleTopBar extends StatelessWidget {
                   color: theme.colorScheme.outlineVariant,
                 ),
                 const SizedBox(width: RuQiSpacing.sm),
-                // 窄屏（移动端弹窗）里标题让位给右侧退出按钮，超长省略。
+                // 窄屏（移动端弹窗）里标题让位给右侧返回按钮，超长省略。
                 Flexible(
                   child: Text(
                     title,
@@ -100,11 +100,22 @@ class ConsoleTopBar extends StatelessWidget {
               left: RuQiSpacing.sm,
               right: RuQiSpacing.md,
             ),
-            child: OutlinedButton(
+            child: IconButton(
               onPressed: onExit,
+              tooltip: '返回工作台',
+              // 参考微信小程序的“外圆 + 中心圆点”标记。
+              icon: const Icon(Icons.radio_button_checked_rounded, size: 14),
               // 次按钮：默认中性描边，hover / 聚焦才亮主色。
-              style: RuQiButtonStyles.secondary(context),
-              child: const Text('退出'),
+              style: RuQiButtonStyles.secondary(context).copyWith(
+                minimumSize: const WidgetStatePropertyAll(Size(32, 28)),
+                maximumSize: const WidgetStatePropertyAll(Size(32, 28)),
+                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                shape: const WidgetStatePropertyAll(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                  ),
+                ),
+              ),
             ),
           ),
         ],

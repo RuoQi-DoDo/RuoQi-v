@@ -19,6 +19,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder inRuleSidebar(String label) => find.descendant(
+    of: find.byKey(const ValueKey('wms-rule-sidebar')),
+    matching: find.text(label),
+  );
+
   testWidgets('WMS 规则控制台展示四类规则与默认约束页', (tester) async {
     await openWms(tester);
 
@@ -117,6 +122,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(WmsRuleEditorView), findsNothing);
     expect(find.text('规则设置 / 入库规则 / 质检'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('展开其它规则分类时保留已展开分类', (tester) async {
+    await openWms(tester);
+
+    await tester.tap(inRuleSidebar('入库规则'));
+    await tester.pumpAndSettle();
+
+    expect(inRuleSidebar('约束设置'), findsOneWidget);
+    expect(inRuleSidebar('单据编码'), findsOneWidget);
+    expect(inRuleSidebar('货位推荐'), findsOneWidget);
+    expect(inRuleSidebar('质检'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

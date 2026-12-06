@@ -18,8 +18,14 @@ void main() {
     expect(find.text('系统全局管理'), findsOneWidget);
     expect(find.text('租户运营后台'), findsOneWidget);
     expect(find.text('租户管理后台'), findsOneWidget);
+    expect(find.text('管理后台'), findsNothing);
+    expect(find.text('一账通 ID'), findsNothing);
+    expect(find.text('运营端'), findsNothing);
+    expect(find.text('SSO'), findsNothing);
     expect(find.text('WMS管理'), findsOneWidget);
     expect(find.text('仓库管理后台'), findsOneWidget);
+    expect(find.text('WMS'), findsNothing);
+    expect(find.text('规则引擎'), findsNothing);
     expect(find.text('platform-pc · v1.0.0'), findsOneWidget);
 
     // 整页文案可选中复制：页头、卡片、页脚都在 SelectionArea 内。
@@ -190,9 +196,9 @@ void main() {
 
     await tester.tap(find.text('租户运营后台'));
     await tester.pumpAndSettle();
-    // 控制台顶栏与首页卡片同名，因此是 2 处；外壳带「退出」。
+    // 控制台顶栏与首页卡片同名，因此是 2 处；外壳带返回工作台图标。
     expect(find.text('租户运营后台'), findsNWidgets(2));
-    expect(find.text('退出'), findsOneWidget);
+    expect(find.byTooltip('返回工作台'), findsOneWidget);
 
     tester.view.reset();
   });

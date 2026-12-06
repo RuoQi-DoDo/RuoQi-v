@@ -63,8 +63,8 @@ class OperationsSidebar extends StatefulWidget {
 class _OperationsSidebarState extends State<OperationsSidebar> {
   String _query = '';
 
-  /// 用户折叠的节点路径；板块组默认只展开包含当前选中页的那一个。
-  final Set<String> _collapsed = {};
+  /// 已展开的板块路径；默认只展开包含当前选中页的板块，之后允许多组同时展开。
+  late Set<String> _expandedSections;
 
   String get _selectedSection {
     final id = widget.selectedId;
@@ -77,6 +77,23 @@ class _OperationsSidebarState extends State<OperationsSidebar> {
       }
     }
     return '';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _expandedSections = {_selectedSection};
+  }
+
+  @override
+  void didUpdateWidget(covariant OperationsSidebar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedId != widget.selectedId) {
+      final section = _selectedSection;
+      if (section.isNotEmpty) {
+        _expandedSections.add(section);
+      }
+    }
   }
 
   @override
@@ -185,13 +202,9 @@ class _OperationsSidebarState extends State<OperationsSidebar> {
     if (_query.isNotEmpty) {
       return true;
     }
-    if (_collapsed.contains(node.path)) {
-      return false;
-    }
-    // 板块组默认只展开包含当前选中页的那一个。
     final isSection = node.item == null && node.children.isNotEmpty;
     if (isSection) {
-      return node.path == _selectedSection;
+      return _expandedSections.contains(node.path);
     }
     return true;
   }
@@ -206,9 +219,9 @@ class _OperationsSidebarState extends State<OperationsSidebar> {
     }
     setState(() {
       if (expanded) {
-        _collapsed.add(node.path);
+        _expandedSections.remove(node.path);
       } else {
-        _collapsed.remove(node.path);
+        _expandedSections.add(node.path);
         // 展开板块组时顺带打开其第一个页面。
         if (isSection) {
           final first = node.children.firstWhere(

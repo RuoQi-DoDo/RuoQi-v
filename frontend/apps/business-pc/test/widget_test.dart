@@ -23,13 +23,13 @@ void main() {
     await tester.tap(find.text('伙伴'));
     await tester.pumpAndSettle();
 
-    // 弹窗 = 控制台顶栏（标题 + 退出）+ 原型正文
+    // 弹窗 = 控制台顶栏（标题 + 返回工作台）+ 原型正文
     expect(find.text('伙伴 PC — 合作伙伴中心'), findsOneWidget);
-    expect(find.text('退出'), findsOneWidget);
+    expect(find.byTooltip('返回工作台'), findsOneWidget);
     // 工作台仍在弹窗之后
     expect(find.text('业务工作台'), findsOneWidget);
 
-    await tester.tap(find.text('退出'));
+    await tester.tap(find.byIcon(Icons.radio_button_checked_rounded));
     await tester.pumpAndSettle();
     expect(find.text('伙伴 PC — 合作伙伴中心'), findsNothing);
     expect(find.text('业务工作台'), findsOneWidget);

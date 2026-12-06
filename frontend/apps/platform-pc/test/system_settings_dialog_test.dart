@@ -66,7 +66,10 @@ void main() {
     for (final tab in ['设置', '用户', '权限', '菜单', '基础', '语言', '日志']) {
       expect(inTopBar(tester, tab), isTrue, reason: '顶部 Tab 应有 $tab');
     }
-    expect(inTopBar(tester, '退出'), isTrue);
+    final exit = tester.getRect(
+      find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
+    );
+    expect(exit.top, lessThan(65), reason: '返回工作台图标应位于顶部导航栏');
     // 左侧菜单带搜索框（参照 权限 页）
     expect(find.text('搜索菜单'), findsOneWidget);
 
