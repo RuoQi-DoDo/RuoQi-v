@@ -8,7 +8,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamToken, IamUser }
 import common.api
-import common.crypt
+import common.auth.verification
 import service.iam_service.iam_api.token
 
 // ═══ Handler ═══
@@ -39,7 +39,7 @@ fn login_by_sms_domain(req &LoginBySmsReq) ! {
 	if req.mobile == '' {
 		return error('mobile is required')
 	}
-	if req.opt_num == '' || req.opt_token == '' {
+	if req.otp_code == '' || req.otp_token == '' {
 		return error('OTP is required')
 	}
 }
@@ -48,8 +48,8 @@ fn login_by_sms_domain(req &LoginBySmsReq) ! {
 pub struct LoginBySmsReq {
 	status    u8     @[json: 'status'; description: '状态：0 禁用，1 启用']
 	mobile    string @[json: 'mobile'; description: '手机号']
-	opt_num   string @[json: 'optNum'; description: '一次性验证码']
-	opt_token string @[json: 'optToken'; description: '一次性验证码令牌']
+	otp_code  string @[json: 'otpCode'; description: '一次性验证码']
+	otp_token string @[json: 'otpToken'; description: '一次性验证码令牌']
 	source    string @[json: 'source'; description: '来源']
 	login_ip  string @[json: 'loginIp'; description: '登录 IP 地址']
 	device_id string @[json: 'deviceId'; description: '设备 ID']
@@ -65,7 +65,8 @@ pub struct LoginBySmsResp {
 fn login_by_sms_repo(mut ctx Context, req LoginBySmsReq) !LoginBySmsResp {
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
-	if !crypt.opt_verify(ctx.config.crypt.jwt_secret, req.opt_token, req.opt_num) {
+	mut verification_service := ctx.verification_service()!
+	if !verification_service.verify_otp(req.otp_token, req.otp_code) {
 		return error('OTP error')
 	}
 	user_info := sql db {

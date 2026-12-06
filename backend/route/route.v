@@ -10,7 +10,7 @@ import middleware
 pub fn (mut app AliasApp) common_middleware(mut ctrl App, mut ctx Context) {
 	ctrl.use(middleware.cores_middleware_generic())
 	ctrl.use(middleware.logger_middleware_generic())
-	ctrl.use(middleware.config_middle(ctx.config))
+	ctrl.use(middleware.config_middle(ctx.config, ctx.jwt_alg, ctx.verification_tokens))
 	ctrl.use(middleware.db_middleware(ctx.dbpool))
 	ctrl.use(middleware.locale_middleware(ctx.locale))
 }

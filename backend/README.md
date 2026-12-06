@@ -156,9 +156,12 @@ v_project/
 │       └── scalar.html             # Scalar   API 文档   (GET /static/scalar)
 │
 ├── common/                         # 通用基础库（非业务）
-│   ├── captcha/                    # 验证码模块
-│   ├── encrypt/                    # 加密工具（hash, aes, rsa）
-│   ├── jwt/                        # JWT 工具
+│   ├── auth/                       # 认证安全域
+│   │   ├── access_token/           # 登录访问令牌 JWT
+│   │   ├── api_token/              # API Token（AK/SK HMAC）
+│   │   └── verification/           # OTP / 图形验证码
+│   ├── crypt/                      # 常量时间比较、HMAC-SHA256
+│   ├── encrypt/                    # 密码哈希等业务加密工具
 │   ├── api/                        # API Response Builder
 │   └── utils/                      # 基础工具函数
 │

@@ -8,7 +8,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
-import common.crypt
+import common.auth.verification
 import common.encrypt
 
 // ═══ Handler ═══
@@ -42,7 +42,7 @@ fn signup_by_sms_domain(req &SignupBySmsReq) ! {
 	if req.password == '' {
 		return error('password is required')
 	}
-	if req.opt_num == '' || req.opt_token == '' {
+	if req.otp_code == '' || req.otp_token == '' {
 		return error('OTP is required')
 	}
 }
@@ -53,8 +53,8 @@ pub struct SignupBySmsReq {
 	password  string @[json: 'password'; description: '密码']
 	nickname  string @[json: 'nickname'; description: '昵称']
 	mobile    string @[json: 'mobile'; description: '手机号']
-	opt_num   string @[json: 'optNum'; description: '一次性验证码']
-	opt_token string @[json: 'optToken'; description: '一次性验证码令牌']
+	otp_code  string @[json: 'otpCode'; description: '一次性验证码']
+	otp_token string @[json: 'otpToken'; description: '一次性验证码令牌']
 }
 
 pub struct SignupBySmsResp {
@@ -66,7 +66,8 @@ pub struct SignupBySmsResp {
 fn signup_by_sms_repo(mut ctx Context, req SignupBySmsReq) !SignupBySmsResp {
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
-	if !crypt.opt_verify(ctx.config.crypt.jwt_secret, req.opt_token, req.opt_num) {
+	mut verification_service := ctx.verification_service()!
+	if !verification_service.verify_otp(req.otp_token, req.otp_code) {
 		return error('OTP error')
 	}
 	dup := sql db {

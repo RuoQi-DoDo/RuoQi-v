@@ -8,7 +8,8 @@ import model { Context }
 import model.schema_iam { IamApiKey }
 import model.schema_tenant { TnMember }
 import common.api
-import common.crypt
+import common.auth.api_token
+import common.auth.access_token
 import adapter.repository.middle
 
 const sig_skew_seconds = i64(300) // ±5 分钟时间戳偏差
@@ -37,7 +38,7 @@ fn iam_auth_scoped(mut ctx Context) bool {
 	}
 
 	// X-Access-Key → HMAC 签名模式（AK/SK 自带 scope + 隔离）
-	access_key := ctx.req.header.get_custom(crypt.sig_header_access_key) or { '' }
+	access_key := ctx.req.header.get_custom(api_token.header_access_key) or { '' }
 	if access_key.len > 0 {
 		return authenticate_aksk_signature(mut ctx, access_key)
 	}
@@ -68,7 +69,7 @@ fn iam_auth_identity(mut ctx Context) bool {
 	}
 
 	// X-Access-Key → HMAC 签名模式（AK/SK 自带 scope 校验）
-	access_key := ctx.req.header.get_custom(crypt.sig_header_access_key) or { '' }
+	access_key := ctx.req.header.get_custom(api_token.header_access_key) or { '' }
 	if access_key.len > 0 {
 		return authenticate_aksk_signature(mut ctx, access_key)
 	}
@@ -95,7 +96,7 @@ fn iam_auth_full(mut ctx Context) bool {
 	}
 
 	// X-Access-Key → HMAC 签名模式（AK/SK 自带 scope 校验）
-	access_key := ctx.req.header.get_custom(crypt.sig_header_access_key) or { '' }
+	access_key := ctx.req.header.get_custom(api_token.header_access_key) or { '' }
 	if access_key.len > 0 {
 		return authenticate_aksk_signature(mut ctx, access_key)
 	}
@@ -113,8 +114,14 @@ fn iam_auth_full(mut ctx Context) bool {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 fn authenticate_jwt_identity(mut ctx Context, token string) bool {
-	secret := ctx.config.crypt.jwt_secret
-	payload := crypt.verify_and_decode[crypt.AuthPayload](secret, token) or {
+	algorithm := ctx.jwt_algorithm() or {
+		ctx.json(api.json_error(
+			code: api.err_common_server
+			msg:  'JWT signing algorithm is not configured'
+		))
+		return false
+	}
+	payload := access_token.verify_and_decode[access_token.AuthPayload](algorithm, token) or {
 		ctx.json(api.json_error(
 			code: api.err_common_auth
 			msg:  'Authentication required to access this resource'
@@ -218,8 +225,8 @@ fn authenticate_aksk_signature(mut ctx Context, ak string) bool {
 		}
 	}
 
-	timestamp := ctx.req.header.get_custom(crypt.sig_header_timestamp) or { '' }
-	sig := ctx.req.header.get_custom(crypt.sig_header_signature) or { '' }
+	timestamp := ctx.req.header.get_custom(api_token.header_timestamp) or { '' }
+	sig := ctx.req.header.get_custom(api_token.header_signature) or { '' }
 	if timestamp == '' || sig == '' {
 		ctx.json(api.json_error(
 			code: api.err_common_auth
@@ -236,8 +243,8 @@ fn authenticate_aksk_signature(mut ctx Context, ak string) bool {
 	}
 
 	aksk_encrypt := ctx.config.crypt.effective_aksk_encrypt()
-	sk := crypt.aes_decrypt(key.secret_key_cipher, aksk_encrypt) or {
-		log.warn('aes_decrypt failed for apikey ${key.id}: ${err}')
+	sk := api_token.decrypt_secret(key.secret_key_cipher, aksk_encrypt) or {
+		log.warn('decrypt_secret failed for apikey ${key.id}: ${err}')
 		ctx.json(api.json_error(
 			code: api.err_common_auth
 			msg:  'Authentication required to access this resource'
@@ -246,7 +253,7 @@ fn authenticate_aksk_signature(mut ctx Context, ak string) bool {
 	}
 
 	path := ctx.req.url.all_before('?')
-	crypt.verify_apisign(sk, ctx.req.method.str(), path, ctx.req.data, timestamp, sig, sig_skew_seconds) or {
+	api_token.verify_request(sk, ctx.req.method.str(), path, ctx.req.data, timestamp, sig, sig_skew_seconds) or {
 		ctx.json(api.json_error(
 			code: api.err_common_auth
 			msg:  err.msg()
@@ -422,8 +429,8 @@ fn scope_match(scope string, method string, url string) bool {
 // authenticate_debug_aksk — 调试用硬编码 AK/SK 认证，拥有全部权限（仅 debug 模式编译）
 $if debug {
 	fn authenticate_debug_aksk(mut ctx Context) bool {
-		timestamp := ctx.req.header.get_custom(crypt.sig_header_timestamp) or { '' }
-		sig := ctx.req.header.get_custom(crypt.sig_header_signature) or { '' }
+		timestamp := ctx.req.header.get_custom(api_token.header_timestamp) or { '' }
+		sig := ctx.req.header.get_custom(api_token.header_signature) or { '' }
 		if timestamp == '' || sig == '' {
 			return reject(mut ctx, api.json_error(
 				code: api.err_common_auth
@@ -432,7 +439,7 @@ $if debug {
 		}
 
 		path := ctx.req.url.all_before('?')
-		crypt.verify_apisign(debug_sk, ctx.req.method.str(), path, ctx.req.data, timestamp, sig, sig_skew_seconds) or {
+		api_token.verify_request(debug_sk, ctx.req.method.str(), path, ctx.req.data, timestamp, sig, sig_skew_seconds) or {
 			return reject(mut ctx, api.json_error(
 				code: api.err_common_auth
 				msg:  err.msg()

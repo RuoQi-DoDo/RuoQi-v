@@ -2,7 +2,7 @@ module authentication
 
 import veb
 import log
-import common.crypt
+import common.auth.verification
 import common.api
 import model { Context }
 
@@ -11,7 +11,13 @@ import model { Context }
 @['/captcha'; get; post]
 pub fn (app &Authentication) find_image_captcha_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
-	captcha_token, captcha_image, _ := crypt.captcha_generate(ctx.config.crypt.jwt_secret) or {
+	mut verification_service := ctx.verification_service() or {
+		return ctx.json(api.json_error(
+			code: api.err_common_server
+			msg:  'Verification store is not configured'
+		))
+	}
+	captcha_token, captcha_image, _ := verification_service.generate_captcha() or {
 		return ctx.json(api.json_error(
 			code: api.err_common_server
 			msg:  'Internal Server Error: ${err}'

@@ -4,7 +4,8 @@ import veb
 import os
 import net.http
 import common.api
-import common.crypt { AuthPayload }
+import common.auth.access_token { AuthPayload, JwtAlgorithm }
+import common.auth.verification
 import common.reqid
 import adapter.dbpool
 import adapter.cache_pool
@@ -27,18 +28,30 @@ pub mut:
 pub struct Context {
 	veb.Context
 pub mut:
-	scope_sc     ScopeContext
-	dbpool       &dbpool.DatabasePoolable @[noinit]
-	cache_pool   ?&cache_pool.CachePool // Redis 暂不使用，改为可空字段
-	config       &config.GlobalConfig
-	jwt_payload  ?AuthPayload
-	locale       &locale.LocaleStore
-	extra_locale map[string]string = map[string]string{}
+	scope_sc            ScopeContext
+	dbpool              &dbpool.DatabasePoolable @[noinit]
+	cache_pool          ?&cache_pool.CachePool // Redis 暂不使用，改为可空字段
+	config              &config.GlobalConfig
+	jwt_alg             ?JwtAlgorithm
+	verification_tokens ?&verification.Service
+	jwt_payload         ?AuthPayload
+	locale              &locale.LocaleStore
+	extra_locale        map[string]string = map[string]string{}
 	// request_id 是本次调用的唯一标识，由 request_id_middleware 在请求入口写入；
 	// 日志前缀、响应头与响应体里的 request_id 都用它。
 	request_id string
 
 	svc_iam ServiceContextIam
+}
+
+// jwt_algorithm 返回应用启动时注入的 access token 签名算法。
+pub fn (ctx &Context) jwt_algorithm() !access_token.JwtAlgorithm {
+	return ctx.jwt_alg or { error('JWT signing algorithm is not configured') }
+}
+
+// verification_service 返回应用启动时注入的无状态验证 token 服务。
+pub fn (ctx &Context) verification_service() !&verification.Service {
+	return ctx.verification_tokens or { error('verification service is not configured') }
 }
 
 // ----- IAM 统一上下文 ---

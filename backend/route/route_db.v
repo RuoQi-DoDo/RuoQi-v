@@ -13,7 +13,7 @@ fn (mut app AliasApp) routes_db(mut ctx Context) {
 	app.openapi_controller_security[typeof(db_app).name.trim_left('&')] = []map[string][]string{}
 	db_app.use(handler: middleware.cores_middleware)
 	db_app.use(handler: middleware.logger_middleware)
-	db_app.use(middleware.config_middle(ctx.config))
+	db_app.use(middleware.config_middle(ctx.config, ctx.jwt_alg, ctx.verification_tokens))
 	db_app.use(middleware.db_middleware(ctx.dbpool))
 	app.register_controller[Database, Context]('/database', mut db_app) or { log.error('${err}') }
 }

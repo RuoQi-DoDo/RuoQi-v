@@ -8,7 +8,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
-import common.crypt
+import common.auth.verification
 import common.encrypt
 
 // ═══ Handler ═══
@@ -73,7 +73,8 @@ pub struct SignupByAccountResp {
 fn signup_by_account_repo(mut ctx Context, req SignupByAccountReq) !SignupByAccountResp {
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
-	if !crypt.captcha_verify(ctx.config.crypt.jwt_secret, req.captcha_id, req.captcha_text) {
+	mut verification_service := ctx.verification_service()!
+	if !verification_service.verify_captcha(req.captcha_id, req.captcha_text) {
 		return error('Captcha error')
 	}
 	dup := sql db {

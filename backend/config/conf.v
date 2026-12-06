@@ -105,9 +105,15 @@ pub fn parse_data() !GlobalConfig {
 	}
 
 	// 解析 crypt 配置节
+	mut jwt_algorithm := doc.value('crypt.jwt_algorithm').string()
+	if jwt_algorithm.trim_space() == '' {
+		jwt_algorithm = 'EdDSA'
+	}
 	crypt_config := CryptConf{
-		jwt_secret:   doc.value('crypt.jwt_secret').string()
-		aksk_encrypt: doc.value('crypt.aksk_encrypt').string()
+		jwt_algorithm:        jwt_algorithm
+		jwt_private_key_file: doc.value('crypt.jwt_private_key_file').string()
+		jwt_public_key_file:  doc.value('crypt.jwt_public_key_file').string()
+		aksk_encrypt:         doc.value('crypt.aksk_encrypt').string()
 	}
 
 	// 构建完整配置对象

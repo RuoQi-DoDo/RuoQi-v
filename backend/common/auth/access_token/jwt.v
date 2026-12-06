@@ -1,10 +1,10 @@
 // ==============================================================================
-// jwt.v — JWT 协议：签发 / 验证 / 解析（基于 crypt 模块底层原语）
+// jwt.v — JWT 协议：签发 / 验证 / 解析（签名算法可替换）
 //
-// 底层依赖 core.v：hmac_sign, constant_time_compare
+// 签名算法通过 JwtAlgorithm 注入，当前实现见 jwt_algorithm.v（EdDSA）。
 // 数据结构定义见 jwt_struct.v。
 // ==============================================================================
-module crypt
+module access_token
 
 import encoding.base64
 import json2 as json
@@ -12,16 +12,17 @@ import time
 
 // ---- 泛型签发 ----------------------------------------------------------------
 
-// sign_payload 将任意 payload 序列化并签名，返回完整的 JWT token。
+// sign_payload 将任意 payload 序列化并交给 algorithm 签名，返回完整 JWT。
 // T 必须是可 JSON 序列化的 struct。
-pub fn sign_payload[T](secret string, payload T) string {
+pub fn sign_payload[T](algorithm JwtAlgorithm, payload T) !string {
 	header_b64 := base64.url_encode_str(json.encode(JwtHeader{
-		alg: 'HS256'
+		alg: algorithm.alg()
 		typ: 'JWT'
 	}))
 	playload_b64 := base64.url_encode_str(json.encode(payload))
 	message := '${header_b64}.${playload_b64}'
-	sig_b64 := base64.url_encode_str(hmac_sign(secret, message).bytestr())
+	signature := algorithm.sign(message.bytes())!
+	sig_b64 := base64.url_encode(signature)
 	return '${header_b64}.${playload_b64}.${sig_b64}'
 }
 
@@ -30,11 +31,11 @@ pub fn sign_payload[T](secret string, payload T) string {
 
 // verify_and_decode 完成完整 JWT 验证：
 //   1. 分割 token     2. 校验 header
-//   3. 校验签名        4. 解码为 T
+//   3. 交由注入算法验签 4. 解码为 T
 //   5. 通过 JwtTimeBounded 接口校验 exp / nbf
 //
 // 各模块的 _verify 函数只需调用此函数，再做一步业务字段比对。
-pub fn verify_and_decode[T](secret string, token string) !T {
+pub fn verify_and_decode[T](algorithm JwtAlgorithm, token string) !T {
 	parts := token.split('.')
 	if parts.len != 3 {
 		return error('JWT: expected 3 parts, got ${parts.len}')
@@ -44,14 +45,15 @@ pub fn verify_and_decode[T](secret string, token string) !T {
 	header := json.decode[JwtHeader](base64.url_decode_str(parts[0])) or {
 		return error('JWT: invalid header encoding')
 	}
-	if header.alg != 'HS256' || header.typ != 'JWT' {
+	if header.alg != algorithm.alg() || header.typ != 'JWT' {
 		return error('JWT: unsupported algorithm or type')
 	}
 
 	// 2. 校验签名
 	message := '${parts[0]}.${parts[1]}'
-	expected_sig := base64.url_encode_str(hmac_sign(secret, message).bytestr())
-	if !constant_time_compare(parts[2], expected_sig) {
+	signature := base64.url_decode(parts[2])
+	valid_signature := algorithm.verify(message.bytes(), signature)?
+	if !valid_signature {
 		return error('JWT: signature mismatch')
 	}
 

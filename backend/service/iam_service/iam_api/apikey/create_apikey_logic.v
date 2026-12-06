@@ -9,7 +9,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamApiKey }
 import common.api
-import common.crypt
+import common.auth.api_token
 
 pub struct CreateApiKeyReq {
 	name           string   @[json: 'name'; description: '名称']
@@ -62,7 +62,7 @@ fn create_apikey_usecase(mut ctx Context, req CreateApiKeyReq) !CreateApiKeyResp
 	sk := 'sk-${sk_bytes.hex()}'
 
 	aksk_encrypt := ctx.config.crypt.effective_aksk_encrypt()
-	sk_cipher := crypt.aes_encrypt(sk, aksk_encrypt) or {
+	sk_cipher := api_token.encrypt_secret(sk, aksk_encrypt) or {
 		return error('Failed to encrypt SK: ${err}')
 	}
 

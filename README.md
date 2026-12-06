@@ -56,6 +56,9 @@ per-handler DTO metadata can be added after the OpenAPI metadata API is redesign
 ```bash
 cd backend
 
+# Generate the EdDSA JWT key pair (never commit the private key)
+v run scripts/generate_jwt_eddsa_keys.v
+
 # Development (hot reload with a specified config)
 v -d autofree -d trace_orm -d veb_livereload watch -o app run main/main.v -f etc/config_dev.toml
 
@@ -65,6 +68,19 @@ v -d autofree -prod -o app ./main
 ```
 
 > Default port: `9009`. After startup, visit `http://localhost:9009`.
+>
+> JWT uses EdDSA (Ed25519). The configured key paths can be overridden with
+> `JWT_PRIVATE_KEY_FILE` and `JWT_PUBLIC_KEY_FILE`.
+> `crypt.jwt_algorithm` selects the implementation through the stable
+> `JwtAlgorithm` factory.
+> EdDSA is not post-quantum; JWT signing remains behind `JwtAlgorithm` so an
+> ML-DSA implementation can be introduced without changing business call sites.
+>
+> OTP and captcha verifications do not use JWT. They return random opaque tokens
+> backed by a compact HMAC-SHA256 token format. Answers stay out of the token,
+> and successfully used nonces are kept in memory so each token works once.
+> The signing secret and replay guard are process-local, so multi-instance
+> deployments require sticky sessions.
 
 #### Run a Single Service
 
