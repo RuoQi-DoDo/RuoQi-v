@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'theme/buttons.dart';
+import 'theme/extension.dart';
 import 'theme/tokens.dart';
 
 /// 控制台顶部导航条（规范 §6.7）。
@@ -19,6 +20,9 @@ class ConsoleTopBar extends StatelessWidget {
     this.tabs = const [],
     this.sectionIndex = -1,
     this.onSectionSelected,
+    this.appLabels = const [],
+    this.selectedAppIndex = -1,
+    this.onAppSelected,
   });
 
   /// 控制台名称，如「管理后台」。
@@ -33,6 +37,15 @@ class ConsoleTopBar extends StatelessWidget {
   final int sectionIndex;
 
   final ValueChanged<int>? onSectionSelected;
+
+  /// 可切换的应用名称。
+  final List<String> appLabels;
+
+  /// 当前应用在 [appLabels] 中的索引。
+  final int selectedAppIndex;
+
+  /// 选择目标应用；为空时隐藏应用切换入口。
+  final ValueChanged<int>? onAppSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -53,19 +66,17 @@ class ConsoleTopBar extends StatelessWidget {
             child: Row(
               children: [
                 const SizedBox(width: RuQiSpacing.md),
-                Icon(
-                  Icons.bolt_rounded,
-                  size: 26,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: RuQiSpacing.xs),
-                Text(
-                  'RuoQi',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
+                if (onAppSelected != null && appLabels.length > 1) ...[
+                  _AppSwitcher(
+                    appLabels: appLabels,
+                    selectedIndex: selectedAppIndex,
+                    onSelected: onAppSelected!,
                   ),
-                ),
+                ] else ...[
+                  const _BrandMark(),
+                  const SizedBox(width: RuQiSpacing.xs),
+                  const _BrandWordmark(),
+                ],
                 const SizedBox(width: RuQiSpacing.sm),
                 Container(
                   width: 1,
@@ -119,6 +130,150 @@ class ConsoleTopBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('console-brand-mark'),
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: colors.primary,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(Icons.bolt_rounded, size: 22, color: colors.onPrimary),
+    );
+  }
+}
+
+class _BrandWordmark extends StatelessWidget {
+  const _BrandWordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      'RuoQi',
+      style: theme.textTheme.titleMedium?.copyWith(
+        color: theme.colorScheme.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
+class _AppSwitcher extends StatefulWidget {
+  const _AppSwitcher({
+    required this.appLabels,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<String> appLabels;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_AppSwitcher> createState() => _AppSwitcherState();
+}
+
+class _AppSwitcherState extends State<_AppSwitcher> {
+  final MenuController _menuController = MenuController();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final ext = theme.extension<RuQiThemeExtension>();
+    return MenuAnchor(
+      controller: _menuController,
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(colors.surface),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(6),
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(RuQiSpacing.xs)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+        ),
+      ),
+      menuChildren: [
+        for (var i = 0; i < widget.appLabels.length; i++)
+          MenuItemButton(
+            key: ValueKey('console-app-option-$i'),
+            onPressed: () {
+              _menuController.close();
+              widget.onSelected(i);
+            },
+            leadingIcon: SizedBox(
+              width: 18,
+              child: i == widget.selectedIndex
+                  ? Icon(Icons.check_rounded, size: 16, color: colors.primary)
+                  : null,
+            ),
+            style: ButtonStyle(
+              minimumSize: const WidgetStatePropertyAll(Size(160, 40)),
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: RuQiSpacing.sm),
+              ),
+              backgroundColor: WidgetStatePropertyAll(
+                i == widget.selectedIndex
+                    ? colors.primaryContainer
+                    : Colors.transparent,
+              ),
+              foregroundColor: WidgetStatePropertyAll(
+                i == widget.selectedIndex ? colors.primary : colors.onSurface,
+              ),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+            ),
+            child: Text(
+              widget.appLabels[i],
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: i == widget.selectedIndex
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+              ),
+            ),
+          ),
+      ],
+      builder: (context, controller, child) => Tooltip(
+        message: '切换应用',
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: controller.isOpen ? controller.close : controller.open,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _BrandMark(),
+                  const SizedBox(width: RuQiSpacing.xs),
+                  const _BrandWordmark(),
+                  const SizedBox(width: RuQiSpacing.xs),
+                  Icon(
+                    Icons.swap_horiz_rounded,
+                    size: 18,
+                    color: ext?.inkMuted ?? colors.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -38,11 +38,20 @@ import 'package:ruoqi_platform_pc/admin_pages/logs_module/verification_logs_page
 ///
 /// 后续接入真实业务页面时，把 [_sections] 中每一项的 pageId 换成真实页面即可。
 class SystemSettingsDialog {
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(
+    BuildContext context, {
+    List<String> appLabels = const [],
+    int selectedAppIndex = -1,
+    ValueChanged<int>? onAppSelected,
+  }) {
     return showDialog<void>(
       context: context,
       barrierColor: Theme.of(context).colorScheme.scrim,
-      builder: (_) => const _SystemSettingsDialog(),
+      builder: (_) => _SystemSettingsDialog(
+        appLabels: appLabels,
+        selectedAppIndex: selectedAppIndex,
+        onAppSelected: onAppSelected,
+      ),
     );
   }
 }
@@ -137,7 +146,15 @@ const _sections = [
 const _leftMenuWidth = 300.0;
 
 class _SystemSettingsDialog extends StatefulWidget {
-  const _SystemSettingsDialog();
+  const _SystemSettingsDialog({
+    this.appLabels = const [],
+    this.selectedAppIndex = -1,
+    this.onAppSelected,
+  });
+
+  final List<String> appLabels;
+  final int selectedAppIndex;
+  final ValueChanged<int>? onAppSelected;
 
   @override
   State<_SystemSettingsDialog> createState() => _SystemSettingsDialogState();
@@ -189,6 +206,9 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
             onSectionSelected: _selectSection,
             onExit: () => Navigator.of(context).pop(),
             tabs: [for (final s in _sections) s.label],
+            appLabels: widget.appLabels,
+            selectedAppIndex: widget.selectedAppIndex,
+            onAppSelected: widget.onAppSelected,
           ),
           Expanded(
             child: Row(

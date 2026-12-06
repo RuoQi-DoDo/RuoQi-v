@@ -11,6 +11,9 @@ void main() {
     WidgetTester tester, {
     String title = 'XX运营后台',
     List<String> tabs = const [],
+    List<String> appLabels = const [],
+    int selectedAppIndex = -1,
+    ValueChanged<int>? onAppSelected,
   }) async {
     tester.view.physicalSize = screen;
     tester.view.devicePixelRatio = 1.0;
@@ -27,6 +30,9 @@ void main() {
                 sectionIndex: 0,
                 onSectionSelected: (_) {},
                 onExit: () {},
+                appLabels: appLabels,
+                selectedAppIndex: selectedAppIndex,
+                onAppSelected: onAppSelected,
               ),
               const Expanded(child: SizedBox()),
             ],
@@ -118,5 +124,44 @@ void main() {
       style.foregroundColor!.resolve(const <WidgetState>{}),
       const Color(0xFF64748B),
     );
+  });
+
+  testWidgets('品牌图标使用圆角品牌方块', (tester) async {
+    await pumpTopBar(tester);
+
+    final context = tester.element(
+      find.byKey(const ValueKey('console-brand-mark')),
+    );
+    final theme = Theme.of(context);
+    final mark = tester.widget<Container>(
+      find.byKey(const ValueKey('console-brand-mark')),
+    );
+    final decoration = mark.decoration! as BoxDecoration;
+    expect(decoration.color, theme.colorScheme.primary);
+    expect(
+      (decoration.borderRadius! as BorderRadius).topLeft,
+      const Radius.circular(8),
+    );
+    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
+  });
+
+  testWidgets('品牌右侧的应用菜单可切换当前应用', (tester) async {
+    var selectedIndex = -1;
+    await pumpTopBar(
+      tester,
+      appLabels: const ['客户', '商户', '伙伴'],
+      selectedAppIndex: 0,
+      onAppSelected: (index) => selectedIndex = index,
+    );
+
+    expect(find.byTooltip('切换应用'), findsOneWidget);
+    await tester.tap(find.text('RuoQi'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, '客户'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(MenuItemButton, '伙伴'));
+    await tester.pumpAndSettle();
+    expect(selectedIndex, 2);
   });
 }

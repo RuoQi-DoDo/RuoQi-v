@@ -51,6 +51,33 @@ void main() {
     );
   });
 
+  testWidgets('控制台顶栏应用菜单可切换业务应用', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const BusinessApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('伙伴'));
+    await tester.pumpAndSettle();
+    expect(find.text('伙伴 PC — 合作伙伴中心'), findsOneWidget);
+    expect(find.byTooltip('切换应用'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('切换应用'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, '伙伴'), findsOneWidget);
+    await tester.tap(find.widgetWithText(MenuItemButton, '客户'));
+    await tester.pumpAndSettle();
+    expect(find.text('客户 PC — 营销落地页'), findsOneWidget);
+    expect(find.text('伙伴 PC — 合作伙伴中心'), findsNothing);
+
+    await tester.tap(find.byTooltip('切换应用'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(MenuItemButton, '伙伴'));
+    await tester.pumpAndSettle();
+    expect(find.text('伙伴 PC — 合作伙伴中心'), findsOneWidget);
+  });
+
   testWidgets('亮色和暗色主题默认使用紫色强调色', (tester) async {
     await tester.pumpWidget(const BusinessApp());
 

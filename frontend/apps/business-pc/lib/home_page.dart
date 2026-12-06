@@ -50,7 +50,7 @@ class HomePage extends StatelessWidget {
               // 标签与动作在右），窄屏由卡片自身退化为纵向堆叠。
               for (var i = 0; i < _entries.length; i++) ...[
                 if (i > 0) const SizedBox(height: RuQiSpacing.sm),
-                _EntryCard(entry: _entries[i]),
+                _EntryCard(entry: _entries[i], index: i),
               ],
               const SizedBox(height: RuQiSpacing.xl),
               const _PageFooter(),
@@ -224,9 +224,10 @@ class _Entry {
 
 /// 入口卡片：图标 + 标题 + 说明 + 页面清单 + 标签，悬停时描边转主色并轻微上浮。
 class _EntryCard extends StatefulWidget {
-  const _EntryCard({required this.entry});
+  const _EntryCard({required this.entry, required this.index});
 
   final _Entry entry;
+  final int index;
 
   @override
   State<_EntryCard> createState() => _EntryCardState();
@@ -274,8 +275,15 @@ class _EntryCardState extends State<_EntryCard> {
             borderRadius: radius,
             onTap: () => PrototypeDialog.show(
               context,
-              title: widget.entry.dialogTitle,
-              child: widget.entry.builder(),
+              initialIndex: widget.index,
+              apps: [
+                for (final entry in _entries)
+                  PrototypeApp(
+                    label: entry.title,
+                    title: entry.dialogTitle,
+                    builder: entry.builder,
+                  ),
+              ],
             ),
             child: Padding(
               padding: const EdgeInsets.all(RuQiSpacing.lg),
