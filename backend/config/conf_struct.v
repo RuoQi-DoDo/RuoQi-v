@@ -1,5 +1,7 @@
 module config
 
+import os
+
 // 嵌套配置结构体
 @[heap]
 pub struct GlobalConfig {
@@ -22,14 +24,35 @@ pub:
 // crypt — 加密与签名配置
 pub struct CryptConf {
 pub:
-	jwt_secret   string // JWT 签名密钥 (HS256)
-	aksk_encrypt string // API Key SK 加密主密钥 (AES-256-CTR, 32字节以上)
+	jwt_algorithm        string // JWT 签名算法：EdDSA，后续可扩展 ML-DSA
+	jwt_private_key_file string // JWT EdDSA 私钥种子文件（base64）
+	jwt_public_key_file  string // JWT EdDSA 公钥文件（base64）
+	aksk_encrypt         string // API Key SK 加密主密钥 (AES-256-CTR, 32字节以上)
+}
+
+// effective_jwt_private_key_file 返回 JWT 私钥路径；环境变量优先于 TOML。
+pub fn (c CryptConf) effective_jwt_private_key_file() string {
+	path := os.getenv_opt('JWT_PRIVATE_KEY_FILE') or { c.jwt_private_key_file }
+	return resolve_crypt_file_path(path)
+}
+
+// effective_jwt_public_key_file 返回 JWT 公钥路径；环境变量优先于 TOML。
+pub fn (c CryptConf) effective_jwt_public_key_file() string {
+	path := os.getenv_opt('JWT_PUBLIC_KEY_FILE') or { c.jwt_public_key_file }
+	return resolve_crypt_file_path(path)
 }
 
 // effective_aksk_encrypt 返回 API Key SK 加密主密钥。
 // 若未配置，返回空字符串——调用方应在启动时校验。
 pub fn (c CryptConf) effective_aksk_encrypt() string {
 	return c.aksk_encrypt
+}
+
+fn resolve_crypt_file_path(path string) string {
+	if path == '' || os.is_abs_path(path) {
+		return path
+	}
+	return os.join_path(@VMODROOT, path)
 }
 
 // [logging]
@@ -54,10 +77,10 @@ pub:
 	ssl_cipher string
 	// 连接池配置
 	max_conns      int = 100 // 默认 100 个
-	min_idle_conns int = 10 // 默认 10个
-	max_lifetime   i64 = 60 // 默认 60 minute
-	idle_timeout   i64 = 30 // 默认 30 minute
-	get_timeout    i64 = 3 // 默认 3 second
+	min_idle_conns int = 10  // 默认 10个
+	max_lifetime   i64 = 60  // 默认 60 minute
+	idle_timeout   i64 = 30  // 默认 30 minute
+	get_timeout    i64 = 3   // 默认 3 second
 }
 
 // Redis 配置

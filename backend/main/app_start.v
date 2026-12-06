@@ -8,7 +8,9 @@ import model { Context }
 import middleware
 import config
 import locale
+import common.auth.access_token
 import common.reqid
+import common.auth.verification
 import route { AliasApp }
 
 fn serve_http(mut app AliasApp, port int, request_timeout int) {
@@ -32,11 +34,11 @@ fn serve_until_shutdown(mut app AliasApp, web config.WebConf) {
 	log.info('graceful shutdown complete')
 }
 
-fn setup_app_middleware(mut app AliasApp, ctx &Context, registry &reqid.Registry) {
+fn setup_app_middleware(mut app AliasApp, ctx &Context, registry &reqid.Registry, jwt_algorithm access_token.JwtAlgorithm, verification_service &verification.Service) {
 	app.use(middleware.request_id_middleware(registry)) // 请求 id，必须最先执行
 	app.use(middleware.cores_middleware_generic()) // 跨域中间件
 	app.use(middleware.logger_middleware_generic())
-	app.use(middleware.config_middle(ctx.config))
+	app.use(middleware.config_middle(ctx.config, jwt_algorithm, verification_service))
 	// app.use(middleware.db_middleware(ctx.cache_pool))
 	app.use(middleware.db_middleware(ctx.dbpool))
 	app.use(middleware.locale_middleware(ctx.locale))
@@ -58,6 +60,16 @@ pub fn new_app(registry &reqid.Registry) {
 	log.debug('init_config_loader()')
 	mut loader := config.new_config_loader()
 	doc := loader.get_config() or { panic('Failed to load config: ${err}') }
+
+	// JWT 算法在启动时构造并校验，请求路径仅复用抽象接口。
+	jwt_algorithm := access_token.new_jwt_algorithm_from_files(doc.crypt.jwt_algorithm,
+		doc.crypt.effective_jwt_private_key_file(),
+		doc.crypt.effective_jwt_public_key_file()) or {
+		panic('Failed to initialize JWT signing algorithm: ${err}')
+	}
+	verification_service := verification.new_service() or {
+		panic('Failed to initialize verification token service: ${err}')
+	}
 
 	// 2. 初始化国际化资源。
 	locale_app := locale.new_locale('./etc/locales', 'zh') or { return }
@@ -99,13 +111,15 @@ pub fn new_app(registry &reqid.Registry) {
 	// 6. 构造全局请求上下文，供中间件和路由共享基础依赖。
 	mut ctx := &Context{
 		// cache_pool: conn_cache // Redis 暂不使用
-		dbpool: conn_db
-		config: doc
-		locale: locale_app
+		dbpool:              conn_db
+		config:              doc
+		jwt_alg:             jwt_algorithm
+		verification_tokens: verification_service
+		locale:              locale_app
 	}
 
 	// 7. 注册全局中间件，仅作用于非子路由。
-	setup_app_middleware(mut app, ctx, registry)
+	setup_app_middleware(mut app, ctx, registry, jwt_algorithm, verification_service)
 
 	// 8. 注册按条件启用的子路由控制器。
 	app.setup_conditional_routes(mut ctx)

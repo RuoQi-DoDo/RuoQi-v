@@ -1,4 +1,4 @@
-module opt
+module otp
 
 // JWT标准声明 (Standard Claims) https://datatracker.ietf.org/doc/html/rfc7519#section-4.1
 import crypto.hmac
@@ -9,13 +9,13 @@ import time
 import rand
 
 // JWT 头部固定使用HS256算法 [使用这种方式，编译器会产生c错误]
-const header_opt = base64.url_encode_str(json.encode(JwtHeader{
+const header_otp = base64.url_encode_str(json.encode(JwtHeader{
 	alg: 'HS256'
 	typ: 'JWT'
 }))
 
 //*>>>>>>>>>>>>>captcha_jwt>>>>>>>>>>>>>*/
-const opt_secret = 'd8a3b1f0-6e7b-4c9a-9f2d-1c3e5f7a8b4c' // 固定值，JWT有效性验证时使用
+const otp_secret = 'd8a3b1f0-6e7b-4c9a-9f2d-1c3e5f7a8b4c' // 固定值，JWT有效性验证时使用
 
 fn random_num() string {
 	gen_random := fn () int {
@@ -25,33 +25,33 @@ fn random_num() string {
 	return gen_random.str()
 }
 
-// 生成captcha_opt令牌
-pub fn opt_generate() (string, string) {
-	opt_num := random_num().str()
+// 生成 OTP 令牌
+pub fn otp_generate() (string, string) {
+	otp_code := random_num().str()
 
 	payload_captcha := JwtPayload{
-		iss: 'ruoqi-v' // 签发者 (Issuer) your-app-name
-		sub: 'captcha' // captcha唯一标识 (Subject)
+		iss:      'ruoqi-v' // 签发者 (Issuer) your-app-name
+		sub:      'captcha' // captcha唯一标识 (Subject)
 		// aud: ['api-service', 'client'] // 接收方 (Audience)，可以是数组或字符串
-		exp: time.now().add_seconds(120).unix() // 过期时间 (Expiration Time) 120秒后
-		nbf: time.now().unix() // 生效时间 (Not Before)，立即生效
-		iat: time.now().unix() // 签发时间 (Issued At)
-		jti: rand.uuid_v4() // JWT唯一标识 (JWT ID)，防重防攻击
+		exp:      time.now().add_seconds(120).unix() // 过期时间 (Expiration Time) 120秒后
+		nbf:      time.now().unix()                  // 生效时间 (Not Before)，立即生效
+		iat:      time.now().unix()                  // 签发时间 (Issued At)
+		jti:      rand.uuid_v4()                     // JWT唯一标识 (JWT ID)，防重防攻击
 		// 自定义业务字段 (Custom Claims)
-		opt_text: opt_num // 验证码
+		otp_text: otp_code // 验证码
 	}
 
 	playload_64 := base64.url_encode_str(json.encode(payload_captcha))
 
-	message := '${header_opt}.${playload_64}'
-	signature := hmac.new(opt_secret.bytes(), message.bytes(), sha256.sum, 64)
+	message := '${header_otp}.${playload_64}'
+	signature := hmac.new(otp_secret.bytes(), message.bytes(), sha256.sum, 64)
 	base64_signature := base64.url_encode_str(signature.bytestr())
 
-	return '${header_opt}.${playload_64}.${base64_signature}', opt_num
+	return '${header_otp}.${playload_64}.${base64_signature}', otp_code
 }
 
-// 验证opt令牌
-pub fn opt_verify(token string, opt_num string) bool {
+// 验证 OTP 令牌
+pub fn otp_verify(token string, otp_code string) bool {
 	// 1.分割验证
 	parts := token.split('.')
 	if parts.len != 3 {
@@ -65,7 +65,7 @@ pub fn opt_verify(token string, opt_num string) bool {
 	}
 	// 3. 验证签名（防时序攻击）
 	message := '${parts[0]}.${parts[1]}'
-	real_sig := hmac.new(opt_secret.bytes(), message.bytes(), sha256.sum, 64)
+	real_sig := hmac.new(otp_secret.bytes(), message.bytes(), sha256.sum, 64)
 	expected_sig := base64.url_encode_str(real_sig.bytestr())
 	if !constant_time_compare(parts[2], expected_sig) {
 		return false
@@ -80,8 +80,8 @@ pub fn opt_verify(token string, opt_num string) bool {
 	if now >= payload.exp || now < payload.nbf {
 		return false
 	}
-	// 验证 opt
-	if opt_num != payload.opt_text {
+	// 验证 OTP
+	if otp_code != payload.otp_text {
 		return false
 	}
 	return true

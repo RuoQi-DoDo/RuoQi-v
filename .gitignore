@@ -38,6 +38,9 @@ node_modules
 # OpenAPI generated file
 backend/etc/openapi.json
 
+# JWT signing keys (generate per environment; never commit private keys)
+backend/etc/jwt_eddsa_*.key
+
 # Logs
 logs
 *.log

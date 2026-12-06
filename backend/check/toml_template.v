@@ -8,7 +8,11 @@ request_timeout = 30  # web请求超时时间,单位:秒
 shutdown_timeout = 30 # 优雅关闭等待时间,单位:秒
 
 [crypt]
-jwt_secret = 'your_jwt_secret' #  签名密钥（32字节以上，请修改为自己的密钥） b17989d7-57d2-4ffa-88ab-f6987feb3eec
+# 生成密钥:
+# 在 backend 目录运行: v run scripts/generate_jwt_eddsa_keys.v
+jwt_algorithm = 'EdDSA'
+jwt_private_key_file = './etc/jwt_eddsa_private.key' # JWT EdDSA 私钥种子（base64）
+jwt_public_key_file = './etc/jwt_eddsa_public.key'   # JWT EdDSA 公钥（base64）
 aksk_encrypt = 'your_aksk_encrypt'  # API Key AK/SK 加密密钥（32字节以上，请修改为自己的密钥）
 
 [logging]
