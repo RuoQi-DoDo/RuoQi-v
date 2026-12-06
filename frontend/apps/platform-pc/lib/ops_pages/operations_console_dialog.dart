@@ -51,7 +51,7 @@ class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
         children: [
           // 顶部导航栏：品牌 + 退出
           ConsoleTopBar(
-            title: '运营后台',
+            title: '租户运营后台',
             onExit: () => Navigator.of(context).pop(),
           ),
           Expanded(

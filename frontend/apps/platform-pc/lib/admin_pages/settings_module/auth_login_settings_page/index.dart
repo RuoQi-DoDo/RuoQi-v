@@ -65,7 +65,7 @@ class AuthLoginBody extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '允许拥有现有运营后台账户的用户在当前的用户名和密码的基础上，'
+                        '允许拥有现有租户运营后台账户的用户在当前的用户名和密码的基础上，'
                         '用与他们的电子邮件地址相匹配的谷歌账户登录。',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,

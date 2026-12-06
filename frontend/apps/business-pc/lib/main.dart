@@ -3,6 +3,8 @@ import 'package:common/common.dart';
 
 import 'home_page.dart';
 
+const Color _businessAccent = Color(0xFF9333EA);
+
 void main() {
   runApp(const BusinessApp());
 }
@@ -30,8 +32,11 @@ class _BusinessAppState extends State<BusinessApp> {
         title: 'RuoQi 业务端',
         debugShowCheckedModeBanner: false,
         builder: ruoQiSelectionBuilder,
-        theme: ruoQiTheme(),
-        darkTheme: ruoQiTheme(brightness: Brightness.dark),
+        theme: ruoQiTheme(accent: _businessAccent),
+        darkTheme: ruoQiTheme(
+          brightness: Brightness.dark,
+          accent: _businessAccent,
+        ),
         themeMode: _themeMode,
         home: HomePage(
           themeMode: _themeMode,

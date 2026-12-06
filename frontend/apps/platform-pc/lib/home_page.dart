@@ -246,7 +246,7 @@ const _entries = <_ConsoleEntry>[
   ),
   _ConsoleEntry(
     icon: Icons.dashboard_customize_outlined,
-    title: '运营后台',
+    title: '租户运营后台',
     subtitle: '租户管理后台',
     modules: '租户 · 团队空间 · 项目 · API 授权 · 个人中心',
     tags: ['运营端', 'SSO'],
@@ -311,7 +311,7 @@ class _PageHeader extends StatelessWidget {
         const SizedBox(height: RuQiSpacing.sm),
         Text(
           '三个工作入口：系统管理面向系统全局管理，'
-          '运营后台面向租户管理后台，WMS管理提供仓库管理后台。'
+          '租户运营后台面向租户管理后台，WMS管理提供仓库管理后台。'
           '入口在弹窗内打开，关闭后回到本页。',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: muted,

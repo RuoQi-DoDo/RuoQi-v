@@ -11,16 +11,16 @@ class AccentChoice {
   final Color color;
 }
 
-/// 默认强调色：青（与 主题 页默认选中项一致）。
-const Color defaultAccentColor = Color(0xFF0D9488);
+/// 默认强调色：紫（与 主题 页默认选中项一致）。
+const Color defaultAccentColor = Color(0xFF9333EA);
 
 /// 可选强调色九档；末档是规范品牌色（选它等同于恢复设计规范默认）。
 const accentChoices = <AccentChoice>[
   AccentChoice('绿色', Color(0xFF16A34A)),
-  AccentChoice('青色', defaultAccentColor),
+  AccentChoice('青色', Color(0xFF0D9488)),
   AccentChoice('蓝色', Color(0xFF2563EB)),
   AccentChoice('靛蓝', Color(0xFF4F46E5)),
-  AccentChoice('紫色', Color(0xFF9333EA)),
+  AccentChoice('紫色', defaultAccentColor),
   AccentChoice('琥珀', Color(0xFFD97706)),
   AccentChoice('橙色', Color(0xFFEA580C)),
   AccentChoice('红色', Color(0xFFDC2626)),

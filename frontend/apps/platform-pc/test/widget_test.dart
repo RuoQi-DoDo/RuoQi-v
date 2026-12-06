@@ -16,7 +16,7 @@ void main() {
     expect(find.text('RuoQi-Platform'), findsOneWidget);
     expect(find.text('系统管理'), findsOneWidget);
     expect(find.text('系统全局管理'), findsOneWidget);
-    expect(find.text('运营后台'), findsOneWidget);
+    expect(find.text('租户运营后台'), findsOneWidget);
     expect(find.text('租户管理后台'), findsOneWidget);
     expect(find.text('WMS管理'), findsOneWidget);
     expect(find.text('仓库管理后台'), findsOneWidget);
@@ -188,10 +188,10 @@ void main() {
     await tester.pumpWidget(const PlatformApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('运营后台'));
+    await tester.tap(find.text('租户运营后台'));
     await tester.pumpAndSettle();
     // 控制台顶栏与首页卡片同名，因此是 2 处；外壳带「退出」。
-    expect(find.text('运营后台'), findsNWidgets(2));
+    expect(find.text('租户运营后台'), findsNWidgets(2));
     expect(find.text('退出'), findsOneWidget);
 
     tester.view.reset();

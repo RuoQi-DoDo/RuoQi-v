@@ -50,4 +50,13 @@ void main() {
       ThemeMode.dark,
     );
   });
+
+  testWidgets('亮色和暗色主题默认使用紫色强调色', (tester) async {
+    await tester.pumpWidget(const BusinessApp());
+
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    const purple = Color(0xFF9333EA);
+    expect(app.theme!.colorScheme.primary, purple);
+    expect(app.darkTheme!.colorScheme.primary, purple);
+  });
 }

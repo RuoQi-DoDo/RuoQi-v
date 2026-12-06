@@ -72,10 +72,10 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('运营后台外壳使用规范令牌而非原型紫色', (tester) async {
+  testWidgets('租户运营后台外壳使用规范令牌而非原型紫色', (tester) async {
     await open(tester, (ctx) => OperationsConsoleDialog.show(ctx));
 
-    expect(containerColor(tester, '运营后台'), const Color(0xFFFFFFFF));
+    expect(containerColor(tester, '租户运营后台'), const Color(0xFFFFFFFF));
     final purple = find.byWidgetPredicate(
       (w) =>
           w is Container &&
@@ -112,7 +112,7 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('运营后台退出按钮贴右上角', (tester) async {
+  testWidgets('租户运营后台退出按钮贴右上角', (tester) async {
     await expectExitAtTopRight(tester, OperationsConsoleDialog.show);
     tester.view.reset();
   });

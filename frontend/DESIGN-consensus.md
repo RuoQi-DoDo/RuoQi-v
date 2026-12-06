@@ -119,10 +119,10 @@ Material 角色覆盖不到的颜色统一放进 `ThemeExtension<RuQiThemeExtens
 | 档位 | 值                  | 说明                         |
 | ---- | ------------------- | ---------------------------- |
 | 绿色 | `Color(0xFF16A34A)` |                              |
-| 青色 | `Color(0xFF0D9488)` | **默认档**：平台端初始强调色 |
+| 青色 | `Color(0xFF0D9488)` |                              |
 | 蓝色 | `Color(0xFF2563EB)` |                              |
 | 靛蓝 | `Color(0xFF4F46E5)` |                              |
-| 紫色 | `Color(0xFF9333EA)` |                              |
+| 紫色 | `Color(0xFF9333EA)` | **默认档**：平台端初始强调色 |
 | 琥珀 | `Color(0xFFD97706)` |                              |
 | 橙色 | `Color(0xFFEA580C)` |                              |
 | 红色 | `Color(0xFFDC2626)` |                              |
