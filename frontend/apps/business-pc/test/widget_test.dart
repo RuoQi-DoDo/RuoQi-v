@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ruoqi_business_pc/main.dart';
 
@@ -7,7 +8,8 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
 
     expect(find.text('RuoQi-Business'), findsOneWidget);
-    expect(find.text('business-pc · v1.0.0'), findsOneWidget);
+    expect(find.byType(RuQiBrandMark), findsOneWidget);
+    expect(find.text('business-pc · v1.0.0'), findsNothing);
     for (final title in ['客户', '商户', '伙伴']) {
       expect(find.text(title), findsOneWidget, reason: '应有 $title 入口');
     }

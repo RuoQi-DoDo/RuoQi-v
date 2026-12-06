@@ -126,23 +126,13 @@ void main() {
     );
   });
 
-  testWidgets('品牌图标使用圆角品牌方块', (tester) async {
+  testWidgets('品牌直接使用 favicon 的 RQ 标识，不套方框', (tester) async {
     await pumpTopBar(tester);
 
-    final context = tester.element(
-      find.byKey(const ValueKey('console-brand-mark')),
-    );
-    final theme = Theme.of(context);
-    final mark = tester.widget<Container>(
-      find.byKey(const ValueKey('console-brand-mark')),
-    );
-    final decoration = mark.decoration! as BoxDecoration;
-    expect(decoration.color, theme.colorScheme.primary);
-    expect(
-      (decoration.borderRadius! as BorderRadius).topLeft,
-      const Radius.circular(8),
-    );
-    expect(find.byIcon(Icons.bolt_rounded), findsOneWidget);
+    expect(find.byType(RuQiBrandMark), findsOneWidget);
+    expect(find.byKey(const ValueKey('ruoqi-brand-mark-logo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('console-brand-mark')), findsNothing);
+    expect(find.byIcon(Icons.bolt_rounded), findsNothing);
   });
 
   testWidgets('品牌右侧的应用菜单可切换当前应用', (tester) async {

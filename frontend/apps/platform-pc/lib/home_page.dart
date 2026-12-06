@@ -214,6 +214,8 @@ class _TopBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.lg),
           child: Row(
             children: [
+              const RuQiBrandMark(size: 24),
+              const SizedBox(width: RuQiSpacing.xs),
               Text(
                 'RuoQi-Platform',
                 style: theme.textTheme.titleMedium?.copyWith(

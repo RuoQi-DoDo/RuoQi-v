@@ -37,9 +37,12 @@ void main() {
       findsOneWidget,
     );
 
-    // 品牌在左，背景模式切换和账号菜单依次靠右。
+    // 品牌图标与文字在左，背景模式切换和账号菜单依次靠右。
+    expect(find.byType(RuQiBrandMark), findsOneWidget);
+    final logo = tester.getCenter(find.byType(RuQiBrandMark));
     final brand = tester.getCenter(find.text('RuoQi-Platform'));
     final switchCenter = tester.getCenter(find.byType(RuQiThemeModeSwitch));
+    expect(logo.dx, lessThan(brand.dx));
     expect(switchCenter.dx, greaterThan(brand.dx));
     expect(
       tester.getRect(find.byTooltip('账号菜单')).left,

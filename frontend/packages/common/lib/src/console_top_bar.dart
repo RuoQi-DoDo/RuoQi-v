@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'brand_mark.dart';
 import 'theme/buttons.dart';
 import 'theme/extension.dart';
 import 'theme/tokens.dart';
@@ -73,7 +74,7 @@ class ConsoleTopBar extends StatelessWidget {
                     onSelected: onAppSelected!,
                   ),
                 ] else ...[
-                  const _BrandMark(),
+                  RuQiBrandMark(color: theme.colorScheme.onSurface),
                   const SizedBox(width: RuQiSpacing.xs),
                   const _BrandWordmark(),
                 ],
@@ -131,25 +132,6 @@ class ConsoleTopBar extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      key: const ValueKey('console-brand-mark'),
-      width: 34,
-      height: 34,
-      decoration: BoxDecoration(
-        color: colors.primary,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(Icons.bolt_rounded, size: 22, color: colors.onPrimary),
     );
   }
 }
@@ -260,7 +242,7 @@ class _AppSwitcherState extends State<_AppSwitcher> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const _BrandMark(),
+                  RuQiBrandMark(color: colors.onSurface),
                   const SizedBox(width: RuQiSpacing.xs),
                   const _BrandWordmark(),
                   const SizedBox(width: RuQiSpacing.xs),

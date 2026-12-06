@@ -68,7 +68,7 @@ const double _contentMaxWidth = 1000;
 /// 卡片宽于该值时用横向版式（图标在左、动作在右）。
 const double _wideCardBreakpoint = 680;
 
-/// 顶栏：品牌 + 版本徽标成组在左，右侧是背景模式切换。
+/// 顶栏：品牌在左，右侧是背景模式切换。
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.themeMode, this.onThemeModeChanged});
 
@@ -86,6 +86,8 @@ class _TopBar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.lg),
           child: Row(
             children: [
+              const RuQiBrandMark(size: 24),
+              const SizedBox(width: RuQiSpacing.xs),
               Text(
                 'RuoQi-Business',
                 style: theme.textTheme.titleMedium?.copyWith(
@@ -93,8 +95,6 @@ class _TopBar extends StatelessWidget {
                   color: colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(width: RuQiSpacing.xs),
-              const AppBadge(appName: 'business-pc', version: '1.0.0'),
               const Spacer(),
               RuQiThemeModeSwitch(
                 themeMode: themeMode,
