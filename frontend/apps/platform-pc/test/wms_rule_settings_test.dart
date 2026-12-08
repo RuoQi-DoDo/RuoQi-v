@@ -2,7 +2,7 @@ import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ruoqi_platform_pc/main.dart';
-import 'package:ruoqi_platform_pc/wms_pages/index.dart';
+import 'package:ruoqi_platform_pc/wms/index.dart';
 
 void main() {
   Future<void> openWms(WidgetTester tester) async {
@@ -274,7 +274,7 @@ void main() {
     await tester.tap(find.text('WMS管理'));
     await tester.pumpAndSettle();
 
-    expect(find.text('WMS管理'), findsNWidgets(2));
+    expect(find.text('WMS管理'), findsOneWidget);
     expect(find.text('规则设置 / 基础规则 / 约束设置'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

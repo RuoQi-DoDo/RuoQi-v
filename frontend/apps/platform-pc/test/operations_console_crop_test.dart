@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruoqi_platform_pc/ops_pages/operations_console_dialog.dart';
-import 'package:ruoqi_platform_pc/ops_pages/operations_sidebar.dart';
+import 'package:ruoqi_platform_pc/tenant/operations_console_dialog.dart';
+import 'package:ruoqi_platform_pc/tenant/operations_sidebar.dart';
 
 void main() {
   Future<void> openDialog(WidgetTester tester) async {

@@ -1,0 +1,1709 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'theme/extension.dart';
+import 'theme/tokens.dart';
+
+const _currentUser = '李明';
+const _currentUserAccount = 'Account:main';
+
+enum _TaskScope { assigned, created, all }
+
+enum _TaskView { list, create, detail, edit }
+
+enum _TaskStatus { pending, processing, completed, closed }
+
+class _TaskItem {
+  const _TaskItem({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.status,
+    required this.creator,
+    required this.creatorAccount,
+    required this.assignee,
+    required this.assigneeAccount,
+    required this.createdAt,
+    required this.statusChangedAt,
+    required this.dueAt,
+    required this.team,
+    required this.project,
+  });
+
+  final int id;
+  final String title;
+  final String description;
+  final _TaskStatus status;
+  final String creator;
+  final String creatorAccount;
+  final String assignee;
+  final String assigneeAccount;
+  final String createdAt;
+  final String statusChangedAt;
+  final String dueAt;
+  final String team;
+  final String project;
+
+  _TaskItem copyWith({
+    String? title,
+    String? description,
+    _TaskStatus? status,
+    String? assignee,
+    String? assigneeAccount,
+    String? statusChangedAt,
+    String? dueAt,
+    String? team,
+    String? project,
+  }) {
+    return _TaskItem(
+      id: id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      status: status ?? this.status,
+      creator: creator,
+      creatorAccount: creatorAccount,
+      assignee: assignee ?? this.assignee,
+      assigneeAccount: assigneeAccount ?? this.assigneeAccount,
+      createdAt: createdAt,
+      statusChangedAt: statusChangedAt ?? this.statusChangedAt,
+      dueAt: dueAt ?? this.dueAt,
+      team: team ?? this.team,
+      project: project ?? this.project,
+    );
+  }
+}
+
+class _TaskDraft {
+  const _TaskDraft({
+    required this.title,
+    required this.description,
+    required this.assignee,
+    required this.dueAt,
+    required this.status,
+    required this.team,
+    required this.project,
+  });
+
+  final String title;
+  final String description;
+  final String assignee;
+  final String dueAt;
+  final _TaskStatus status;
+  final String team;
+  final String project;
+}
+
+class _TaskComment {
+  const _TaskComment({
+    required this.author,
+    required this.content,
+    required this.createdAt,
+  });
+
+  final String author;
+  final String content;
+  final String createdAt;
+}
+
+/// 控制台任务管理正文，供平台端与业务端共用。
+class TaskManagementView extends StatefulWidget {
+  const TaskManagementView({super.key});
+
+  @override
+  State<TaskManagementView> createState() => _TaskManagementViewState();
+}
+
+class _TaskManagementViewState extends State<TaskManagementView> {
+  _TaskScope _scope = _TaskScope.assigned;
+  _TaskView _view = _TaskView.list;
+  _TaskItem? _activeTask;
+  String _search = '';
+  _TaskStatus? _statusFilter;
+  final Set<int> _selectedIds = {};
+  final List<_TaskItem> _tasks = List.of(_initialTasks);
+  final Map<int, List<_TaskComment>> _comments = {
+    1: const [
+      _TaskComment(
+        author: '陈晓',
+        content: '商品名称和主图已经同步，请重点复核价格与库存。',
+        createdAt: '2026-12-05 09:42',
+      ),
+    ],
+  };
+
+  int get _assignedCount =>
+      _tasks.where((task) => task.assignee == _currentUser).length;
+  int get _createdCount =>
+      _tasks.where((task) => task.creator == _currentUser).length;
+
+  List<_TaskItem> get _visibleTasks {
+    final scoped = switch (_scope) {
+      _TaskScope.assigned => _tasks.where(
+        (task) => task.assignee == _currentUser,
+      ),
+      _TaskScope.created => _tasks.where(
+        (task) => task.creator == _currentUser,
+      ),
+      _TaskScope.all => _tasks,
+    };
+    final keyword = _search.trim().toLowerCase();
+    return scoped.where((task) {
+      final matchesStatus =
+          _statusFilter == null || task.status == _statusFilter;
+      final matchesSearch =
+          keyword.isEmpty ||
+          task.title.toLowerCase().contains(keyword) ||
+          task.creator.toLowerCase().contains(keyword) ||
+          task.assignee.toLowerCase().contains(keyword) ||
+          task.project.toLowerCase().contains(keyword);
+      return matchesStatus && matchesSearch;
+    }).toList();
+  }
+
+  void _openScope(_TaskScope scope) {
+    setState(() {
+      _scope = scope;
+      _view = _TaskView.list;
+      _activeTask = null;
+      _selectedIds.clear();
+    });
+  }
+
+  void _openCreate() {
+    setState(() {
+      _view = _TaskView.create;
+      _activeTask = null;
+    });
+  }
+
+  void _openDetail(_TaskItem task) {
+    setState(() {
+      _activeTask = task;
+      _view = _TaskView.detail;
+    });
+  }
+
+  void _openEdit(_TaskItem task) {
+    setState(() {
+      _activeTask = task;
+      _view = _TaskView.edit;
+    });
+  }
+
+  void _saveTask(_TaskDraft draft) {
+    if (_view == _TaskView.create) {
+      final nextId =
+          _tasks.fold<int>(
+            0,
+            (maxId, task) => task.id > maxId ? task.id : maxId,
+          ) +
+          1;
+      final task = _TaskItem(
+        id: nextId,
+        title: draft.title,
+        description: draft.description,
+        status: draft.status,
+        creator: _currentUser,
+        creatorAccount: _currentUserAccount,
+        assignee: draft.assignee,
+        assigneeAccount: draft.assignee == _currentUser
+            ? _currentUserAccount
+            : 'Account:member',
+        createdAt: '2026-12-08 10:30:00',
+        statusChangedAt: '2026-12-08 10:30:00',
+        dueAt: draft.dueAt,
+        team: draft.team,
+        project: draft.project,
+      );
+      setState(() {
+        _tasks.insert(0, task);
+        _scope = _TaskScope.created;
+        _view = _TaskView.list;
+        _selectedIds.clear();
+      });
+      _showToast('任务已创建');
+      return;
+    }
+
+    final current = _activeTask;
+    if (current == null) return;
+    final updated = current.copyWith(
+      title: draft.title,
+      description: draft.description,
+      status: draft.status,
+      assignee: draft.assignee,
+      assigneeAccount: draft.assignee == _currentUser
+          ? _currentUserAccount
+          : 'Account:member',
+      statusChangedAt: '2026-12-08 10:30:00',
+      dueAt: draft.dueAt,
+      team: draft.team,
+      project: draft.project,
+    );
+    final index = _tasks.indexWhere((task) => task.id == current.id);
+    setState(() {
+      if (index >= 0) _tasks[index] = updated;
+      _activeTask = updated;
+      _view = _TaskView.detail;
+    });
+    _showToast('任务已更新');
+  }
+
+  Future<void> _deleteTask(_TaskItem task) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除任务'),
+        content: const Text('删除后不可恢复，你确定要删除此任务吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _tasks.removeWhere((item) => item.id == task.id);
+      _selectedIds.remove(task.id);
+      if (_activeTask?.id == task.id) {
+        _activeTask = null;
+        _view = _TaskView.list;
+      }
+    });
+    _showToast('任务已删除');
+  }
+
+  Future<void> _deleteSelected() async {
+    if (_selectedIds.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('删除 ${_selectedIds.length} 个任务'),
+        content: const Text('删除后不可恢复，你确定要删除选中的任务吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _tasks.removeWhere((task) => _selectedIds.contains(task.id));
+      _selectedIds.clear();
+    });
+    _showToast('选中任务已删除');
+  }
+
+  void _addComment(String content) {
+    final task = _activeTask;
+    if (task == null || content.trim().isEmpty) return;
+    setState(() {
+      final existing = _comments[task.id] ?? const <_TaskComment>[];
+      _comments[task.id] = [
+        ...existing,
+        _TaskComment(
+          author: _currentUser,
+          content: content.trim(),
+          createdAt: '2026-12-08 10:30',
+        ),
+      ];
+    });
+    _showToast('评论已发布');
+  }
+
+  void _showToast(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TaskSidebar(
+          scope: _scope,
+          view: _view,
+          assignedCount: _assignedCount,
+          createdCount: _createdCount,
+          allCount: _tasks.length,
+          onScopeSelected: _openScope,
+          onCreate: _openCreate,
+        ),
+        Expanded(
+          child: switch (_view) {
+            _TaskView.list => _buildList(),
+            _TaskView.create => _TaskEditor(
+              onCancel: () => _openScope(_scope),
+              onSave: _saveTask,
+            ),
+            _TaskView.detail => _buildDetail(_activeTask!),
+            _TaskView.edit => _TaskEditor(
+              task: _activeTask,
+              onCancel: () => _openDetail(_activeTask!),
+              onSave: _saveTask,
+            ),
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildList() {
+    final tasks = _visibleTasks;
+    final theme = Theme.of(context);
+    final muted =
+        theme.extension<RuQiThemeExtension>()?.inkMuted ??
+        theme.colorScheme.onSurfaceVariant;
+    final allSelected =
+        tasks.isNotEmpty &&
+        tasks.every((task) => _selectedIds.contains(task.id));
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            _scope.label,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '共计 ${tasks.length} 条${_scope.description}',
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
+          const SizedBox(height: RuQiSpacing.md),
+          Wrap(
+            spacing: RuQiSpacing.sm,
+            runSpacing: RuQiSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 260,
+                height: 36,
+                child: TextField(
+                  key: const ValueKey('task-search-field'),
+                  onChanged: (value) => setState(() => _search = value),
+                  decoration: const InputDecoration(
+                    hintText: '搜索任务标题、人员或项目',
+                    prefixIcon: Icon(Icons.search_rounded, size: 17),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 150,
+                child: DropdownButtonFormField<_TaskStatus?>(
+                  key: ValueKey('task-status-filter-${_statusFilter?.name}'),
+                  initialValue: _statusFilter,
+                  isExpanded: true,
+                  hint: const Text('全部状态'),
+                  decoration: const InputDecoration(isDense: true),
+                  items: [
+                    const DropdownMenuItem<_TaskStatus?>(
+                      value: null,
+                      child: Text('全部状态'),
+                    ),
+                    for (final status in _TaskStatus.values)
+                      DropdownMenuItem<_TaskStatus?>(
+                        value: status,
+                        child: Text(status.label),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() => _statusFilter = value),
+                ),
+              ),
+              if (_selectedIds.isNotEmpty) ...[
+                Text(
+                  '已选 ${_selectedIds.length}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(_selectedIds.clear),
+                  child: const Text('清空'),
+                ),
+                TextButton(
+                  key: const ValueKey('task-delete-selected'),
+                  onPressed: _deleteSelected,
+                  child: const Text('删除选中'),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: RuQiSpacing.sm),
+          _TaskTable(
+            tasks: tasks,
+            selectedIds: _selectedIds,
+            allSelected: allSelected,
+            onToggle: (task) {
+              setState(() {
+                if (!_selectedIds.add(task.id)) {
+                  _selectedIds.remove(task.id);
+                }
+              });
+            },
+            onToggleAll: () {
+              setState(() {
+                if (allSelected) {
+                  for (final task in tasks) {
+                    _selectedIds.remove(task.id);
+                  }
+                } else {
+                  _selectedIds.addAll(tasks.map((task) => task.id));
+                }
+              });
+            },
+            onDetail: _openDetail,
+            onEdit: _openEdit,
+            onDelete: _deleteTask,
+          ),
+          const SizedBox(height: RuQiSpacing.sm),
+          _TaskPagination(total: tasks.length),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetail(_TaskItem task) {
+    final theme = Theme.of(context);
+    final muted =
+        theme.extension<RuQiThemeExtension>()?.inkMuted ??
+        theme.colorScheme.onSurfaceVariant;
+    final comments = _comments[task.id] ?? const [];
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _openScope(_scope),
+              icon: const Icon(Icons.arrow_back_rounded, size: 17),
+              label: const Text('返回任务列表'),
+            ),
+          ),
+          const SizedBox(height: RuQiSpacing.xs),
+          _TaskPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            task.title,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          _TaskStatusBadge(status: task.status),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('task-detail-edit'),
+                      onPressed: () => _openEdit(task),
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      label: const Text('编辑'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: RuQiSpacing.lg),
+                const _SectionTitle('任务描述'),
+                const SizedBox(height: RuQiSpacing.xs),
+                Text(
+                  task.description,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    height: 1.65,
+                  ),
+                ),
+                const SizedBox(height: RuQiSpacing.lg),
+                _DetailRow(
+                  label: '指派给',
+                  child: _PersonCell(
+                    name: task.assignee,
+                    account: task.assigneeAccount,
+                  ),
+                ),
+                _DetailRow(label: '截止时间', child: Text(task.dueAt)),
+                _DetailRow(
+                  label: '状态',
+                  child: _TaskStatusBadge(status: task.status),
+                ),
+                _DetailRow(label: '关联团队', child: Text(task.team)),
+                _DetailRow(
+                  label: '关联项目',
+                  child: Text(
+                    task.project,
+                    style: TextStyle(color: theme.colorScheme.primary),
+                  ),
+                ),
+                const SizedBox(height: RuQiSpacing.lg),
+                const Divider(),
+                const SizedBox(height: RuQiSpacing.md),
+                const _SectionTitle('评论'),
+                const SizedBox(height: RuQiSpacing.sm),
+                if (comments.isEmpty)
+                  Text(
+                    '暂无评论，发布第一条任务评论。',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  )
+                else
+                  for (final comment in comments) _CommentRow(comment: comment),
+                const SizedBox(height: RuQiSpacing.sm),
+                _CommentComposer(onSubmit: _addComment),
+                const SizedBox(height: RuQiSpacing.lg),
+                const Divider(),
+                const SizedBox(height: RuQiSpacing.md),
+                const _SectionTitle('任务活动'),
+                const SizedBox(height: RuQiSpacing.xs),
+                _ActivityRow(
+                  actor: task.creator,
+                  action: '将状态从待处理变更为${task.status.label}',
+                  time: task.statusChangedAt,
+                ),
+                _ActivityRow(
+                  actor: task.creator,
+                  action: '创建了任务',
+                  time: task.createdAt,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskSidebar extends StatelessWidget {
+  const _TaskSidebar({
+    required this.scope,
+    required this.view,
+    required this.assignedCount,
+    required this.createdCount,
+    required this.allCount,
+    required this.onScopeSelected,
+    required this.onCreate,
+  });
+
+  final _TaskScope scope;
+  final _TaskView view;
+  final int assignedCount;
+  final int createdCount;
+  final int allCount;
+  final ValueChanged<_TaskScope> onScopeSelected;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: 200,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          right: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+              children: [
+                _TaskNavItem(
+                  key: const ValueKey('task-scope-assigned'),
+                  label: '任务（指派给我）',
+                  count: assignedCount,
+                  selected:
+                      view == _TaskView.list && scope == _TaskScope.assigned,
+                  onTap: () => onScopeSelected(_TaskScope.assigned),
+                ),
+                _TaskNavItem(
+                  key: const ValueKey('task-scope-created'),
+                  label: '我创建的',
+                  count: createdCount,
+                  selected:
+                      view == _TaskView.list && scope == _TaskScope.created,
+                  onTap: () => onScopeSelected(_TaskScope.created),
+                ),
+                _TaskNavItem(
+                  key: const ValueKey('task-scope-all'),
+                  label: '全部任务',
+                  count: allCount,
+                  selected: view == _TaskView.list && scope == _TaskScope.all,
+                  onTap: () => onScopeSelected(_TaskScope.all),
+                ),
+                const SizedBox(height: RuQiSpacing.sm),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: FilledButton.icon(
+                    key: const ValueKey('task-create-button'),
+                    onPressed: onCreate,
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: const Text('创建任务'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskNavItem extends StatelessWidget {
+  const _TaskNavItem({
+    super.key,
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = selected
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Material(
+        color: selected
+            ? theme.colorScheme.surfaceContainerHigh
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(7),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(7),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: foreground,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Text(
+                  '$count',
+                  style: theme.textTheme.bodySmall?.copyWith(color: foreground),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TaskTable extends StatelessWidget {
+  const _TaskTable({
+    required this.tasks,
+    required this.selectedIds,
+    required this.allSelected,
+    required this.onToggle,
+    required this.onToggleAll,
+    required this.onDetail,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final List<_TaskItem> tasks;
+  final Set<int> selectedIds;
+  final bool allSelected;
+  final ValueChanged<_TaskItem> onToggle;
+  final VoidCallback onToggleAll;
+  final ValueChanged<_TaskItem> onDetail;
+  final ValueChanged<_TaskItem> onEdit;
+  final ValueChanged<_TaskItem> onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth < 1120
+            ? 1120.0
+            : constraints.maxWidth;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: width,
+            child: Material(
+              color: theme.brightness == Brightness.dark
+                  ? theme.colorScheme.surfaceContainerLow
+                  : theme.colorScheme.surfaceContainerLowest,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: theme.colorScheme.outlineVariant),
+              ),
+              child: Column(
+                children: [
+                  _TaskTableRow(
+                    header: true,
+                    selected: allSelected,
+                    onSelected: onToggleAll,
+                    cells: const [
+                      '任务标题',
+                      '状态',
+                      '创建者',
+                      '创建时间',
+                      '指派给',
+                      '状态变更时间',
+                      '关联项目',
+                      '操作',
+                    ],
+                  ),
+                  if (tasks.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 72),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.task_alt_rounded,
+                            size: 34,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: RuQiSpacing.sm),
+                          const Text('暂无任务'),
+                        ],
+                      ),
+                    )
+                  else
+                    for (final (index, task) in tasks.indexed)
+                      _TaskTableRow(
+                        selected: selectedIds.contains(task.id),
+                        onSelected: () => onToggle(task),
+                        showDivider: index != tasks.length - 1,
+                        cells: [
+                          InkWell(
+                            onTap: () => onDetail(task),
+                            child: Text(
+                              task.title,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurface,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          _TaskStatusBadge(status: task.status),
+                          _PersonCell(
+                            name: task.creator,
+                            account: task.creatorAccount,
+                            compact: true,
+                          ),
+                          _DateTimeText(value: task.createdAt),
+                          _PersonCell(
+                            name: task.assignee,
+                            account: task.assigneeAccount,
+                            compact: true,
+                          ),
+                          _DateTimeText(value: task.statusChangedAt),
+                          Text(
+                            task.project,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: theme.colorScheme.primary),
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: '任务操作',
+                            icon: const Icon(
+                              Icons.more_horiz_rounded,
+                              size: 18,
+                            ),
+                            onSelected: (value) {
+                              switch (value) {
+                                case 'detail':
+                                  onDetail(task);
+                                case 'edit':
+                                  onEdit(task);
+                                case 'delete':
+                                  onDelete(task);
+                              }
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'detail',
+                                child: Text('任务详情'),
+                              ),
+                              PopupMenuItem(value: 'edit', child: Text('编辑任务')),
+                              PopupMenuItem(
+                                value: 'delete',
+                                child: Text('删除任务'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TaskTableRow extends StatelessWidget {
+  const _TaskTableRow({
+    required this.cells,
+    required this.selected,
+    required this.onSelected,
+    this.header = false,
+    this.showDivider = true,
+  });
+
+  final List<Object> cells;
+  final bool selected;
+  final VoidCallback onSelected;
+  final bool header;
+  final bool showDivider;
+
+  static const _flex = [20, 9, 13, 14, 13, 14, 11, 5];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: selected && !header
+            ? theme.colorScheme.surfaceContainerLow
+            : null,
+        border: showDivider
+            ? Border(
+                bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+              )
+            : null,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 34,
+            child: Checkbox(
+              value: selected,
+              onChanged: (_) => onSelected(),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+          ),
+          for (final (index, cell) in cells.indexed)
+            Expanded(
+              flex: _flex[index],
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: header && cell is String
+                    ? Text(
+                        cell,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      )
+                    : cell is Widget
+                    ? Align(alignment: Alignment.centerLeft, child: cell)
+                    : Text('$cell'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskPagination extends StatelessWidget {
+  const _TaskPagination({required this.total});
+
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          '共 $total 条',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const Text('10 条/页'),
+        for (final page in const ['1', '2', '3'])
+          _PageChip(label: page, selected: page == '1'),
+        const Text('前往'),
+        Container(
+          width: 42,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: const Text('1'),
+        ),
+        const Text('页'),
+      ],
+    );
+  }
+}
+
+class _PageChip extends StatelessWidget {
+  const _PageChip({required this.label, required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: 26,
+      height: 26,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? theme.colorScheme.primary : Colors.transparent,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: selected
+              ? theme.colorScheme.onPrimary
+              : theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _TaskEditor extends StatefulWidget {
+  const _TaskEditor({required this.onCancel, required this.onSave, this.task});
+
+  final _TaskItem? task;
+  final VoidCallback onCancel;
+  final ValueChanged<_TaskDraft> onSave;
+
+  @override
+  State<_TaskEditor> createState() => _TaskEditorState();
+}
+
+class _TaskEditorState extends State<_TaskEditor> {
+  late final _title = TextEditingController(text: widget.task?.title);
+  late final _description = TextEditingController(
+    text: widget.task?.description,
+  );
+  late final _assignee = TextEditingController(text: widget.task?.assignee);
+  late final _dueAt = TextEditingController(text: widget.task?.dueAt);
+  late final _team = TextEditingController(text: widget.task?.team);
+  late final _project = TextEditingController(text: widget.task?.project);
+  late _TaskStatus _status = widget.task?.status ?? _TaskStatus.pending;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _assignee.dispose();
+    _dueAt.dispose();
+    _team.dispose();
+    _project.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final title = _title.text.trim();
+    if (title.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('请输入任务名称')));
+      return;
+    }
+    widget.onSave(
+      _TaskDraft(
+        title: title,
+        description: _description.text.trim().isEmpty
+            ? '暂无任务描述'
+            : _description.text.trim(),
+        assignee: _assignee.text.trim().isEmpty
+            ? _currentUser
+            : _assignee.text.trim(),
+        dueAt: _dueAt.text.trim().isEmpty ? '未设置' : _dueAt.text.trim(),
+        status: _status,
+        team: _team.text.trim().isEmpty ? '深圳XX有限责任公司' : _team.text.trim(),
+        project: _project.text.trim().isEmpty ? '未关联项目' : _project.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final creating = widget.task == null;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextButton.icon(
+            onPressed: widget.onCancel,
+            icon: const Icon(Icons.arrow_back_rounded, size: 17),
+            label: const Text('返回'),
+          ),
+          const SizedBox(height: RuQiSpacing.xs),
+          Text(
+            creating ? '创建任务' : '编辑任务',
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: RuQiSpacing.md),
+          _TaskPanel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  key: const ValueKey('task-title-field'),
+                  controller: _title,
+                  autofocus: creating,
+                  decoration: const InputDecoration(labelText: '任务名称'),
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                TextField(
+                  key: const ValueKey('task-description-field'),
+                  controller: _description,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: '任务描述'),
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final stack = constraints.maxWidth < 620;
+                    final fields = [
+                      TextField(
+                        key: const ValueKey('task-assignee-field'),
+                        controller: _assignee,
+                        decoration: const InputDecoration(labelText: '指派给'),
+                      ),
+                      TextField(
+                        key: const ValueKey('task-due-field'),
+                        controller: _dueAt,
+                        decoration: const InputDecoration(
+                          labelText: '截止时间',
+                          hintText: '2026-12-12 18:00',
+                          suffixIcon: Icon(Icons.calendar_today_outlined),
+                        ),
+                      ),
+                    ];
+                    if (stack) {
+                      return Column(
+                        children: [
+                          fields[0],
+                          const SizedBox(height: RuQiSpacing.md),
+                          fields[1],
+                        ],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: fields[0]),
+                        const SizedBox(width: RuQiSpacing.md),
+                        Expanded(child: fields[1]),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                DropdownButtonFormField<_TaskStatus>(
+                  key: const ValueKey('task-status-field'),
+                  initialValue: _status,
+                  decoration: const InputDecoration(labelText: '状态'),
+                  items: [
+                    for (final status in _TaskStatus.values)
+                      DropdownMenuItem(
+                        value: status,
+                        child: Text(status.label),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _status = value);
+                  },
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                TextField(
+                  key: const ValueKey('task-team-field'),
+                  controller: _team,
+                  decoration: const InputDecoration(labelText: '关联团队'),
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                TextField(
+                  key: const ValueKey('task-project-field'),
+                  controller: _project,
+                  decoration: const InputDecoration(labelText: '关联项目'),
+                ),
+                if (!creating) ...[
+                  const SizedBox(height: RuQiSpacing.lg),
+                  const Divider(),
+                  const SizedBox(height: RuQiSpacing.md),
+                  const _SectionTitle('任务活动'),
+                  const SizedBox(height: RuQiSpacing.xs),
+                  _ActivityRow(
+                    actor: widget.task!.creator,
+                    action: '创建了任务',
+                    time: widget.task!.createdAt,
+                  ),
+                ],
+                const SizedBox(height: RuQiSpacing.lg),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton(
+                      onPressed: widget.onCancel,
+                      child: const Text('取消'),
+                    ),
+                    const SizedBox(width: RuQiSpacing.sm),
+                    FilledButton(
+                      onPressed: _submit,
+                      child: Text(creating ? '创建任务' : '保存'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskPanel extends StatelessWidget {
+  const _TaskPanel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 980),
+      child: Material(
+        color: theme.brightness == Brightness.dark
+            ? theme.colorScheme.surfaceContainerLow
+            : theme.colorScheme.surfaceContainerLowest,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(RuQiSpacing.lg),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Text(
+      label,
+      style: theme.textTheme.titleSmall?.copyWith(
+        color: theme.colorScheme.onSurface,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+class _PersonCell extends StatelessWidget {
+  const _PersonCell({
+    required this.name,
+    required this.account,
+    this.compact = false,
+  });
+
+  final String name;
+  final String account;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted =
+        theme.extension<RuQiThemeExtension>()?.inkMuted ??
+        theme.colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircleAvatar(
+          radius: compact ? 10 : 12,
+          backgroundColor: theme.colorScheme.surfaceContainerHigh,
+          child: Text(
+            name.characters.first,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: compact ? 9 : 11,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              if (!compact)
+                Text(
+                  account,
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DateTimeText extends StatelessWidget {
+  const _DateTimeText({required this.value});
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final parts = value.split(' ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(parts.first, style: theme.textTheme.bodySmall),
+        if (parts.length > 1)
+          Text(
+            parts.skip(1).join(' '),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontSize: 11,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TaskStatusBadge extends StatelessWidget {
+  const _TaskStatusBadge({required this.status});
+
+  final _TaskStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final extension = theme.extension<RuQiThemeExtension>();
+    final color = switch (status) {
+      _TaskStatus.pending => extension?.warning ?? const Color(0xFFD97706),
+      _TaskStatus.processing => theme.colorScheme.primary,
+      _TaskStatus.completed => extension?.success ?? const Color(0xFF16A34A),
+      _TaskStatus.closed => theme.colorScheme.onSurfaceVariant,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.circle, size: 6, color: color),
+          const SizedBox(width: 5),
+          Text(
+            status.label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CommentRow extends StatelessWidget {
+  const _CommentRow({required this.comment});
+
+  final _TaskComment comment;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: RuQiSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 13,
+            backgroundColor: theme.colorScheme.surfaceContainerHigh,
+            child: Text(
+              comment.author.characters.first,
+              style: theme.textTheme.labelSmall,
+            ),
+          ),
+          const SizedBox(width: RuQiSpacing.xs),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      comment.author,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      comment.createdAt,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(comment.content, style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CommentComposer extends StatefulWidget {
+  const _CommentComposer({required this.onSubmit});
+
+  final ValueChanged<String> onSubmit;
+
+  @override
+  State<_CommentComposer> createState() => _CommentComposerState();
+}
+
+class _CommentComposerState extends State<_CommentComposer> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    widget.onSubmit(_controller.text);
+    _controller.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        const CircleAvatar(radius: 13, child: Icon(Icons.person, size: 15)),
+        const SizedBox(width: RuQiSpacing.xs),
+        Expanded(
+          child: TextField(
+            key: const ValueKey('task-comment-field'),
+            controller: _controller,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(hintText: '请输入回复内容'),
+          ),
+        ),
+        const SizedBox(width: RuQiSpacing.xs),
+        IconButton(
+          tooltip: '发布评论',
+          onPressed: _submit,
+          icon: const Icon(Icons.send_rounded, size: 18),
+        ),
+      ],
+    );
+  }
+}
+
+class _ActivityRow extends StatelessWidget {
+  const _ActivityRow({
+    required this.actor,
+    required this.action,
+    required this.time,
+  });
+
+  final String actor;
+  final String action;
+  final String time;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Icon(
+            Icons.circle,
+            size: 5,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$actor $action',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Text(
+            time,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on _TaskScope {
+  String get label => switch (this) {
+    _TaskScope.assigned => '指派给我',
+    _TaskScope.created => '我创建的',
+    _TaskScope.all => '全部任务',
+  };
+
+  String get description => switch (this) {
+    _TaskScope.assigned => '指派给我的任务',
+    _TaskScope.created => '由我创建的任务',
+    _TaskScope.all => '任务',
+  };
+}
+
+extension on _TaskStatus {
+  String get label => switch (this) {
+    _TaskStatus.pending => '待处理',
+    _TaskStatus.processing => '处理中',
+    _TaskStatus.completed => '已完成',
+    _TaskStatus.closed => '关闭',
+  };
+}
+
+const _initialTasks = <_TaskItem>[
+  _TaskItem(
+    id: 1,
+    title: '核对加纳站点商品信息',
+    description: '完成 TospinoMall 加纳站点本周商品信息核对，并将异常商品同步给店铺负责人。',
+    status: _TaskStatus.processing,
+    creator: '陈晓',
+    creatorAccount: 'Account:chenxiao',
+    assignee: '李明',
+    assigneeAccount: 'Account:main',
+    createdAt: '2026-12-05 09:30:00',
+    statusChangedAt: '2026-12-06 11:20:00',
+    dueAt: '2026-12-12 18:00',
+    team: '深圳XX有限责任公司',
+    project: 'TospinoMall',
+  ),
+  _TaskItem(
+    id: 2,
+    title: '补充 TospinoMall 店铺资质',
+    description: '补充企业主体证明材料，并确认营业执照与店铺主体一致。',
+    status: _TaskStatus.pending,
+    creator: '王强',
+    creatorAccount: 'Account:wangqiang',
+    assignee: '李明',
+    assigneeAccount: 'Account:main',
+    createdAt: '2026-12-05 10:12:00',
+    statusChangedAt: '2026-12-05 10:12:00',
+    dueAt: '2026-12-10 12:00',
+    team: '一号团队',
+    project: '店铺资质',
+  ),
+  _TaskItem(
+    id: 3,
+    title: '确认苏州团队角色权限',
+    description: '复核苏州团队管理员、运营和访客角色的数据权限范围。',
+    status: _TaskStatus.completed,
+    creator: '李明',
+    creatorAccount: 'Account:main',
+    assignee: '赵敏',
+    assigneeAccount: 'Account:zhaomin',
+    createdAt: '2026-12-04 15:08:00',
+    statusChangedAt: '2026-12-06 09:40:00',
+    dueAt: '2026-12-08 16:00',
+    team: '苏州团队',
+    project: '权限治理',
+  ),
+  _TaskItem(
+    id: 4,
+    title: '准备三月结算对账单',
+    description: '汇总 TMS 商家三月账单并检查异常费用。',
+    status: _TaskStatus.pending,
+    creator: '李明',
+    creatorAccount: 'Account:main',
+    assignee: '李明',
+    assigneeAccount: 'Account:main',
+    createdAt: '2026-12-03 14:20:00',
+    statusChangedAt: '2026-12-03 14:20:00',
+    dueAt: '2026-12-09 18:00',
+    team: '深圳XX有限责任公司',
+    project: '财务结算',
+  ),
+  _TaskItem(
+    id: 5,
+    title: '更新加纳站点商品价格',
+    description: '根据最新汇率调整加纳站点商品售价并完成抽检。',
+    status: _TaskStatus.completed,
+    creator: '陈晓',
+    creatorAccount: 'Account:chenxiao',
+    assignee: '李明',
+    assigneeAccount: 'Account:main',
+    createdAt: '2026-12-02 11:00:00',
+    statusChangedAt: '2026-12-05 17:30:00',
+    dueAt: '2026-12-06 18:00',
+    team: '深圳XX有限责任公司',
+    project: '商品中心',
+  ),
+  _TaskItem(
+    id: 6,
+    title: '整理供应商合同附件',
+    description: '将新签署的供应商合同归档到团队文档。',
+    status: _TaskStatus.closed,
+    creator: '王强',
+    creatorAccount: 'Account:wangqiang',
+    assignee: '李明',
+    assigneeAccount: 'Account:main',
+    createdAt: '2026-12-01 10:18:00',
+    statusChangedAt: '2026-12-03 16:15:00',
+    dueAt: '2026-12-05 18:00',
+    team: '一号团队',
+    project: '合同管理',
+  ),
+  _TaskItem(
+    id: 7,
+    title: '复核邀请成员操作日志',
+    description: '检查近期邀请成员、接受邀请与角色变更记录。',
+    status: _TaskStatus.processing,
+    creator: '李明',
+    creatorAccount: 'Account:main',
+    assignee: '吴婷',
+    assigneeAccount: 'Account:wuting',
+    createdAt: '2026-11-30 09:45:00',
+    statusChangedAt: '2026-12-02 14:05:00',
+    dueAt: '2026-12-07 18:00',
+    team: '深圳XX有限责任公司',
+    project: '团队设置',
+  ),
+];

@@ -1,48 +1,234 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import 'appearance.dart';
+import 'console/catalog/data/console_catalog.dart';
+import 'console/catalog/models/console_entry.dart';
+import 'console/catalog/widgets/console_app_dialog.dart';
+import 'console/team/data/team_fixtures.dart';
+import 'console/team/management/team_management_dialog.dart';
+import 'console/team/management/team_management_page.dart';
+import 'console/team/models/team_models.dart';
 import 'home_page.dart';
-
-const Color _businessAccent = Color(0xFF9333EA);
 
 void main() {
   runApp(const BusinessApp());
 }
 
-/// 业务端（PC）：客户 / 商户 / 伙伴三个业务域共用一个应用壳。
-///
-/// 首页是「业务工作台」，三张入口卡片各自在弹窗内打开对应原型，
-/// 版式与交互对齐平台端 `platform-pc`。
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key});
+  const BusinessApp({super.key, this.initialLocation});
+
+  /// 供深链接和路由测试指定初始位置。
+  final String? initialLocation;
 
   @override
   State<BusinessApp> createState() => _BusinessAppState();
 }
 
 class _BusinessAppState extends State<BusinessApp> {
-  /// 背景模式：默认浅色，由工作台顶栏右上角的三档切换修改。
   ThemeMode _themeMode = ThemeMode.light;
+  Color _accent = defaultAccentColor;
+  late final ValueNotifier<(ThemeMode, Color)> _appearance;
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _appearance = ValueNotifier((_themeMode, _accent));
+    _router = _createRouter();
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    _appearance.dispose();
+    super.dispose();
+  }
+
+  GoRouter _createRouter() {
+    return GoRouter(
+      initialLocation: widget.initialLocation ?? '/business/workbench',
+      redirect: (_, state) =>
+          state.uri.path == '/' ? '/business/workbench' : null,
+      routes: [
+        GoRoute(
+          path: '/business',
+          redirect: (_, state) =>
+              state.uri.path == '/business' ? '/business/workbench' : null,
+          routes: [
+            GoRoute(
+              path: 'workbench',
+              builder: (context, _) =>
+                  _buildHome(context, BusinessConsoleSection.participation),
+            ),
+            for (final section in BusinessConsoleSection.values)
+              if (section != BusinessConsoleSection.participation &&
+                  section != BusinessConsoleSection.team)
+                GoRoute(
+                  path: _sectionSegment(section),
+                  builder: (context, _) => _buildHome(context, section),
+                ),
+            GoRoute(
+              path: 'team',
+              builder: (context, _) =>
+                  _buildHome(context, BusinessConsoleSection.team),
+            ),
+            GoRoute(
+              path: '$businessConsoleRouteId/:appId',
+              redirect: (_, state) {
+                final appId = state.pathParameters['appId'];
+                final exists = businessConsoleApps.any(
+                  (app) => app.id == appId,
+                );
+                return exists ? null : '/business/workbench';
+              },
+              pageBuilder: (context, state) {
+                final appId = state.pathParameters['appId'];
+                final index = businessConsoleApps.indexWhere(
+                  (app) => app.id == appId,
+                );
+                return NoTransitionPage(
+                  key: ValueKey(state.uri.toString()),
+                  child: ConsoleAppRoutePage(
+                    initialIndex: index,
+                    onAppSelected: (nextIndex) {
+                      context.go(
+                        '/business/apps/'
+                        '${businessConsoleApps[nextIndex].id}',
+                      );
+                    },
+                    onTeamManagementSelected: () {
+                      context.go(
+                        '/business/team-manage/projects/'
+                        '${initialTeams.first.id}',
+                      );
+                    },
+                    onExit: () =>
+                        _leaveRoute(context, fallback: '/business/workbench'),
+                  ),
+                );
+              },
+            ),
+            GoRoute(
+              path: '$teamManagementRouteId/:tab/:teamId',
+              pageBuilder: (context, state) {
+                final teamId = state.pathParameters['teamId'];
+                final teamIndex = initialTeams.indexWhere(
+                  (team) => team.id == teamId,
+                );
+                final safeTeamIndex = teamIndex < 0 ? 0 : teamIndex;
+                final tab = teamManagementTabIndex(
+                  state.pathParameters['tab'] ?? 'projects',
+                );
+                return NoTransitionPage(
+                  key: ValueKey(state.uri.toString()),
+                  child: TeamManagementRoutePage(
+                    initialTab: tab,
+                    initialTeamIndex: safeTeamIndex,
+                    onTabSelected: (nextTab) {
+                      context.go(
+                        '/business/team-manage/'
+                        '${teamManagementTabRouteId(nextTab)}/'
+                        '${initialTeams[safeTeamIndex].id}',
+                      );
+                    },
+                    onTeamSelected: (team) {
+                      context.go(
+                        '/business/team-manage/'
+                        '${teamManagementTabRouteId(tab)}/${team.id}',
+                      );
+                    },
+                    onAppSelected: (index) {
+                      if (index >= businessConsoleApps.length) return;
+                      context.go(
+                        '/business/apps/${businessConsoleApps[index].id}',
+                      );
+                    },
+                    onExit: () =>
+                        _leaveRoute(context, fallback: '/business/team'),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ],
+      errorBuilder: (context, _) =>
+          _buildHome(context, BusinessConsoleSection.participation),
+    );
+  }
+
+  Widget _buildHome(BuildContext context, BusinessConsoleSection section) {
+    return ValueListenableBuilder<(ThemeMode, Color)>(
+      valueListenable: _appearance,
+      builder: (context, appearance, _) {
+        final (themeMode, accent) = appearance;
+        return HomePage(
+          section: section,
+          onSectionSelected: (nextSection) {
+            context.go(_sectionLocation(nextSection));
+          },
+          onOpenApp: (ConsoleAppEntry app) {
+            context.go('/business/apps/${app.id}');
+          },
+          onManageTeam: (TeamItem team) {
+            context.go('/business/team-manage/projects/${team.id}');
+          },
+          themeMode: themeMode,
+          onThemeModeChanged: _setThemeMode,
+          accent: accent,
+          onAccentChanged: _setAccent,
+        );
+      },
+    );
+  }
+
+  void _setThemeMode(ThemeMode mode) {
+    setState(() => _themeMode = mode);
+    _appearance.value = (mode, _accent);
+  }
+
+  void _setAccent(Color accent) {
+    setState(() => _accent = accent);
+    _appearance.value = (_themeMode, accent);
+  }
 
   @override
   Widget build(BuildContext context) {
     return RuoQiPlatformScope(
       platform: RuoQiPlatform.pc,
-      child: MaterialApp(
-        title: 'RuoQi 业务端',
+      child: MaterialApp.router(
+        title: 'RuoQi B',
         debugShowCheckedModeBanner: false,
         builder: ruoQiSelectionBuilder,
-        theme: ruoQiTheme(accent: _businessAccent),
-        darkTheme: ruoQiTheme(
-          brightness: Brightness.dark,
-          accent: _businessAccent,
-        ),
+        theme: ruoQiTheme(accent: _accent),
+        darkTheme: ruoQiTheme(brightness: Brightness.dark, accent: _accent),
         themeMode: _themeMode,
-        home: HomePage(
-          themeMode: _themeMode,
-          onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
-        ),
+        routerConfig: _router,
       ),
     );
+  }
+}
+
+String _sectionLocation(BusinessConsoleSection section) {
+  if (section == BusinessConsoleSection.participation) {
+    return '/business/workbench';
+  }
+  if (section == BusinessConsoleSection.team) {
+    return '/business/team';
+  }
+  return '/business/${_sectionSegment(section)}';
+}
+
+String _sectionSegment(BusinessConsoleSection section) {
+  return section.routeId;
+}
+
+void _leaveRoute(BuildContext context, {required String fallback}) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(fallback);
   }
 }

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:common/common.dart';
-import 'package:ruoqi_platform_pc/admin_pages/system_settings_dialog.dart';
-import 'package:ruoqi_platform_pc/ops_pages/operations_console_dialog.dart';
-import 'package:ruoqi_platform_pc/wms_pages/wms_console_dialog.dart';
+import 'package:ruoqi_platform_pc/system/system_settings_dialog.dart';
+import 'package:ruoqi_platform_pc/tenant/operations_console_dialog.dart';
+import 'package:ruoqi_platform_pc/wms/wms_console_dialog.dart';
 
 /// 控制台外壳按 DESIGN-consensus.md 规范落地：surface 导航栏、
 /// 无紫色原型色、选中菜单项 primaryContainer、内容区 surface。
@@ -72,10 +72,10 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('租户运营后台外壳使用规范令牌而非原型紫色', (tester) async {
+  testWidgets('租户运营外壳使用规范令牌而非原型紫色', (tester) async {
     await open(tester, (ctx) => OperationsConsoleDialog.show(ctx));
 
-    expect(containerColor(tester, '租户运营后台'), const Color(0xFFFFFFFF));
+    expect(containerColor(tester, '租户运营'), const Color(0xFFFFFFFF));
     final purple = find.byWidgetPredicate(
       (w) =>
           w is Container &&
@@ -114,7 +114,7 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('租户运营后台返回按钮贴右上角', (tester) async {
+  testWidgets('租户运营返回按钮贴右上角', (tester) async {
     await expectExitAtTopRight(tester, OperationsConsoleDialog.show);
     tester.view.reset();
   });
