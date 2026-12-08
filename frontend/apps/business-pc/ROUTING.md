@@ -30,5 +30,8 @@
 `businessConsoleApps`。控制台页面是独立顶层路由，刷新和深链接时不会依赖
 之前的弹窗栈。
 
+页面路径使用可读的英文语义段。只有指向具体业务实体时，末段才使用实体 ID，
+例如 `/business/team-manage/projects/amie-mall`。
+
 Flutter Web 若使用默认哈希 URL 策略，地址栏中的实际形式可能是
 `/#/business/tasks`，路由语义与上表一致。

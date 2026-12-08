@@ -66,11 +66,23 @@ class _PlatformAppState extends State<PlatformApp> {
                   builder: (context, _) => _buildHome(context, section),
                 ),
             GoRoute(
-              path: '$systemConsoleRouteId/:sectionId/:pageId',
+              path: '$systemConsoleRouteId/:sectionId/:pageRouteId',
+              redirect: (_, state) {
+                final currentLocation = state.uri.path;
+                final canonicalLocation = systemSettingsLocation(
+                  state.pathParameters['sectionId'] ?? '',
+                  state.pathParameters['pageRouteId'] ?? '',
+                );
+                return currentLocation == canonicalLocation
+                    ? null
+                    : canonicalLocation;
+              },
               builder: (context, state) {
                 return SystemSettingsRoutePage(
                   sectionSlug: state.pathParameters['sectionId'] ?? 'settings',
-                  pageId: state.pathParameters['pageId'] ?? 'Z0K3xYMgZ',
+                  pageRouteId:
+                      state.pathParameters['pageRouteId'] ??
+                      systemSettingsDefaultPageRouteId,
                   appLabels: _consoleLabels,
                   selectedAppIndex: PlatformConsoleDestination.system.index,
                   onAppSelected: (index) {
@@ -80,8 +92,8 @@ class _PlatformAppState extends State<PlatformApp> {
                       ),
                     );
                   },
-                  onSelectionChanged: (section, pageId) {
-                    context.go('/platform/system/$section/$pageId');
+                  onSelectionChanged: (section, pageRouteId) {
+                    context.go(systemSettingsLocation(section, pageRouteId));
                   },
                   onExit: () =>
                       _leaveRoute(context, fallback: '/platform/workbench'),
@@ -207,7 +219,10 @@ String _sectionSegment(PlatformConsoleSection section) {
 
 String _consoleLocation(PlatformConsoleDestination destination) {
   return switch (destination) {
-    PlatformConsoleDestination.system => '/platform/system/settings/Z0K3xYMgZ',
+    PlatformConsoleDestination.system => systemSettingsLocation(
+      'settings',
+      systemSettingsDefaultPageRouteId,
+    ),
     PlatformConsoleDestination.operations => '/platform/tenant/tenant-list',
     PlatformConsoleDestination.wms => '/platform/wms/rules',
   };

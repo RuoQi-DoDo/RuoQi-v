@@ -358,7 +358,7 @@ void main() {
     expect(find.byTooltip('切换应用'), findsOneWidget);
     expect(find.text('RuoQi-Platform'), findsOneWidget);
     expect(find.text('RuoQi'), findsNothing);
-    expect(_currentLocation(tester), '/platform/system/settings/Z0K3xYMgZ');
+    expect(_currentLocation(tester), '/platform/system/settings/general');
 
     await tester.tap(find.byTooltip('切换应用'));
     await tester.pumpAndSettle();
@@ -376,6 +376,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('管理后台'), findsOneWidget);
     expect(find.byTooltip('切换应用'), findsOneWidget);
+  });
+
+  testWidgets('系统管理页面切换使用可读语义路由', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/system/settings/general'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_currentLocation(tester), '/platform/system/settings/general');
+
+    await tester.tap(find.text('验证消息').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(
+      _currentLocation(tester),
+      '/platform/system/settings/verification-messages',
+    );
+
+    await tester.tap(find.text('用户').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/users/users');
   });
 
   testWidgets('根地址重定向到平台工作台', (tester) async {

@@ -35,7 +35,7 @@ import 'package:ruoqi_platform_pc/system/logs_module/verification_logs_page/inde
 /// - 左侧菜单：surface + `outlineVariant` 描边，选中项 `primaryContainer` + 主色；
 /// - 右侧内容区：按比例展示对应原型页面（裁掉原型自身的顶栏与侧栏，避免重复）。
 ///
-/// 后续接入真实业务页面时，把 [_sections] 中每一项的 pageId 换成真实页面即可。
+/// 后续接入真实业务页面时，只需扩展 [_businessBodies] 中对应的原型页面映射。
 class SystemSettingsDialog {
   static Future<void> show(
     BuildContext context, {
@@ -65,12 +65,30 @@ const _sectionSlugs = [
   'logs',
 ];
 
+const systemSettingsDefaultPageRouteId = 'general';
+
+typedef SystemSettingsSelectionChanged = void Function(
+  String sectionSlug,
+  String pageRouteId,
+);
+
+/// 将系统管理板块与页面路由统一规范化为可分享的静态地址。
+String systemSettingsLocation(String sectionSlug, String pageRouteId) {
+  final sectionIndex = _sectionSlugs.indexOf(sectionSlug);
+  final safeSectionIndex = sectionIndex < 0 ? 0 : sectionIndex;
+  final items = _sections[safeSectionIndex].items;
+  final itemIndex = items.indexWhere((item) => item.routeId == pageRouteId);
+  final safeItemIndex = itemIndex < 0 ? 0 : itemIndex;
+  return '/platform/system/'
+      '${_sectionSlugs[safeSectionIndex]}/${items[safeItemIndex].routeId}';
+}
+
 /// URL 路由模式下的系统管理控制台。
 class SystemSettingsRoutePage extends StatelessWidget {
   const SystemSettingsRoutePage({
     super.key,
     required this.sectionSlug,
-    required this.pageId,
+    required this.pageRouteId,
     required this.onSelectionChanged,
     required this.onExit,
     this.appLabels = const [],
@@ -79,8 +97,8 @@ class SystemSettingsRoutePage extends StatelessWidget {
   });
 
   final String sectionSlug;
-  final String pageId;
-  final void Function(String sectionSlug, String pageId) onSelectionChanged;
+  final String pageRouteId;
+  final SystemSettingsSelectionChanged onSelectionChanged;
   final VoidCallback onExit;
   final List<String> appLabels;
   final int selectedAppIndex;
@@ -91,7 +109,7 @@ class SystemSettingsRoutePage extends StatelessWidget {
     final sectionIndex = _sectionSlugs.indexOf(sectionSlug);
     final safeSectionIndex = sectionIndex < 0 ? 0 : sectionIndex;
     final itemIndex = _sections[safeSectionIndex].items.indexWhere(
-      (item) => item.pageId == pageId,
+      (item) => item.routeId == pageRouteId,
     );
     return _SystemSettingsDialog(
       key: ValueKey('$safeSectionIndex-${itemIndex < 0 ? 0 : itemIndex}'),
@@ -100,7 +118,7 @@ class SystemSettingsRoutePage extends StatelessWidget {
       onSelectionChanged: (nextSectionIndex, nextItemIndex) {
         onSelectionChanged(
           _sectionSlugs[nextSectionIndex],
-          _sections[nextSectionIndex].items[nextItemIndex].pageId,
+          _sections[nextSectionIndex].items[nextItemIndex].routeId,
         );
       },
       appLabels: appLabels,
@@ -112,10 +130,11 @@ class SystemSettingsRoutePage extends StatelessWidget {
 }
 
 class _SidebarItem {
-  const _SidebarItem(this.label, this.pageId);
+  const _SidebarItem(this.label, this.routeId, this.prototypeId);
 
   final String label;
-  final String pageId;
+  final String routeId;
+  final String prototypeId;
 }
 
 class _SidebarSection {
@@ -125,7 +144,7 @@ class _SidebarSection {
   final List<_SidebarItem> items;
 }
 
-/// 已优化为业务静态页的菜单项（原型 pageId → 正文组件）。
+/// 已优化为业务静态页的菜单项（原型页面 ID → 正文组件）。
 /// 未收录的菜单项仍回退到原型预览。
 final _businessBodies = <String, WidgetBuilder>{
   'ja7Hc6Rku': (_) => const VerificationMessagesBody(),
@@ -160,40 +179,40 @@ final _businessBodies = <String, WidgetBuilder>{
 /// 避免固定偏移把页面元素裁掉。
 const _sections = [
   _SidebarSection('设置', [
-    _SidebarItem('通用', 'Z0K3xYMgZ'),
-    _SidebarItem('本地化', 'EDryRTyjx'),
-    _SidebarItem('电子邮件', 'j7jNSg7DW'),
-    _SidebarItem('编码规则', 'jOWxGolr4'),
-    _SidebarItem('短信', '1_d9YGUlp'),
-    _SidebarItem('auth登录', 'S6BHB6tQQ'),
-    _SidebarItem('验证消息', 'ja7Hc6Rku'),
+    _SidebarItem('通用', 'general', 'Z0K3xYMgZ'),
+    _SidebarItem('本地化', 'localization', 'EDryRTyjx'),
+    _SidebarItem('电子邮件', 'email', 'j7jNSg7DW'),
+    _SidebarItem('编码规则', 'encoding-rules', 'jOWxGolr4'),
+    _SidebarItem('短信', 'sms', '1_d9YGUlp'),
+    _SidebarItem('auth登录', 'auth-login', 'S6BHB6tQQ'),
+    _SidebarItem('验证消息', 'verification-messages', 'ja7Hc6Rku'),
   ]),
   _SidebarSection('用户', [
-    _SidebarItem('用户', 'StMQ4cWti'),
-    _SidebarItem('角色', 'c11sjQSJ1'),
+    _SidebarItem('用户', 'users', 'StMQ4cWti'),
+    _SidebarItem('角色', 'roles', 'c11sjQSJ1'),
   ]),
-  _SidebarSection('权限', [_SidebarItem('权限', 'c50tDa7pFz')]),
-  _SidebarSection('菜单', [_SidebarItem('菜单', 'XdvqIaB7_')]),
+  _SidebarSection('权限', [_SidebarItem('权限', 'permissions', 'c50tDa7pFz')]),
+  _SidebarSection('菜单', [_SidebarItem('菜单', 'menus', 'XdvqIaB7_')]),
   _SidebarSection('基础', [
-    _SidebarItem('世界地理规划', 'xZC4jWHWG'),
-    _SidebarItem('地区&国家', 'X0RCGzKUh'),
-    _SidebarItem('导入地区', '2SonlUXcm'),
-    _SidebarItem('UTC', 'OJxsBTfEu'),
-    _SidebarItem('时区数据库', 'aDfXovdwxK'),
-    _SidebarItem('货币', 'kFob4v_V6'),
-    _SidebarItem('历史汇率', 'zvYxL_RQg'),
+    _SidebarItem('世界地理规划', 'world-geo', 'xZC4jWHWG'),
+    _SidebarItem('地区&国家', 'regions-countries', 'X0RCGzKUh'),
+    _SidebarItem('导入地区', 'import-regions', '2SonlUXcm'),
+    _SidebarItem('UTC', 'utc', 'OJxsBTfEu'),
+    _SidebarItem('时区数据库', 'timezone-database', 'aDfXovdwxK'),
+    _SidebarItem('货币', 'currency', 'kFob4v_V6'),
+    _SidebarItem('历史汇率', 'exchange-rate-history', 'zvYxL_RQg'),
   ]),
   _SidebarSection('语言', [
-    _SidebarItem('多语言', 'u7tmb4OBc'),
-    _SidebarItem('翻译', 'UXGGZPuR9'),
-    _SidebarItem('导入', 'TpHbkdGMq'),
-    _SidebarItem('导出', 'yq9YeBSKX'),
+    _SidebarItem('多语言', 'languages', 'u7tmb4OBc'),
+    _SidebarItem('翻译', 'translations', 'UXGGZPuR9'),
+    _SidebarItem('导入', 'import-translations', 'TpHbkdGMq'),
+    _SidebarItem('导出', 'export-translations', 'yq9YeBSKX'),
   ]),
   _SidebarSection('日志', [
-    _SidebarItem('验证日志', 'JSCSQH1Kc'),
-    _SidebarItem('操作日志', 'WkvHvCC8i'),
-    _SidebarItem('登录日志', 'BYfUtX8cV'),
-    _SidebarItem('支付日志', 'DwOYjtX0r'),
+    _SidebarItem('验证日志', 'verification-logs', 'JSCSQH1Kc'),
+    _SidebarItem('操作日志', 'operation-logs', 'WkvHvCC8i'),
+    _SidebarItem('登录日志', 'login-logs', 'BYfUtX8cV'),
+    _SidebarItem('支付日志', 'payment-logs', 'DwOYjtX0r'),
   ]),
 ];
 
@@ -269,10 +288,10 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   }
 
   Widget? _bodyFor(BuildContext context, _SidebarItem item) {
-    if (item.pageId == 'c11sjQSJ1') {
+    if (item.prototypeId == 'c11sjQSJ1') {
       return RolesBody(onOpenPermissions: _openPermissions);
     }
-    return _businessBodies[item.pageId]?.call(context);
+    return _businessBodies[item.prototypeId]?.call(context);
   }
 
   @override
@@ -309,7 +328,7 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
                 Expanded(
                   child: ConsoleContentTheme(
                     child: _PageContentView(
-                      key: ValueKey(item.pageId),
+                      key: ValueKey(item.routeId),
                       body: _bodyFor(context, item),
                     ),
                   ),
