@@ -4,6 +4,7 @@ import 'package:common/common.dart';
 
 import 'system/system_settings_dialog.dart';
 import 'appearance.dart';
+import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'home_page.dart';
 import 'tenant/operations_console_dialog.dart';
@@ -83,7 +84,7 @@ class _PlatformAppState extends State<PlatformApp> {
                   pageRouteId:
                       state.pathParameters['pageRouteId'] ??
                       systemSettingsDefaultPageRouteId,
-                  appLabels: _consoleLabels,
+                  appLabels: platformConsoleLabels,
                   selectedAppIndex: PlatformConsoleDestination.system.index,
                   onAppSelected: (index) {
                     context.go(
@@ -105,7 +106,7 @@ class _PlatformAppState extends State<PlatformApp> {
               builder: (context, state) {
                 return OperationsConsoleRoutePage(
                   selectedId: state.pathParameters['itemId'] ?? 'tenant-list',
-                  appLabels: _consoleLabels,
+                  appLabels: platformConsoleLabels,
                   selectedAppIndex: PlatformConsoleDestination.operations.index,
                   onAppSelected: (index) {
                     context.go(
@@ -127,7 +128,7 @@ class _PlatformAppState extends State<PlatformApp> {
               builder: (context, state) {
                 return WmsConsoleRoutePage(
                   sectionId: state.pathParameters['sectionId'] ?? 'rules',
-                  appLabels: _consoleLabels,
+                  appLabels: platformConsoleLabels,
                   selectedAppIndex: PlatformConsoleDestination.wms.index,
                   onAppSelected: (index) {
                     context.go(
@@ -200,11 +201,6 @@ class _PlatformAppState extends State<PlatformApp> {
     );
   }
 }
-
-final _consoleLabels = [
-  for (final destination in PlatformConsoleDestination.values)
-    destination.label,
-];
 
 String _sectionLocation(PlatformConsoleSection section) {
   if (section == PlatformConsoleSection.workbench) {

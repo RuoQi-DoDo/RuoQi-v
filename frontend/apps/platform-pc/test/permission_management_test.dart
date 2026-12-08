@@ -25,6 +25,8 @@ void main() {
     expect(find.text('Administrators'), findsOneWidget);
     expect(find.text('All Users'), findsOneWidget);
     expect(find.text('实施专员'), findsOneWidget);
+    expect(find.text('工作台'), findsOneWidget);
+    expect(find.text('团队管理'), findsOneWidget);
     expect(find.text('系统管理'), findsWidgets);
     expect(find.text('租户运营'), findsOneWidget);
     expect(find.text('WMS管理'), findsOneWidget);
@@ -53,11 +55,23 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('切换 系统管理 / 租户运营 / WMS管理 系统范围选项卡', (tester) async {
+  testWidgets('切换工作台 / 团队管理 / 系统管理 / 租户运营 / WMS管理范围', (tester) async {
     await pumpBody(tester, const PermissionsBody());
 
     expect(find.text('用户列表'), findsWidgets);
     expect(find.text('租户列表'), findsNothing);
+
+    await tester.tap(find.text('工作台'));
+    await tester.pumpAndSettle();
+    expect(find.text('工作台首页'), findsWidgets);
+    expect(find.text('任务'), findsWidgets);
+    expect(find.text('用户列表'), findsNothing);
+
+    await tester.tap(find.text('团队管理'));
+    await tester.pumpAndSettle();
+    expect(find.text('团队列表'), findsWidgets);
+    expect(find.text('成员管理'), findsWidgets);
+    expect(find.text('工作台首页'), findsNothing);
 
     await tester.tap(find.text('租户运营'));
     await tester.pumpAndSettle();
@@ -141,8 +155,9 @@ void main() {
     expect(find.text('角色权限'), findsOneWidget);
     expect(find.text('一级菜单'), findsOneWidget);
     expect(find.text('Administrators'), findsOneWidget);
-    // 通用左菜单已隐藏，角色栏位于最左侧
+    // 权限板块不受菜单页应用组导航影响，角色栏位于最左侧。
     expect(find.text('搜索菜单'), findsNothing);
+    expect(find.text('应用组'), findsNothing);
     expect(find.text('保存权限'), findsNothing);
     expect(tester.takeException(), isNull);
     tester.view.reset();

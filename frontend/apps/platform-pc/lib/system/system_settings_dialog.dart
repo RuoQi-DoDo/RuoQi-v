@@ -27,6 +27,7 @@ import 'package:ruoqi_platform_pc/system/logs_module/login_logs_page/index.dart'
 import 'package:ruoqi_platform_pc/system/logs_module/operation_logs_page/index.dart';
 import 'package:ruoqi_platform_pc/system/logs_module/payment_logs_page/index.dart';
 import 'package:ruoqi_platform_pc/system/logs_module/verification_logs_page/index.dart';
+import 'package:ruoqi_platform_pc/console/shell/application_groups.dart';
 
 /// 系统管理（系统全局管理）入口弹窗。
 ///
@@ -40,7 +41,7 @@ class SystemSettingsDialog {
   static Future<void> show(
     BuildContext context, {
     List<String> appLabels = const [],
-    int selectedAppIndex = -1,
+    int selectedAppIndex = 0,
     ValueChanged<int>? onAppSelected,
   }) {
     return showDialog<void>(
@@ -92,7 +93,7 @@ class SystemSettingsRoutePage extends StatelessWidget {
     required this.onSelectionChanged,
     required this.onExit,
     this.appLabels = const [],
-    this.selectedAppIndex = -1,
+    this.selectedAppIndex = 0,
     this.onAppSelected,
   });
 
@@ -229,7 +230,7 @@ class _SystemSettingsDialog extends StatefulWidget {
     this.onSelectionChanged,
     this.onExit,
     this.appLabels = const [],
-    this.selectedAppIndex = -1,
+    this.selectedAppIndex = 0,
     this.onAppSelected,
   });
 
@@ -248,6 +249,7 @@ class _SystemSettingsDialog extends StatefulWidget {
 class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   late int _sectionIndex;
   late int _itemIndex;
+  String _selectedMenuApplicationId = 'platform-system';
 
   _SidebarSection get _section => _sections[_sectionIndex];
 
@@ -291,6 +293,9 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
     if (item.prototypeId == 'c11sjQSJ1') {
       return RolesBody(onOpenPermissions: _openPermissions);
     }
+    if (item.prototypeId == 'XdvqIaB7_') {
+      return MenusBody(applicationId: _selectedMenuApplicationId);
+    }
     return _businessBodies[item.prototypeId]?.call(context);
   }
 
@@ -317,9 +322,17 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 权限板块使用页面自身的角色左侧栏（原型中角色栏位于最左侧），
-                // 隐藏通用左菜单，板块切换仍通过顶部导航。
-                if (_section.label != '权限')
+                if (_section.label == '菜单')
+                  _ApplicationGroupMenu(
+                    groups: platformApplicationGroups,
+                    selectedApplicationId: _selectedMenuApplicationId,
+                    onApplicationSelected: (applicationId) {
+                      setState(() {
+                        _selectedMenuApplicationId = applicationId;
+                      });
+                    },
+                  )
+                else if (_section.label != '权限')
                   _LeftMenu(
                     section: _section,
                     selectedIndex: _itemIndex,
@@ -342,8 +355,7 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   }
 }
 
-/// 左侧菜单：300px 宽、右侧描边，含搜索框；
-/// 选中项 `primaryContainer` 底 + 主色文本（规范 §6.6/§1.2）。
+/// 其他板块沿用右侧内容页对应的二级菜单。
 class _LeftMenu extends StatefulWidget {
   const _LeftMenu({
     required this.section,
@@ -443,6 +455,170 @@ class _LeftMenuState extends State<_LeftMenu> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 左侧应用组导航：只展示 platform / business 应用清单。
+/// 选中应用后的菜单与页面统一在内容区展示。
+class _ApplicationGroupMenu extends StatefulWidget {
+  const _ApplicationGroupMenu({
+    required this.groups,
+    required this.selectedApplicationId,
+    required this.onApplicationSelected,
+  });
+
+  final List<PlatformApplicationGroup> groups;
+  final String selectedApplicationId;
+  final ValueChanged<String> onApplicationSelected;
+
+  @override
+  State<_ApplicationGroupMenu> createState() => _ApplicationGroupMenuState();
+}
+
+class _ApplicationGroupMenuState extends State<_ApplicationGroupMenu> {
+  String _query = '';
+
+  bool _matches(String value) {
+    return value.toLowerCase().contains(_query.toLowerCase());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final groups = <(PlatformApplicationGroup, List<PlatformApplicationEntry>)>[
+      for (final group in widget.groups)
+        (
+          group,
+          group.apps.where((app) {
+            final groupMatches = _matches(group.label);
+            final appMatches = _matches(app.label);
+            return groupMatches || appMatches;
+          }).toList(),
+        ),
+    ].where((entry) => entry.$2.isNotEmpty).toList();
+
+    return Container(
+      width: _leftMenuWidth,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          right: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              RuQiSpacing.lg,
+              RuQiSpacing.md,
+              RuQiSpacing.lg,
+              RuQiSpacing.sm,
+            ),
+            child: RuQiSearchField(
+              hintText: '搜索应用',
+              onChanged: (value) => setState(() => _query = value.trim()),
+            ),
+          ),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+          Expanded(
+            child: groups.isEmpty
+                ? const Center(
+                    child: Text('无匹配应用', style: TextStyle(fontSize: 14)),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: RuQiSpacing.xs,
+                    ),
+                    children: [
+                      for (final (group, apps) in groups) ...[
+                        _buildGroupHeader(context, group),
+                        for (final app in apps) _buildApp(context, app),
+                      ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGroupHeader(
+    BuildContext context,
+    PlatformApplicationGroup group,
+  ) {
+    final theme = Theme.of(context);
+    return Container(
+      key: ValueKey('application-group-${group.label}'),
+      padding: const EdgeInsets.fromLTRB(
+        RuQiSpacing.md,
+        RuQiSpacing.sm,
+        RuQiSpacing.md,
+        RuQiSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              group.label,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Text(
+            '${group.apps.length}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildApp(BuildContext context, PlatformApplicationEntry app) {
+    final theme = Theme.of(context);
+    final selected = app.id == widget.selectedApplicationId;
+    return InkWell(
+      key: ValueKey('application-app-${app.id}'),
+      onTap: selected ? null : () => widget.onApplicationSelected(app.id),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 42),
+        padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.md),
+        decoration: BoxDecoration(
+          color: selected
+              ? theme.colorScheme.primaryContainer
+              : Colors.transparent,
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 22),
+            Icon(
+              app.icon,
+              size: 17,
+              color: selected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: RuQiSpacing.sm),
+            Expanded(
+              child: Text(
+                app.label,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: selected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurface,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

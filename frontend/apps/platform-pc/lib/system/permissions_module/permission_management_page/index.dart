@@ -10,7 +10,8 @@ import 'permission_toast.dart';
 
 /// 管理后台-权限 业务正文（对应 权限 原型）。
 ///
-/// 角色权限矩阵：系统范围选项卡（系统管理 / 租户运营 / WMS管理）、角色列表、模块筛选、
+/// 角色权限矩阵：系统范围选项卡（工作台 / 团队管理 / 系统管理 / 租户运营 / WMS管理）、
+/// 角色列表、模块筛选、
 /// 一级菜单 / 二级菜单 / 页面名称 + 查看 / 编辑 勾选；
 /// 修改后出现「权限被修改」提示与 保存修改 / 取消，保存前弹出确认弹窗。
 class PermissionsBody extends StatelessWidget {
@@ -25,17 +26,28 @@ class PermissionsBody extends StatelessWidget {
 /// 权限页可选角色（对应原型左侧角色列表）。
 const _permissionRoles = ['Administrators', 'All Users', '实施专员'];
 
-/// 系统范围选项卡，依次对应平台端的三个控制台。
-const _permissionScopes = ['系统管理', '租户运营', 'WMS管理'];
+/// 系统范围选项卡，先展示平台公共应用，再展示三个管理控制台。
+const _permissionScopes = ['工作台', '团队管理', '系统管理', '租户运营', 'WMS管理'];
+
+/// 仅用于权限矩阵的公共应用菜单，不混入用户角色弹窗的菜单集合。
+const _sharedPermissionModules = [
+  ('工作台', ['工作台首页', '任务', '动态']),
+  ('团队管理', ['团队列表', '成员管理', '角色权限', '项目']),
+];
 
 /// 各系统范围下的一级菜单。
 const _modulesByScope = <String, List<String>>{
+  '工作台': ['工作台'],
+  '团队管理': ['团队管理'],
   '系统管理': ['用户管理', '系统管理', '系统日志', '系统监控'],
   '租户运营': ['租户', '团队空间', '项目', 'API授权'],
   'WMS管理': ['规则设置', '出库作业', '入库作业', '仓内作业'],
 };
 
 List<String> _submenusOf(String module) {
+  for (final entry in _sharedPermissionModules) {
+    if (entry.$1 == module) return entry.$2;
+  }
   for (final entry in permissionModules) {
     if (entry.$1 == module) return entry.$2;
   }
