@@ -21,10 +21,22 @@ packages/
 
 ```
 apps/business-pc/
-  lib/api/customer/           # 客户域 DTO + 客户端（本端一份）
-  lib/api/merchant/           # 商户域 DTO + 客户端
-  lib/api/partner/            # 伙伴域 DTO + 客户端
-  lib/customer|merchant|partner/  # 对应域的 UI 页面
+  lib/api/console/            # 账户工作区登录与基础 DTO + 客户端
+  lib/api/tms_merchant/       # TMS 商家 DTO + 客户端
+  lib/api/tos_store/          # TOS 店铺 DTO + 客户端
+  lib/console/                # 账户工作区、团队、应用壳等公共控制台
+  lib/tms_merchant/           # TMS 商家业务页面
+  lib/tos_advertiser/         # TOS 广告主业务页面
+  lib/tos_store/              # TOS 店铺业务页面
+
+apps/platform-pc/
+  lib/api/console/            # 账户工作区接口预留
+  lib/api/system/             # 系统管理域 DTO + 客户端
+  lib/api/tenant/             # 租户运营接口预留
+  lib/console/                # 账户工作区、团队、应用壳等公共控制台
+  lib/system/                 # 系统管理页面
+  lib/tenant/             # 租户运营页面
+  lib/wms/                    # WMS 页面
 
 apps/app-miniapp/
   lib/api/                    # 应用公共 IM / 客户域 API 与 DTO
@@ -45,6 +57,23 @@ apps/app-miniapp/
 > 说明：应用包名统一使用 `ruoqi_` 前缀；移动小程序宿主目录为 `app-miniapp`，
 > Dart 包名按语言规则写作 `ruoqi_app_miniapp`。`platform` 之类的裸名称会与
 > pub.dev 上的同名包冲突，因此统一加前缀；共享包则直接叫 `common` / `network`。
+
+### 目录命名
+
+- 顶层目录表示业务领域、应用或控制台，例如 `system`、`operations`、`wms`、
+  `console`、`tms_merchant`。
+- 顶层目录不使用 `_pages` 泛化后缀；`system`、`operations`、`wms` 与平台 URL
+  层级保持一致。
+- 页面实现目录使用单数 `_page` 后缀，例如 `role_permissions_page/`、
+  `team_settings_page/`。
+- 单文件页面使用 `<name>_page.dart`；如果页面需要同目录的弹窗、模型或子视图，
+  改为 `<name>_page/index.dart`，其余文件放在同一目录。
+- 页面入口类统一使用 `Page` 后缀。只有同一文件里已经存在同名前缀的
+  `Page` 外壳、另有一个可复用正文组件时，正文才使用 `Body` 后缀。
+- 纯 `export` 汇总文件不是页面，不使用 `_page` 后缀，例如
+  `console/participation.dart`、`console/team/team.dart`。
+- `console` 表示跨领域应用壳和账户工作区，不是某一组页面的容器，因此不加
+  `_pages`。
 
 ## 环境准备
 

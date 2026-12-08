@@ -1,7 +1,7 @@
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 平台端外观设置（个人中心 → 主题）的可选项，由 `PlatformApp` 持有当前取值。
+/// 平台端外观设置（控制台 → 主题）的可选项，由 `PlatformApp` 持有当前取值。
 ///
 /// 强调色是用户可选的品牌取值，色板按参考稿排布，允许出现字面色值。
 class AccentChoice {
@@ -11,7 +11,7 @@ class AccentChoice {
   final Color color;
 }
 
-/// 默认强调色：紫（与 主题 页默认选中项一致）。
+/// 默认强调色：紫（与主题页默认选中项一致）。
 const Color defaultAccentColor = Color(0xFF9333EA);
 
 /// 可选强调色九档；末档是规范品牌色（选它等同于恢复设计规范默认）。

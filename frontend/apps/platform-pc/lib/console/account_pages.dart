@@ -1,0 +1,9 @@
+export 'account/pages/activity_page.dart';
+export 'account/pages/keys_page.dart';
+export 'account/pages/localization_page.dart';
+export 'account/pages/mfa_page.dart';
+export 'account/pages/profile_page.dart';
+export 'account/pages/security_page.dart';
+export 'account/pages/tasks_page.dart';
+export 'account/pages/theme_page.dart';
+export 'account/pages/verification_page.dart';

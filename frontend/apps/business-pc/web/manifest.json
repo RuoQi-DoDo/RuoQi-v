@@ -1,6 +1,6 @@
 {
-    "name": "RuoQi 业务端",
-    "short_name": "RuoQi 业务端",
+    "name": "RuoQi B",
+    "short_name": "RuoQi B",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

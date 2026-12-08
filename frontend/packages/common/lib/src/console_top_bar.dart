@@ -18,6 +18,8 @@ class ConsoleTopBar extends StatelessWidget {
     super.key,
     required this.title,
     required this.onExit,
+    this.brandLabel = 'RuoQi',
+    this.exitTooltip = '返回工作台',
     this.tabs = const [],
     this.sectionIndex = -1,
     this.onSectionSelected,
@@ -29,7 +31,11 @@ class ConsoleTopBar extends StatelessWidget {
   /// 控制台名称，如「管理后台」。
   final String title;
 
+  /// 左侧品牌标题；平台端与业务端分别传入自己的产品名称。
+  final String brandLabel;
+
   final VoidCallback onExit;
+  final String exitTooltip;
 
   /// 板块 Tab 标签。
   final List<String> tabs;
@@ -69,6 +75,7 @@ class ConsoleTopBar extends StatelessWidget {
                 const SizedBox(width: RuQiSpacing.md),
                 if (onAppSelected != null && appLabels.length > 1) ...[
                   _AppSwitcher(
+                    brandLabel: brandLabel,
                     appLabels: appLabels,
                     selectedIndex: selectedAppIndex,
                     onSelected: onAppSelected!,
@@ -76,7 +83,7 @@ class ConsoleTopBar extends StatelessWidget {
                 ] else ...[
                   RuQiBrandMark(color: theme.colorScheme.onSurface),
                   const SizedBox(width: RuQiSpacing.xs),
-                  const _BrandWordmark(),
+                  _BrandWordmark(label: brandLabel),
                 ],
                 const SizedBox(width: RuQiSpacing.sm),
                 Container(
@@ -114,7 +121,7 @@ class ConsoleTopBar extends StatelessWidget {
             ),
             child: IconButton(
               onPressed: onExit,
-              tooltip: '返回工作台',
+              tooltip: exitTooltip,
               // 参考微信小程序的“外圆 + 中心圆点”标记。
               icon: const Icon(Icons.radio_button_checked_rounded, size: 14),
               // 次按钮：默认中性描边，hover / 聚焦才亮主色。
@@ -137,13 +144,15 @@ class ConsoleTopBar extends StatelessWidget {
 }
 
 class _BrandWordmark extends StatelessWidget {
-  const _BrandWordmark();
+  const _BrandWordmark({required this.label});
+
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Text(
-      'RuoQi',
+      label,
       style: theme.textTheme.titleMedium?.copyWith(
         color: theme.colorScheme.onSurface,
         fontWeight: FontWeight.w700,
@@ -154,11 +163,13 @@ class _BrandWordmark extends StatelessWidget {
 
 class _AppSwitcher extends StatefulWidget {
   const _AppSwitcher({
+    required this.brandLabel,
     required this.appLabels,
     required this.selectedIndex,
     required this.onSelected,
   });
 
+  final String brandLabel;
   final List<String> appLabels;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -244,7 +255,7 @@ class _AppSwitcherState extends State<_AppSwitcher> {
                 children: [
                   RuQiBrandMark(color: colors.onSurface),
                   const SizedBox(width: RuQiSpacing.xs),
-                  const _BrandWordmark(),
+                  _BrandWordmark(label: widget.brandLabel),
                   const SizedBox(width: RuQiSpacing.xs),
                   Icon(
                     Icons.swap_horiz_rounded,

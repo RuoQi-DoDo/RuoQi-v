@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:common/common.dart';
-import 'package:ruoqi_platform_pc/admin_pages/permissions_module/permission_management_page/index.dart';
-import 'package:ruoqi_platform_pc/admin_pages/system_settings_dialog.dart';
+import 'package:ruoqi_platform_pc/system/permissions_module/permission_management_page/index.dart';
+import 'package:ruoqi_platform_pc/system/system_settings_dialog.dart';
 
 void main() {
   Future<void> pumpBody(WidgetTester tester, Widget body) async {
@@ -25,53 +25,61 @@ void main() {
     expect(find.text('Administrators'), findsOneWidget);
     expect(find.text('All Users'), findsOneWidget);
     expect(find.text('实施专员'), findsOneWidget);
-    expect(find.text('运营'), findsWidgets);
-    expect(find.text('管理'), findsOneWidget);
+    expect(find.text('系统管理'), findsWidgets);
+    expect(find.text('租户运营'), findsOneWidget);
+    expect(find.text('WMS管理'), findsOneWidget);
 
-    // 表格头与默认 运营 范围模块
+    // 表格头与默认 系统管理 范围模块
     expect(find.text('一级菜单'), findsOneWidget);
     expect(find.text('二级菜单'), findsOneWidget);
     expect(find.text('页面名称'), findsOneWidget);
     expect(find.text('查看'), findsOneWidget);
     expect(find.text('编辑'), findsOneWidget);
-    expect(find.text('销售订单'), findsWidgets);
-    expect(find.text('商品列表'), findsWidgets);
-    expect(find.text('用户列表'), findsNothing);
+    expect(find.text('用户列表'), findsWidgets);
+    expect(find.text('租户列表'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    // 筛选到 订单 模块
-    await tester.tap(find.widgetWithText(ChoiceChip, '订单'));
+    // 筛选到 用户管理 模块
+    await tester.tap(find.widgetWithText(ChoiceChip, '用户管理'));
     await tester.pumpAndSettle();
-    expect(find.text('销售订单'), findsWidgets);
-    expect(find.text('商品列表'), findsNothing);
+    expect(find.text('用户列表'), findsWidgets);
+    expect(find.text('操作日志'), findsNothing);
 
     // 回到所有权限
     await tester.tap(find.widgetWithText(ChoiceChip, '所有权限'));
     await tester.pumpAndSettle();
-    expect(find.text('商品列表'), findsWidgets);
+    expect(find.text('操作日志'), findsWidgets);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });
 
-  testWidgets('切换 运营 / 管理 系统范围选项卡', (tester) async {
+  testWidgets('切换 系统管理 / 租户运营 / WMS管理 系统范围选项卡', (tester) async {
     await pumpBody(tester, const PermissionsBody());
 
-    expect(find.text('销售订单'), findsWidgets);
+    expect(find.text('用户列表'), findsWidgets);
+    expect(find.text('租户列表'), findsNothing);
+
+    await tester.tap(find.text('租户运营'));
+    await tester.pumpAndSettle();
+    expect(find.text('租户列表'), findsWidgets);
+    expect(find.text('项目列表'), findsWidgets);
     expect(find.text('用户列表'), findsNothing);
 
-    await tester.tap(find.text('管理'));
+    // 租户运营范围下按模块筛选
+    await tester.tap(find.widgetWithText(ChoiceChip, '租户'));
+    await tester.pumpAndSettle();
+    expect(find.text('租户列表'), findsWidgets);
+    expect(find.text('项目列表'), findsNothing);
+
+    await tester.tap(find.text('WMS管理'));
+    await tester.pumpAndSettle();
+    expect(find.text('出库作业'), findsWidgets);
+    expect(find.text('入库作业'), findsWidgets);
+    expect(find.text('租户列表'), findsNothing);
+
+    await tester.tap(find.text('系统管理').first);
     await tester.pumpAndSettle();
     expect(find.text('用户列表'), findsWidgets);
-    expect(find.text('销售订单'), findsNothing);
-
-    // 管理范围下按模块筛选
-    await tester.tap(find.widgetWithText(ChoiceChip, '用户管理'));
-    await tester.pumpAndSettle();
-    expect(find.text('操作日志'), findsNothing);
-
-    await tester.tap(find.text('运营'));
-    await tester.pumpAndSettle();
-    expect(find.text('销售订单'), findsWidgets);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

@@ -1,22 +1,36 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:common/common.dart';
+import 'package:ruoqi_platform_pc/console/shell/platform_sidebar.dart';
 import 'package:ruoqi_platform_pc/main.dart';
 
 /// 当前应用主题模式（顶栏背景模式切换的结果）。
 ThemeMode? _themeMode(WidgetTester tester) =>
     tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode;
 
+String _currentLocation(WidgetTester tester) {
+  final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+  final router = app.routerConfig! as GoRouter;
+  return router.routerDelegate.currentConfiguration.uri.toString();
+}
+
 void main() {
   testWidgets('Platform home shows IDM operator pages', (tester) async {
     await tester.pumpWidget(const PlatformApp());
 
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+      'RuoQi P',
+    );
     expect(find.text('RuoQi-Platform'), findsOneWidget);
     expect(find.text('系统管理'), findsOneWidget);
     expect(find.text('系统全局管理'), findsOneWidget);
-    expect(find.text('租户运营后台'), findsOneWidget);
+    expect(find.text('租户运营'), findsOneWidget);
     expect(find.text('租户管理后台'), findsOneWidget);
     expect(find.text('管理后台'), findsNothing);
     expect(find.text('一账通 ID'), findsNothing);
@@ -27,6 +41,25 @@ void main() {
     expect(find.text('WMS'), findsNothing);
     expect(find.text('规则引擎'), findsNothing);
     expect(find.text('platform-pc · v1.0.0'), findsNothing);
+    for (final label in [
+      '工作台',
+      '任务',
+      '动态',
+      '团队',
+      '本土化',
+      '密钥',
+      '多因素',
+      '安全',
+      '主题',
+      '个人档案',
+    ]) {
+      expect(find.text(label), findsWidgets, reason: '左侧导航应有 $label');
+    }
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('系统后台'), findsNothing);
+    expect(find.text('租户后台'), findsNothing);
+    expect(find.text('WMS 后台'), findsNothing);
+    expect(find.text('资质档案'), findsNothing);
 
     // 整页文案可选中复制：页头、卡片、页脚都在 SelectionArea 内。
     expect(
@@ -64,13 +97,11 @@ void main() {
     await tester.tap(find.byTooltip('账号菜单'));
     await tester.pumpAndSettle();
 
-    // 面板内容：姓名 + 邮箱 + 菜单项（含快捷键角标）。
+    // 面板内容：姓名 + 邮箱 + 退出菜单项。
     expect(find.text('Jengro'), findsOneWidget);
     expect(find.text('avey777@outlook.com'), findsOneWidget);
-    expect(find.text('个人资料'), findsOneWidget);
     expect(find.text('退出'), findsOneWidget);
-    expect(find.text('P'), findsOneWidget);
-    expect(find.text('L'), findsOneWidget);
+    expect(find.byKey(const ValueKey('user-menu-shortcut-L')), findsOneWidget);
 
     // 面板在头像正下方，右边缘与头像对齐。
     final nameRect = tester.getRect(find.text('Jengro'));
@@ -83,48 +114,149 @@ void main() {
     expect(find.text('Jengro'), findsNothing);
   });
 
-  testWidgets('账号菜单「个人资料」打开 personal_pages 的个人中心', (tester) async {
+  testWidgets('platform console 左侧导航切换账户页面', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const PlatformApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('账号菜单'));
+    await tester.tap(find.text('任务'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('个人资料'));
-    await tester.pumpAndSettle();
+    expect(find.text('创建任务'), findsOneWidget);
 
-    // 个人中心是独立模块（personal_pages），不再借用运营后台外壳。
-    expect(find.text('个人中心'), findsOneWidget);
-    expect(find.text('租户列表'), findsNothing);
-    // 内容区为个人资料正文（左侧菜单已选中「个人资料」）。
+    await tester.tap(find.text('团队'));
+    await tester.pumpAndSettle();
+    expect(find.text('新建团队'), findsOneWidget);
+
+    await tester.tap(find.text('个人档案'));
+    await tester.pumpAndSettle();
     expect(find.text('更换头像'), findsOneWidget);
-    expect(find.text('个人资料'), findsWidgets);
   });
 
-  testWidgets('个人档案可通过应用菜单切换其它后台', (tester) async {
+  testWidgets('侧栏悬停只加深图标文字，选中项保持主色容器', (tester) async {
+    await tester.pumpWidget(const PlatformApp());
+    await tester.pumpAndSettle();
+
+    Color? backgroundOf(String section) {
+      final item = find.byKey(ValueKey('platform-nav-$section'));
+      final container = tester.widget<AnimatedContainer>(
+        find
+            .descendant(of: item, matching: find.byType(AnimatedContainer))
+            .first,
+      );
+      return (container.decoration as BoxDecoration?)?.color;
+    }
+
+    final theme = Theme.of(tester.element(find.text('RuoQi-Platform')));
+    expect(backgroundOf('tasks'), Colors.transparent);
+
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(
+      location: tester.getCenter(
+        find.byKey(const ValueKey('platform-nav-tasks')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(backgroundOf('tasks'), Colors.transparent);
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('platform-nav-tasks')),
+              matching: find.text('任务'),
+            ),
+          )
+          .style
+          ?.color,
+      theme.colorScheme.onSurface,
+    );
+    expect(
+      tester
+          .widget<InkWell>(
+            find
+                .descendant(
+                  of: find.byKey(const ValueKey('platform-nav-tasks')),
+                  matching: find.byType(InkWell),
+                )
+                .first,
+          )
+          .hoverColor,
+      Colors.transparent,
+    );
+
+    await gesture.moveTo(
+      tester.getCenter(find.byKey(const ValueKey('platform-nav-workbench'))),
+    );
+    await tester.pumpAndSettle();
+    expect(backgroundOf('workbench'), theme.colorScheme.primaryContainer);
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('platform-nav-workbench')),
+              matching: find.text('工作台'),
+            ),
+          )
+          .style
+          ?.color,
+      theme.colorScheme.primary,
+    );
+    await gesture.removePointer();
+  });
+
+  testWidgets('控制台主题页切换强调色并应用到整个平台', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const PlatformApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('账号菜单'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('个人资料'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PlatformSidebar),
+        matching: find.text('主题'),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('个人中心'), findsOneWidget);
-    await tester.tap(find.byTooltip('切换应用'));
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(MenuItemButton, '个人档案'), findsOneWidget);
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.text('背景模式'), findsOneWidget);
+    expect(find.text('强调色'), findsOneWidget);
+    expect(find.text('当前：紫色'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text('强调色'))).colorScheme.primary,
+      const Color(0xFF9333EA),
+    );
 
-    await tester.tap(find.widgetWithText(MenuItemButton, 'WMS管理'));
+    await tester.tap(find.byKey(const ValueKey('theme-accent-青色')));
     await tester.pumpAndSettle();
-    expect(find.text('WMS管理'), findsNWidgets(2));
-    expect(find.byTooltip('切换应用'), findsOneWidget);
+
+    expect(find.text('当前：青色'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text('强调色'))).colorScheme.primary,
+      const Color(0xFF0D9488),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('theme-mode-dark')));
+    await tester.pumpAndSettle();
+    expect(_themeMode(tester), ThemeMode.dark);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PlatformSidebar),
+        matching: find.text('个人档案'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PlatformSidebar),
+        matching: find.text('主题'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('当前：暗色'), findsOneWidget);
+    expect(find.text('当前：青色'), findsOneWidget);
   });
 
   testWidgets('账号菜单「退出」经二次确认后给出退出反馈', (tester) async {
@@ -146,19 +278,6 @@ void main() {
     expect(find.text('已退出登录（原型）'), findsOneWidget);
   });
 
-  testWidgets('账号菜单角标 P 对应个人资料快捷键', (tester) async {
-    tester.view.physicalSize = const Size(1600, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const PlatformApp());
-    await tester.pumpAndSettle();
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
-    await tester.pumpAndSettle();
-    expect(find.text('个人中心'), findsOneWidget);
-    expect(find.text('更换头像'), findsOneWidget);
-  });
-
   testWidgets('账号菜单角标 L 对应退出快捷键', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
@@ -174,7 +293,7 @@ void main() {
   testWidgets('顶栏背景模式切换：跟随系统 / 亮色 / 暗色三档', (tester) async {
     await tester.pumpWidget(const PlatformApp());
 
-    // 与「个人中心 → 主题 → 背景」同一套选项。
+    // 顶栏背景模式三档。
     for (final label in ['跟随系统', '亮色', '暗色']) {
       expect(find.byTooltip(label), findsOneWidget, reason: '顶栏应有 $label');
     }
@@ -218,11 +337,11 @@ void main() {
     await tester.pumpWidget(const PlatformApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('租户运营后台'));
+    await tester.tap(find.text('租户运营'));
     await tester.pumpAndSettle();
-    // 控制台顶栏与首页卡片同名，因此是 2 处；外壳带返回工作台图标。
-    expect(find.text('租户运营后台'), findsNWidgets(2));
+    expect(find.text('租户运营'), findsOneWidget);
     expect(find.byTooltip('返回工作台'), findsOneWidget);
+    expect(_currentLocation(tester), '/platform/tenant/tenant-list');
 
     tester.view.reset();
   });
@@ -237,15 +356,19 @@ void main() {
     await tester.tap(find.text('系统管理'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('切换应用'), findsOneWidget);
+    expect(find.text('RuoQi-Platform'), findsOneWidget);
+    expect(find.text('RuoQi'), findsNothing);
+    expect(_currentLocation(tester), '/platform/system/settings/Z0K3xYMgZ');
 
     await tester.tap(find.byTooltip('切换应用'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(MenuItemButton, '系统管理'), findsOneWidget);
-    expect(find.widgetWithText(MenuItemButton, '个人档案'), findsOneWidget);
+    expect(find.widgetWithText(MenuItemButton, 'WMS管理'), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    await tester.tap(find.widgetWithText(MenuItemButton, '租户运营后台'));
+    await tester.tap(find.widgetWithText(MenuItemButton, '租户运营'));
     await tester.pumpAndSettle();
-    expect(find.text('租户运营后台'), findsNWidgets(2));
+    expect(find.text('租户运营'), findsOneWidget);
+    expect(_currentLocation(tester), '/platform/tenant/tenant-list');
 
     await tester.tap(find.byTooltip('切换应用'));
     await tester.pumpAndSettle();
@@ -253,5 +376,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('管理后台'), findsOneWidget);
     expect(find.byTooltip('切换应用'), findsOneWidget);
+  });
+
+  testWidgets('根地址重定向到平台工作台', (tester) async {
+    await tester.pumpWidget(const PlatformApp(initialLocation: '/'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('平台工作台'), findsOneWidget);
+    expect(_currentLocation(tester), '/platform/workbench');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('深链接可恢复租户运营角色权限页面', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/tenant/role-permissions'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('租户运营'), findsOneWidget);
+    expect(find.text('角色权限'), findsWidgets);
+    expect(find.text('团队所有者'), findsOneWidget);
+    expect(_currentLocation(tester), '/platform/tenant/role-permissions');
+    expect(tester.takeException(), isNull);
   });
 }

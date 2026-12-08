@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:common/common.dart';
-import 'package:ruoqi_platform_pc/admin_pages/settings_content_dialog.dart';
-import 'package:ruoqi_platform_pc/admin_pages/users_module/roles_page/index.dart';
-import 'package:ruoqi_platform_pc/admin_pages/users_module/user_management_page/index.dart';
-import 'package:ruoqi_platform_pc/admin_pages/system_settings_dialog.dart';
+import 'package:ruoqi_platform_pc/system/settings_content_dialog.dart';
+import 'package:ruoqi_platform_pc/system/users_module/roles_page/index.dart';
+import 'package:ruoqi_platform_pc/system/users_module/user_management_page/index.dart';
+import 'package:ruoqi_platform_pc/system/system_settings_dialog.dart';
 
 void main() {
   Future<void> pumpBody(WidgetTester tester, Widget body) async {
