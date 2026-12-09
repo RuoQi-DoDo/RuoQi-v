@@ -361,6 +361,10 @@ void main() {
     await tester.tap(find.text('基础').hitTestable().first);
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '货币'), isTrue);
+    expect(inSidebar(tester, '导入地区'), isFalse);
+    await tester.tap(find.text('地区&国家').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(inContent(tester, '导入地区'), isTrue);
     await tester.tap(find.text('货币').hitTestable().first);
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '历史汇率'), isTrue);

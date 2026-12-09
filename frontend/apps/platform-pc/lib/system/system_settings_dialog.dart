@@ -13,7 +13,6 @@ import 'package:ruoqi_platform_pc/system/users_module/roles_page/index.dart';
 import 'package:ruoqi_platform_pc/system/users_module/user_management_page/index.dart';
 import 'package:ruoqi_platform_pc/system/menus_module/menus_page/index.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/currency_page/index.dart';
-import 'package:ruoqi_platform_pc/system/basic_module/import_regions_page/index.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/rate_history_page/index.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/region_country_page/index.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/tz_database_page/index.dart';
@@ -160,7 +159,6 @@ final _businessBodies = <String, WidgetBuilder>{
   'XdvqIaB7_': (_) => const MenusBody(),
   'xZC4jWHWG': (_) => const WorldGeoBody(),
   'X0RCGzKUh': (_) => const RegionCountryBody(),
-  '2SonlUXcm': (_) => const ImportRegionsBody(),
   'OJxsBTfEu': (_) => const UtcBody(),
   'aDfXovdwxK': (_) => const TzDatabaseBody(),
   'kFob4v_V6': (_) => const CurrencyBody(),
@@ -197,7 +195,6 @@ const _sections = [
   _SidebarSection('基础', [
     _SidebarItem('世界地理规划', 'world-geo', 'xZC4jWHWG'),
     _SidebarItem('地区&国家', 'regions-countries', 'X0RCGzKUh'),
-    _SidebarItem('导入地区', 'import-regions', '2SonlUXcm'),
     _SidebarItem('UTC', 'utc', 'OJxsBTfEu'),
     _SidebarItem('时区数据库', 'timezone-database', 'aDfXovdwxK'),
     _SidebarItem('货币', 'currency', 'kFob4v_V6'),

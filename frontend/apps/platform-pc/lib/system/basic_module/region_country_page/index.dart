@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import '../import_regions_page/index.dart';
 import 'region_admin_dialog.dart';
 import 'region_country_edit_modal.dart';
 import 'region_country_models.dart';
@@ -51,6 +52,7 @@ class _RegionCountryBodyState extends State<RegionCountryBody> {
   String _query = '';
   String _searchField = '字母/数字代码';
   String _status = '启用中';
+  bool _showImport = false;
 
   @override
   void initState() {
@@ -209,6 +211,42 @@ class _RegionCountryBodyState extends State<RegionCountryBody> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showImport) {
+      final theme = Theme.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.md),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              border: Border(
+                bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+              ),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: () => setState(() => _showImport = false),
+                  tooltip: '返回地区&国家',
+                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                ),
+                const SizedBox(width: RuQiSpacing.xs),
+                Text(
+                  '您当前所在位置：地区&国家 > 导入地区',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Expanded(child: ImportRegionsBody(embedded: true)),
+        ],
+      );
+    }
     final rows = _visibleRegions;
     final allSelected =
         rows.isNotEmpty &&
@@ -228,6 +266,7 @@ class _RegionCountryBodyState extends State<RegionCountryBody> {
               _status = value;
               _selected.clear();
             }),
+            onImport: () => setState(() => _showImport = true),
             onAdd: _addRegion,
           ),
           const SizedBox(height: RuQiSpacing.md),
@@ -264,6 +303,7 @@ class _RegionFilterBar extends StatelessWidget {
     required this.onQueryChanged,
     required this.onFieldChanged,
     required this.onStatusChanged,
+    required this.onImport,
     required this.onAdd,
   });
 
@@ -272,6 +312,7 @@ class _RegionFilterBar extends StatelessWidget {
   final ValueChanged<String> onQueryChanged;
   final ValueChanged<String> onFieldChanged;
   final ValueChanged<String> onStatusChanged;
+  final VoidCallback onImport;
   final VoidCallback onAdd;
 
   @override
@@ -312,6 +353,12 @@ class _RegionFilterBar extends StatelessWidget {
           onTap: () => onStatusChanged('已停用'),
         ),
         const Spacer(),
+        OutlinedButton.icon(
+          onPressed: onImport,
+          icon: const Icon(Icons.upload_file_outlined, size: 17),
+          label: const Text('导入地区'),
+        ),
+        const SizedBox(width: RuQiSpacing.sm),
         FilledButton(
           onPressed: onAdd,
           style: RuQiButtonStyles.primary(context),

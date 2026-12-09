@@ -50,7 +50,6 @@
 | 菜单 | 菜单 | `/platform/system/menus/menus` |
 | 基础 | 世界地理规划 | `/platform/system/basic/world-geo` |
 | 基础 | 地区&国家 | `/platform/system/basic/regions-countries` |
-| 基础 | 导入地区 | `/platform/system/basic/import-regions` |
 | 基础 | UTC | `/platform/system/basic/utc` |
 | 基础 | 时区数据库 | `/platform/system/basic/timezone-database` |
 | 基础 | 货币 | `/platform/system/basic/currency` |

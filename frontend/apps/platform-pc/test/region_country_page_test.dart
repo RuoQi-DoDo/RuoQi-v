@@ -150,4 +150,19 @@ void main() {
     expect(find.text('广州市'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('导入地区作为地区页面的子视图', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '导入地区'));
+    await tester.pumpAndSettle();
+    expect(find.text('您当前所在位置：地区&国家 > 导入地区'), findsOneWidget);
+    expect(find.text('下载系统模板'), findsOneWidget);
+    expect(find.text('确认导入'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('返回地区&国家'));
+    await tester.pumpAndSettle();
+    expect(find.text('地区&国际名称'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
