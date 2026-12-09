@@ -59,6 +59,21 @@ class _RegionAdminDialog extends StatefulWidget {
 class _RegionAdminDialogState extends State<_RegionAdminDialog> {
   late final List<_AdminRegion> _regions;
   final Set<String> _selected = {};
+  String _nameQuery = '';
+  String _codeQuery = '';
+
+  List<_AdminRegion> get _visibleRegions {
+    final name = _nameQuery.trim().toLowerCase();
+    final code = _codeQuery.trim().toLowerCase();
+    return [
+      for (final region in _regions)
+        if ((name.isEmpty ||
+                region.zhName.toLowerCase().contains(name) ||
+                region.localName.toLowerCase().contains(name)) &&
+            (code.isEmpty || region.code.toLowerCase().contains(code)))
+          region,
+    ];
+  }
 
   @override
   void initState() {
@@ -128,6 +143,7 @@ class _RegionAdminDialogState extends State<_RegionAdminDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final rows = _visibleRegions;
     return Dialog(
       insetPadding: const EdgeInsets.all(RuQiSpacing.lg),
       backgroundColor: theme.colorScheme.surface,
@@ -167,19 +183,18 @@ class _RegionAdminDialogState extends State<_RegionAdminDialog> {
                   SizedBox(
                     width: 260,
                     child: RuQiSearchField(
-                      hintText: '地区&国际名称',
-                      onChanged: (_) {},
+                      labelText: '地区&国际名称',
+                      hintText: '请输入名称',
+                      onChanged: (value) => setState(() => _nameQuery = value),
                     ),
                   ),
                   const SizedBox(width: RuQiSpacing.md),
                   SizedBox(
                     width: 260,
-                    child: RuQiFilterDropdown<String>(
-                      value: '区域代码',
-                      items: const [
-                        DropdownMenuItem(value: '区域代码', child: Text('区域代码')),
-                      ],
-                      onChanged: (_) {},
+                    child: RuQiSearchField(
+                      labelText: '区域代码',
+                      hintText: '请输入区域代码',
+                      onChanged: (value) => setState(() => _codeQuery = value),
                     ),
                   ),
                   const SizedBox(width: RuQiSpacing.lg),
@@ -237,13 +252,13 @@ class _RegionAdminDialogState extends State<_RegionAdminDialog> {
                       ),
                       Expanded(
                         child: ListView.separated(
-                          itemCount: _regions.length,
+                          itemCount: rows.length,
                           separatorBuilder: (_, _) => Divider(
                             height: 1,
                             color: theme.colorScheme.outlineVariant,
                           ),
                           itemBuilder: (context, index) {
-                            final region = _regions[index];
+                            final region = rows[index];
                             return Container(
                               height: 62,
                               padding: const EdgeInsets.symmetric(
@@ -414,52 +429,38 @@ class _AdminRegionEditDialogState extends State<_AdminRegionEditDialog> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: RuQiSpacing.lg),
-              DropdownButtonFormField<String>(
-                initialValue: widget.countryName,
-                decoration: const InputDecoration(labelText: '* 上级区域'),
-                items: [
-                  DropdownMenuItem(
+              RuQiSelectField<String>(
+                value: widget.countryName,
+                label: '上级区域',
+                isRequired: true,
+                options: [
+                  RuQiSelectOption(
                     value: widget.countryName,
-                    child: Text(widget.countryName),
+                    label: widget.countryName,
                   ),
                 ],
                 onChanged: (_) {},
               ),
               const SizedBox(height: RuQiSpacing.md),
-              TextField(
+              RuQiTextField(
                 controller: _name,
-                decoration: const InputDecoration(
-                  labelText: '* 区域名称',
-                  hintText: '简体中文：区域名称',
-                ),
+                label: '区域名称',
+                isRequired: true,
+                hintText: '简体中文：区域名称',
               ),
               const SizedBox(height: RuQiSpacing.md),
-              TextField(
-                controller: _localName,
-                decoration: const InputDecoration(labelText: '本地语简称'),
-              ),
+              RuQiTextField(controller: _localName, label: '本地语简称'),
               const SizedBox(height: RuQiSpacing.md),
-              TextField(
-                controller: _code,
-                decoration: const InputDecoration(labelText: '* 区域代码'),
-              ),
+              RuQiTextField(controller: _code, label: '区域代码', isRequired: true),
               const SizedBox(height: RuQiSpacing.md),
-              TextField(
-                controller: _postalCode,
-                decoration: const InputDecoration(labelText: '邮编'),
-              ),
+              RuQiTextField(controller: _postalCode, label: '邮编'),
               const SizedBox(height: RuQiSpacing.md),
-              TextField(
-                controller: _phoneArea,
-                decoration: const InputDecoration(labelText: '电话区号'),
-              ),
+              RuQiTextField(controller: _phoneArea, label: '电话区号'),
               const SizedBox(height: RuQiSpacing.md),
-              TextField(
+              RuQiTextField(
                 readOnly: true,
-                decoration: const InputDecoration(
-                  labelText: '坐标文件',
-                  hintText: '坐标 json 文件',
-                ),
+                label: '坐标文件',
+                hintText: '坐标 json 文件',
               ),
               const SizedBox(height: RuQiSpacing.xl),
               Row(

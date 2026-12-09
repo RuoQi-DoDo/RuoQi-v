@@ -14,16 +14,13 @@ class CreateIdentitySourcePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(RuQiSpacing.lg),
         children: [
-          const TextField(decoration: InputDecoration(labelText: '身份源名称')),
+          const RuQiTextField(label: '身份源名称'),
           const SizedBox(height: RuQiSpacing.md),
-          const TextField(decoration: InputDecoration(labelText: '协议')),
+          const RuQiTextField(label: '协议'),
           const SizedBox(height: RuQiSpacing.md),
-          const TextField(decoration: InputDecoration(labelText: 'Client ID')),
+          const RuQiTextField(label: 'Client ID'),
           const SizedBox(height: RuQiSpacing.md),
-          const TextField(
-            decoration: InputDecoration(labelText: 'Client Secret'),
-            obscureText: true,
-          ),
+          const RuQiTextField(label: 'Client Secret', obscureText: true),
           const SizedBox(height: RuQiSpacing.lg),
           FilledButton(
             onPressed: () {},

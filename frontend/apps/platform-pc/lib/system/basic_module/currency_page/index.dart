@@ -42,8 +42,9 @@ class CurrencyBody extends StatefulWidget {
 class _CurrencyBodyState extends State<CurrencyBody> {
   late List<Currency> _currencies;
   final Set<String> _selected = {};
-  String _query = '';
-  String _searchField = '货币名称';
+  String _nameQuery = '';
+  String _codeQuery = '';
+  String _symbolQuery = '';
   String _status = '启用中';
 
   @override
@@ -53,23 +54,20 @@ class _CurrencyBodyState extends State<CurrencyBody> {
   }
 
   List<Currency> get _visibleCurrencies {
-    final normalized = _query.trim().toLowerCase();
     return [
       for (final currency in _currencies)
         if ((_status == '启用中' ? currency.enabled : !currency.enabled) &&
-            (normalized.isEmpty ||
-                _searchValues(currency)
-                    .any((value) => value.toLowerCase().contains(normalized))))
+            _matchesText([currency.zhName, currency.enName], _nameQuery) &&
+            _matchesText([currency.code], _codeQuery) &&
+            _matchesText([currency.symbol], _symbolQuery))
           currency,
     ];
   }
 
-  List<String> _searchValues(Currency currency) {
-    return switch (_searchField) {
-      '货币代码' => [currency.code],
-      '符号' => [currency.symbol],
-      _ => [currency.zhName, currency.enName],
-    };
+  bool _matchesText(List<String> values, String query) {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return true;
+    return values.any((value) => value.toLowerCase().contains(normalized));
   }
 
   void _toggle(String code) {
@@ -202,10 +200,11 @@ class _CurrencyBodyState extends State<CurrencyBody> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CurrencyFilterBar(
-            field: _searchField,
             status: _status,
-            onQueryChanged: (value) => setState(() => _query = value),
-            onFieldChanged: (value) => setState(() => _searchField = value),
+            onNameQueryChanged: (value) => setState(() => _nameQuery = value),
+            onCodeQueryChanged: (value) => setState(() => _codeQuery = value),
+            onSymbolQueryChanged: (value) =>
+                setState(() => _symbolQuery = value),
             onStatusChanged: (value) => setState(() {
               _status = value;
               _selected.clear();
@@ -251,18 +250,18 @@ class _CurrencyBodyState extends State<CurrencyBody> {
 
 class _CurrencyFilterBar extends StatelessWidget {
   const _CurrencyFilterBar({
-    required this.field,
     required this.status,
-    required this.onQueryChanged,
-    required this.onFieldChanged,
+    required this.onNameQueryChanged,
+    required this.onCodeQueryChanged,
+    required this.onSymbolQueryChanged,
     required this.onStatusChanged,
     required this.onAdd,
   });
 
-  final String field;
   final String status;
-  final ValueChanged<String> onQueryChanged;
-  final ValueChanged<String> onFieldChanged;
+  final ValueChanged<String> onNameQueryChanged;
+  final ValueChanged<String> onCodeQueryChanged;
+  final ValueChanged<String> onSymbolQueryChanged;
   final ValueChanged<String> onStatusChanged;
   final VoidCallback onAdd;
 
@@ -270,22 +269,30 @@ class _CurrencyFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        SizedBox(
-          width: 280,
-          child: RuQiSearchField(hintText: '货币名称', onChanged: onQueryChanged),
+        Expanded(
+          flex: 3,
+          child: RuQiSearchField(
+            labelText: '货币名称',
+            hintText: '请输入货币名称',
+            onChanged: onNameQueryChanged,
+          ),
         ),
         const SizedBox(width: RuQiSpacing.md),
-        SizedBox(
-          width: 320,
-          child: RuQiFilterDropdown<String>(
-            value: field,
-            items: [
-              for (final option in const ['货币名称', '货币代码', '符号'])
-                DropdownMenuItem(value: option, child: Text(option)),
-            ],
-            onChanged: (value) {
-              if (value != null) onFieldChanged(value);
-            },
+        Expanded(
+          flex: 2,
+          child: RuQiSearchField(
+            labelText: '货币代码',
+            hintText: '输入货币代码',
+            onChanged: onCodeQueryChanged,
+          ),
+        ),
+        const SizedBox(width: RuQiSpacing.md),
+        Expanded(
+          flex: 2,
+          child: RuQiSearchField(
+            labelText: '符号',
+            hintText: '输入货币符号',
+            onChanged: onSymbolQueryChanged,
           ),
         ),
         const SizedBox(width: RuQiSpacing.xl),

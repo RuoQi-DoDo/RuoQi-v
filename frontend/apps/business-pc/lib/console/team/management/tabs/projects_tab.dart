@@ -206,6 +206,7 @@ class _TeamProjectRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurface,
+                          fontSize: 15,
                         ),
                       ),
                       Text(

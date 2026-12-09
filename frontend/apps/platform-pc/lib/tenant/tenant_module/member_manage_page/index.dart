@@ -27,7 +27,7 @@ class MemberManageBody extends StatelessWidget {
           children: [
             SizedBox(
               width: 260,
-              child: RuQiSearchField(hintText: '搜索成员姓名或邮箱'),
+              child: RuQiSearchField(labelText: '成员', hintText: '搜索姓名或邮箱'),
             ),
             const Spacer(),
             FilledButton.icon(

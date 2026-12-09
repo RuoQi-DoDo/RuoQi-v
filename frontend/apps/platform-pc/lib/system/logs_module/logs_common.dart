@@ -8,11 +8,7 @@ import 'package:common/common.dart';
 /// 搜索框与时间范围按钮严格等高（[RuQiSearchField.height]）；筛选为主操作、
 /// 重置为行内文字动作。
 class LogFilterBar extends StatefulWidget {
-  const LogFilterBar({
-    super.key,
-    required this.onQueryChanged,
-    this.onFilter,
-  });
+  const LogFilterBar({super.key, required this.onQueryChanged, this.onFilter});
 
   final ValueChanged<String> onQueryChanged;
 
@@ -34,10 +30,7 @@ class _LogFilterBarState extends State<LogFilterBar> {
 
   void _pickRange(BuildContext context) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('时间范围筛选（演示）'),
-        duration: RuQiMotion.normal,
-      ),
+      SnackBar(content: const Text('时间范围筛选（演示）'), duration: RuQiMotion.normal),
     );
   }
 
@@ -53,6 +46,7 @@ class _LogFilterBarState extends State<LogFilterBar> {
         Expanded(
           flex: 3,
           child: RuQiSearchField(
+            labelText: '日志内容',
             hintText: '搜索',
             controller: _controller,
             onChanged: widget.onQueryChanged,

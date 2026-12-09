@@ -14,9 +14,9 @@ class AppConfigPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(RuQiSpacing.lg),
         children: [
-          const TextField(decoration: InputDecoration(labelText: '应用名称')),
+          const RuQiTextField(label: '应用名称'),
           const SizedBox(height: RuQiSpacing.md),
-          const TextField(decoration: InputDecoration(labelText: '回调地址')),
+          const RuQiTextField(label: '回调地址'),
           const SizedBox(height: RuQiSpacing.lg),
           FilledButton(
             onPressed: () {},

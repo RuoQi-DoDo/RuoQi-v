@@ -247,15 +247,13 @@ class _RegionCountryEditDialogState extends State<_RegionCountryEditDialog> {
                       hint: '如 .cn',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
-                    DropdownButtonFormField<String>(
-                      initialValue: _continent,
-                      decoration: const InputDecoration(labelText: '* 大洲代码'),
-                      items: [
+                    RuQiSelectField<String>(
+                      value: _continent,
+                      label: '大洲代码',
+                      isRequired: true,
+                      options: [
                         for (final continent in _continents)
-                          DropdownMenuItem(
-                            value: continent,
-                            child: Text(continent),
-                          ),
+                          RuQiSelectOption(value: continent, label: continent),
                       ],
                       onChanged: (value) {
                         if (value != null) setState(() => _continent = value);
@@ -320,10 +318,11 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return RuQiTextField(
       controller: controller,
       keyboardType: keyboardType,
-      decoration: InputDecoration(labelText: label, hintText: hint),
+      label: label,
+      hintText: hint,
     );
   }
 }

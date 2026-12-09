@@ -146,37 +146,29 @@ class _CurrencyEditDialogState extends State<_CurrencyEditDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TextField(
+                    RuQiTextField(
                       controller: _name,
-                      decoration: const InputDecoration(
-                        labelText: '名称',
-                        hintText: '名字',
-                      ),
+                      label: '名称',
+                      hintText: '名字',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
-                    TextField(
+                    RuQiTextField(
                       controller: _code,
-                      decoration: const InputDecoration(
-                        labelText: '代码',
-                        hintText: '货币代码',
-                      ),
+                      label: '代码',
+                      hintText: '货币代码',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
-                    TextField(
+                    RuQiTextField(
                       controller: _symbol,
-                      decoration: const InputDecoration(
-                        labelText: '符号',
-                        hintText: '货币符号',
-                      ),
+                      label: '符号',
+                      hintText: '货币符号',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
-                    TextField(
+                    RuQiTextField(
                       controller: _decimals,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '小数位',
-                        hintText: '货币小数位数',
-                      ),
+                      label: '小数位',
+                      hintText: '货币小数位数',
                     ),
                     const SizedBox(height: RuQiSpacing.lg),
                     Text(
@@ -200,11 +192,10 @@ class _CurrencyEditDialogState extends State<_CurrencyEditDialog> {
                           ),
                           const SizedBox(width: RuQiSpacing.xs),
                           Expanded(
-                            child: TextField(
+                            child: RuQiTextField(
                               controller: _rate,
-                              decoration: const InputDecoration(
-                                hintText: '请输入',
-                              ),
+                              label: '汇率值',
+                              hintText: '请输入',
                             ),
                           ),
                         ],
@@ -231,22 +222,17 @@ class _CurrencyEditDialogState extends State<_CurrencyEditDialog> {
                         ),
                       ),
                       const SizedBox(height: RuQiSpacing.sm),
-                      TextField(
+                      RuQiTextField(
                         controller: _rate,
-                        decoration: InputDecoration(
-                          labelText:
-                              '来自 ${widget.currency?.liveProvider ?? 'Xe'}',
-                          hintText: '请输入',
-                        ),
+                        label: '来自 ${widget.currency?.liveProvider ?? 'Xe'}',
+                        hintText: '请输入',
                       ),
                     ],
                     const SizedBox(height: RuQiSpacing.md),
-                    TextField(
+                    RuQiTextField(
                       controller: _rateFloat,
-                      decoration: const InputDecoration(
-                        labelText: '固定上浮',
-                        hintText: '请输入',
-                      ),
+                      label: '固定上浮',
+                      hintText: '请输入',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
                     SwitchListTile(

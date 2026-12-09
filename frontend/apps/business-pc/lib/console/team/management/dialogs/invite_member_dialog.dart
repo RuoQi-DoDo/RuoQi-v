@@ -31,24 +31,22 @@ class InviteMemberDialogState extends State<InviteMemberDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            RuQiTextField(
               key: const ValueKey('invite-member-email'),
               controller: _email,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '邮箱',
-                hintText: 'member@example.com',
-              ),
+              label: '邮箱',
+              hintText: 'member@example.com',
             ),
             const SizedBox(height: RuQiSpacing.md),
-            DropdownButtonFormField<String>(
-              initialValue: _role,
-              decoration: const InputDecoration(labelText: '团队角色'),
-              items: const [
-                DropdownMenuItem(value: '管理员', child: Text('管理员')),
-                DropdownMenuItem(value: '项目管理员', child: Text('项目管理员')),
-                DropdownMenuItem(value: '普通成员', child: Text('普通成员')),
-                DropdownMenuItem(value: '访客', child: Text('访客')),
+            RuQiSelectField<String>(
+              value: _role,
+              label: '团队角色',
+              options: const [
+                RuQiSelectOption(value: '管理员', label: '管理员'),
+                RuQiSelectOption(value: '项目管理员', label: '项目管理员'),
+                RuQiSelectOption(value: '普通成员', label: '普通成员'),
+                RuQiSelectOption(value: '访客', label: '访客'),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _role = value);

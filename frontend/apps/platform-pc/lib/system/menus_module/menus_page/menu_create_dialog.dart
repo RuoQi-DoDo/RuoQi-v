@@ -150,12 +150,11 @@ class _MenuCreateDialogState extends State<_MenuCreateDialog> {
                       onChanged: (value) => setState(() => _parent = value),
                     ),
                     const SizedBox(height: RuQiSpacing.md),
-                    TextField(
+                    RuQiTextField(
                       controller: _name,
-                      decoration: const InputDecoration(
-                        labelText: '* 菜单名称',
-                        hintText: '名称',
-                      ),
+                      label: '菜单名称',
+                      isRequired: true,
+                      hintText: '名称',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
                     _LabeledRadioGroup<String>(
@@ -170,20 +169,17 @@ class _MenuCreateDialogState extends State<_MenuCreateDialog> {
                     ),
                     const SizedBox(height: RuQiSpacing.md),
                     if (_type == '按钮') ...[
-                      TextField(
+                      RuQiTextField(
                         controller: _permissionKey,
-                        decoration: const InputDecoration(
-                          labelText: '* 权限标识',
-                          hintText: '如 system:menu:add',
-                        ),
+                        label: '权限标识',
+                        isRequired: true,
+                        hintText: '如 system:menu:add',
                       ),
                     ] else ...[
-                      TextField(
+                      RuQiTextField(
                         controller: _icon,
-                        decoration: const InputDecoration(
-                          labelText: '图标',
-                          hintText: '点击选择/上传',
-                        ),
+                        label: '图标',
+                        hintText: '点击选择/上传',
                       ),
                       const SizedBox(height: RuQiSpacing.md),
                       _LabeledRadioGroup<bool>(
@@ -211,30 +207,26 @@ class _MenuCreateDialogState extends State<_MenuCreateDialog> {
                         onChanged: (value) => setState(() => _urlType = value),
                       ),
                       const SizedBox(height: RuQiSpacing.sm),
-                      TextField(
+                      RuQiTextField(
                         controller: _url,
-                        decoration: const InputDecoration(
-                          labelText: '* 网页URL',
-                          hintText: 'URL',
-                        ),
+                        label: '网页URL',
+                        isRequired: true,
+                        hintText: 'URL',
                       ),
                       const SizedBox(height: RuQiSpacing.md),
-                      TextField(
+                      RuQiTextField(
                         controller: _componentPath,
-                        decoration: const InputDecoration(
-                          labelText: '* 组件路径',
-                          hintText: '/layout/page/index',
-                        ),
+                        label: '组件路径',
+                        isRequired: true,
+                        hintText: '/layout/page/index',
                       ),
                     ],
                     const SizedBox(height: RuQiSpacing.md),
-                    TextField(
+                    RuQiTextField(
                       controller: _sort,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: '排序',
-                        hintText: '0',
-                      ),
+                      label: '排序',
+                      hintText: '0',
                     ),
                   ],
                 ),

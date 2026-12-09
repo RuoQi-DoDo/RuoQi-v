@@ -14,11 +14,11 @@ class CreateAppPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(RuQiSpacing.lg),
         children: [
-          const TextField(decoration: InputDecoration(labelText: '应用名称')),
+          const RuQiTextField(label: '应用名称'),
           const SizedBox(height: RuQiSpacing.md),
-          const TextField(decoration: InputDecoration(labelText: '应用类型')),
+          const RuQiTextField(label: '应用类型'),
           const SizedBox(height: RuQiSpacing.md),
-          const TextField(decoration: InputDecoration(labelText: '描述')),
+          const RuQiTextField(label: '描述', maxLines: 3),
           const SizedBox(height: RuQiSpacing.lg),
           FilledButton(
             onPressed: () {},

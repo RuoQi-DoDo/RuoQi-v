@@ -49,8 +49,9 @@ class RegionCountryBody extends StatefulWidget {
 class _RegionCountryBodyState extends State<RegionCountryBody> {
   late List<RegionCountry> _regions;
   final Set<String> _selected = {};
-  String _query = '';
-  String _searchField = '字母/数字代码';
+  String _nameQuery = '';
+  String _codeQuery = '';
+  String _domainQuery = '';
   String _status = '启用中';
   bool _showImport = false;
 
@@ -61,10 +62,18 @@ class _RegionCountryBodyState extends State<RegionCountryBody> {
   }
 
   List<RegionCountry> get _visibleRegions {
-    final normalized = _query.trim().toLowerCase();
     return [
       for (final region in _regions)
-        if (_matchesStatus(region) && _matchesQuery(region, normalized)) region,
+        if (_matchesStatus(region) &&
+            _matchesText([region.zhName, region.localName], _nameQuery) &&
+            _matchesText([
+              region.code2,
+              region.code3,
+              region.codeNum,
+              region.dialCode,
+            ], _codeQuery) &&
+            _matchesText([region.domain], _domainQuery))
+          region,
     ];
   }
 
@@ -72,20 +81,10 @@ class _RegionCountryBodyState extends State<RegionCountryBody> {
     return _status == '启用中' ? region.enabled : !region.enabled;
   }
 
-  bool _matchesQuery(RegionCountry region, String query) {
-    if (query.isEmpty) return true;
-    final values = switch (_searchField) {
-      '本地化名称' => [region.localName, region.zhName],
-      '国际域名' => [region.domain],
-      _ => [
-        region.code2,
-        region.code3,
-        region.codeNum,
-        region.dialCode,
-        region.zhName,
-      ],
-    };
-    return values.any((value) => value.toLowerCase().contains(query));
+  bool _matchesText(List<String> values, String query) {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return true;
+    return values.any((value) => value.toLowerCase().contains(normalized));
   }
 
   void _toggleRow(String code) {
@@ -258,10 +257,11 @@ class _RegionCountryBodyState extends State<RegionCountryBody> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _RegionFilterBar(
-            field: _searchField,
             status: _status,
-            onQueryChanged: (value) => setState(() => _query = value),
-            onFieldChanged: (value) => setState(() => _searchField = value),
+            onNameQueryChanged: (value) => setState(() => _nameQuery = value),
+            onCodeQueryChanged: (value) => setState(() => _codeQuery = value),
+            onDomainQueryChanged: (value) =>
+                setState(() => _domainQuery = value),
             onStatusChanged: (value) => setState(() {
               _status = value;
               _selected.clear();
@@ -298,19 +298,19 @@ class _RegionCountryBodyState extends State<RegionCountryBody> {
 
 class _RegionFilterBar extends StatelessWidget {
   const _RegionFilterBar({
-    required this.field,
     required this.status,
-    required this.onQueryChanged,
-    required this.onFieldChanged,
+    required this.onNameQueryChanged,
+    required this.onCodeQueryChanged,
+    required this.onDomainQueryChanged,
     required this.onStatusChanged,
     required this.onImport,
     required this.onAdd,
   });
 
-  final String field;
   final String status;
-  final ValueChanged<String> onQueryChanged;
-  final ValueChanged<String> onFieldChanged;
+  final ValueChanged<String> onNameQueryChanged;
+  final ValueChanged<String> onCodeQueryChanged;
+  final ValueChanged<String> onDomainQueryChanged;
   final ValueChanged<String> onStatusChanged;
   final VoidCallback onImport;
   final VoidCallback onAdd;
@@ -319,25 +319,30 @@ class _RegionFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        SizedBox(
-          width: 280,
+        Expanded(
+          flex: 3,
           child: RuQiSearchField(
-            hintText: '地区&国际名称',
-            onChanged: onQueryChanged,
+            labelText: '地区&国际名称',
+            hintText: '请输入名称',
+            onChanged: onNameQueryChanged,
           ),
         ),
         const SizedBox(width: RuQiSpacing.md),
-        SizedBox(
-          width: 340,
-          child: RuQiFilterDropdown<String>(
-            value: field,
-            items: [
-              for (final option in const ['字母/数字代码', '本地化名称', '国际域名'])
-                DropdownMenuItem(value: option, child: Text(option)),
-            ],
-            onChanged: (value) {
-              if (value != null) onFieldChanged(value);
-            },
+        Expanded(
+          flex: 2,
+          child: RuQiSearchField(
+            labelText: '字母/数字代码',
+            hintText: '输入地区代码',
+            onChanged: onCodeQueryChanged,
+          ),
+        ),
+        const SizedBox(width: RuQiSpacing.md),
+        Expanded(
+          flex: 2,
+          child: RuQiSearchField(
+            labelText: '国际域名',
+            hintText: '输入域名',
+            onChanged: onDomainQueryChanged,
           ),
         ),
         const SizedBox(width: RuQiSpacing.xl),

@@ -177,7 +177,7 @@ class _PermissionManagementBodyState extends State<_PermissionManagementBody> {
                       ),
                     ),
                     const SizedBox(height: RuQiSpacing.xs),
-                    const RuQiSearchField(hintText: '搜索角色'),
+                    const RuQiSearchField(labelText: '角色名称', hintText: '搜索角色'),
                     const SizedBox(height: RuQiSpacing.sm),
                     for (final role in _permissionRoles)
                       _RoleItem(

@@ -21,6 +21,9 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text('货币名称'), findsWidgets);
+    expect(find.text('货币代码'), findsWidgets);
+    expect(find.text('符号'), findsWidgets);
+    expect(find.text('筛选字段'), findsNothing);
     expect(find.text('启用中'), findsWidgets);
     expect(find.text('已停用'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '添加'), findsOneWidget);

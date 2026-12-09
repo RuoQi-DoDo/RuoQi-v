@@ -10,6 +10,7 @@ export 'src/selection.dart';
 export 'src/row_actions_menu.dart';
 export 'src/search_field.dart';
 export 'src/filter_dropdown.dart';
+export 'src/form_fields.dart';
 export 'src/localization_settings.dart';
 export 'src/theme_switch.dart';
 export 'src/task_management.dart';

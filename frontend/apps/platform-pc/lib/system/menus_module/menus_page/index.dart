@@ -398,6 +398,7 @@ class _MenuToolbar extends StatelessWidget {
       children: [
         Expanded(
           child: RuQiSearchField(
+            labelText: '菜单名称',
             hintText: '搜索名称、路径或权限标识',
             onChanged: onQueryChanged,
           ),
@@ -406,6 +407,7 @@ class _MenuToolbar extends StatelessWidget {
         SizedBox(
           width: 136,
           child: RuQiFilterDropdown<String>(
+            labelText: '类型',
             value: type,
             items: [
               for (final option in const ['全部类型', '顶菜单', '左菜单', '按钮'])
@@ -1156,12 +1158,10 @@ class _MenuEditorFormState extends State<_MenuEditorForm> {
                         const SizedBox(height: RuQiSpacing.lg),
                         const _FormSectionTitle('显示与行为'),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _icon,
-                          decoration: const InputDecoration(
-                            labelText: '图标',
-                            hintText: '如 HomeFilled',
-                          ),
+                          label: '图标',
+                          hintText: '如 HomeFilled',
                         ),
                         const SizedBox(height: RuQiSpacing.sm),
                         _YesNoField(
@@ -1188,37 +1188,32 @@ class _MenuEditorFormState extends State<_MenuEditorForm> {
                         const SizedBox(height: RuQiSpacing.md),
                         const _FormSectionTitle('路由信息'),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _url,
-                          decoration: const InputDecoration(
-                            labelText: '* 网页URL',
-                            hintText: '/home',
-                          ),
+                          label: '网页URL',
+                          isRequired: true,
+                          hintText: '/home',
                         ),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _componentPath,
-                          decoration: const InputDecoration(
-                            labelText: '* 组件路径',
-                            hintText: '/layout/layout',
-                          ),
+                          label: '组件路径',
+                          isRequired: true,
+                          hintText: '/layout/layout',
                         ),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _permissionKey,
-                          decoration: const InputDecoration(
-                            labelText: '权限标识',
-                            hintText: '如 system:menu',
-                          ),
+                          label: '权限标识',
+                          hintText: '如 system:menu',
                         ),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _sort,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: '* 排序',
-                            hintText: '0',
-                          ),
+                          label: '排序',
+                          isRequired: true,
+                          hintText: '0',
                         ),
                       ],
                     ),
@@ -1243,36 +1238,28 @@ class _MenuEditorFormState extends State<_MenuEditorForm> {
                           ),
                         ),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _name,
-                          decoration: const InputDecoration(
-                            labelText: 'CN · 中文',
-                            hintText: '菜单名称',
-                          ),
+                          label: 'CN · 中文',
+                          hintText: '菜单名称',
                         ),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _nameEn,
-                          decoration: const InputDecoration(
-                            labelText: 'EN · English',
-                            hintText: '可选名称',
-                          ),
+                          label: 'EN · English',
+                          hintText: '可选名称',
                         ),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _nameVi,
-                          decoration: const InputDecoration(
-                            labelText: 'VI · Tiếng Việt',
-                            hintText: '可选名称',
-                          ),
+                          label: 'VI · Tiếng Việt',
+                          hintText: '可选名称',
                         ),
                         const SizedBox(height: RuQiSpacing.sm),
-                        TextField(
+                        RuQiTextField(
                           controller: _nameFr,
-                          decoration: const InputDecoration(
-                            labelText: 'FR · Français',
-                            hintText: '可选名称',
-                          ),
+                          label: 'FR · Français',
+                          hintText: '可选名称',
                         ),
                       ],
                     ),

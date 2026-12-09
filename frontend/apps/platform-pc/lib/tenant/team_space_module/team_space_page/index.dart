@@ -27,7 +27,7 @@ class TeamSpaceBody extends StatelessWidget {
           children: [
             SizedBox(
               width: 260,
-              child: RuQiSearchField(hintText: '搜索成员'),
+              child: RuQiSearchField(labelText: '团队成员', hintText: '搜索成员'),
             ),
             const Spacer(),
             FilledButton.icon(

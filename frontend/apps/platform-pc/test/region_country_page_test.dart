@@ -21,7 +21,9 @@ void main() {
     await pumpPage(tester);
 
     expect(find.text('地区&国际名称'), findsOneWidget);
-    expect(find.text('字母/数字代码'), findsOneWidget);
+    expect(find.text('字母/数字代码'), findsWidgets);
+    expect(find.text('国际域名'), findsWidgets);
+    expect(find.text('筛选字段'), findsNothing);
     expect(find.text('启用中'), findsOneWidget);
     expect(find.text('已停用'), findsOneWidget);
     expect(find.text('添加'), findsWidgets);
@@ -43,7 +45,7 @@ void main() {
       '大洲代码',
       '坐标文件',
     ]) {
-      expect(find.text(column), findsOneWidget, reason: '缺少列 $column');
+      expect(find.text(column), findsWidgets, reason: '缺少列 $column');
     }
 
     expect(find.text('中国'), findsWidgets);
