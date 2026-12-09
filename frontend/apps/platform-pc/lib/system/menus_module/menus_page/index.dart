@@ -1,22 +1,26 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import 'menu_create_dialog.dart';
 import 'menu_delete_confirm_dialog.dart';
 import 'menu_models.dart';
+import 'menu_searchable_dropdown.dart';
 import 'menu_toast.dart';
 
-const _menuNameWidth = 250.0;
-const _menuLanguageWidth = 120.0;
-const _menuTypeWidth = 76.0;
-const _menuIconWidth = 96.0;
-const _menuComponentWidth = 176.0;
-const _menuPermissionWidth = 176.0;
-const _menuUrlWidth = 156.0;
-const _menuSortWidth = 48.0;
-const _menuBufferWidth = 48.0;
-const _menuActionsWidth = 214.0;
+const _menuNameWidth = 150.0;
+const _menuDragWidth = 42.0;
+const _menuLanguageWidth = 90.0;
+const _menuTypeWidth = 58.0;
+const _menuIconWidth = 65.0;
+const _menuComponentWidth = 130.0;
+const _menuPermissionWidth = 130.0;
+const _menuUrlWidth = 75.0;
+const _menuSortWidth = 36.0;
+const _menuBufferWidth = 40.0;
+const _menuActionsWidth = 48.0;
 const _menuTableMinWidth =
+    _menuDragWidth +
     _menuNameWidth +
     _menuLanguageWidth +
     _menuTypeWidth +
@@ -27,7 +31,7 @@ const _menuTableMinWidth =
     _menuSortWidth +
     _menuBufferWidth +
     _menuActionsWidth +
-    56;
+    44;
 
 /// 菜单板块业务正文：左侧菜单树 + 右侧菜单编辑面板。
 class MenusBody extends StatefulWidget {
@@ -83,15 +87,19 @@ class _MenusBodyState extends State<MenusBody> {
   List<_MenuNode> _buildTree() {
     final nodes = <_MenuNode>[];
     final visited = <int>{};
+    final childrenByParent = <String, List<int>>{};
+    for (final (index, item) in _items.indexed) {
+      if (item.parent != '根目录') {
+        childrenByParent.putIfAbsent(item.parent, () => []).add(index);
+      }
+    }
 
     _MenuNode build(int index) {
       visited.add(index);
       final item = _items[index];
       final children = <_MenuNode>[
-        for (final (childIndex, child) in _items.indexed)
-          if (childIndex != index &&
-              !visited.contains(childIndex) &&
-              child.parent == item.name)
+        for (final childIndex in childrenByParent[item.name] ?? const <int>[])
+          if (childIndex != index && !visited.contains(childIndex))
             build(childIndex),
       ];
       return _MenuNode(index: index, item: item, children: children);
@@ -153,6 +161,36 @@ class _MenusBodyState extends State<MenusBody> {
         _expanded.add(index);
       }
     });
+  }
+
+  void _reorderRows(int oldIndex, int newIndex, List<_MenuRowData> rows) {
+    if (oldIndex == newIndex || oldIndex >= rows.length) return;
+    final reorderedRows = [...rows];
+    final draggedRow = reorderedRows.removeAt(oldIndex);
+    final safeIndex = newIndex.clamp(0, reorderedRows.length);
+    reorderedRows.insert(safeIndex, draggedRow);
+    final dragged = draggedRow.node.item;
+    final siblings = [
+      for (final row in reorderedRows)
+        if (row.node.item.parent == dragged.parent) row.node.item,
+    ];
+
+    final selectedItem = _selectedIndex == null
+        ? null
+        : _items[_selectedIndex!];
+    final slots = [
+      for (var index = 0; index < _items.length; index++)
+        if (_items[index].parent == dragged.parent) index,
+    ];
+    setState(() {
+      for (var index = 0; index < slots.length; index++) {
+        _items[slots[index]] = siblings[index];
+      }
+      if (selectedItem != null) {
+        _selectedIndex = _items.indexOf(selectedItem);
+      }
+    });
+    showMenuToast(context, '菜单顺序已更新');
   }
 
   void _expandAll() {
@@ -248,8 +286,6 @@ class _MenusBodyState extends State<MenusBody> {
   @override
   Widget build(BuildContext context) {
     final rows = _filteredRows();
-    final leftCount = _items.where((item) => item.type == '左菜单').length;
-    final buttonCount = _items.where((item) => item.type == '按钮').length;
     final selectedItem = _selectedIndex == null
         ? null
         : _items[_selectedIndex!];
@@ -259,12 +295,6 @@ class _MenusBodyState extends State<MenusBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _MenuSummary(
-            total: _items.length,
-            leftCount: leftCount,
-            buttonCount: buttonCount,
-          ),
-          const SizedBox(height: RuQiSpacing.md),
           _MenuToolbar(
             type: _type,
             onQueryChanged: (value) => setState(() => _query = value),
@@ -275,51 +305,44 @@ class _MenusBodyState extends State<MenusBody> {
           ),
           const SizedBox(height: RuQiSpacing.md),
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final editorWidth = (constraints.maxWidth * 0.32).clamp(
-                  340.0,
-                  430.0,
-                );
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: _MenuListCard(
-                        rows: rows,
-                        selectedIndex: _selectedIndex,
-                        translationLanguage: _translationLanguage,
-                        onTranslationLanguageChanged: (value) {
-                          setState(() => _translationLanguage = value);
-                        },
-                        onToggle: _toggleNode,
-                        onSelected: _selectRow,
-                        onEdit: _selectRow,
-                        onAddChild: _addChild,
-                        onDelete: _deleteItem,
-                      ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 56,
+                  child: _MenuListCard(
+                    rows: rows,
+                    selectedIndex: _selectedIndex,
+                    translationLanguage: _translationLanguage,
+                    onReorder: (oldIndex, newIndex) {
+                      _reorderRows(oldIndex, newIndex, rows);
+                    },
+                    onTranslationLanguageChanged: (value) {
+                      setState(() => _translationLanguage = value);
+                    },
+                    onToggle: _toggleNode,
+                    onSelected: _selectRow,
+                    onEdit: _selectRow,
+                    onAddChild: _addChild,
+                    onDelete: _deleteItem,
+                  ),
+                ),
+                const SizedBox(width: RuQiSpacing.md),
+                SizedBox(
+                  width: 620,
+                  child: _MenuEditorPanel(
+                    key: ValueKey(
+                      'menu-editor-${widget.applicationId}-'
+                      '${_selectedIndex ?? 'new'}',
                     ),
-                    const SizedBox(width: RuQiSpacing.md),
-                    SizedBox(
-                      width: editorWidth,
-                      child: _MenuEditorPanel(
-                        key: ValueKey(
-                          'menu-editor-${widget.applicationId}-'
-                          '${_selectedIndex ?? 'new'}',
-                        ),
-                        item: selectedItem,
-                        menuOptions: [
-                          '根目录',
-                          for (final item in _items) item.name,
-                        ],
-                        onAdd: () => _addRoot(),
-                        onCancel: _cancelEdit,
-                        onConfirm: _saveItem,
-                      ),
-                    ),
-                  ],
-                );
-              },
+                    item: selectedItem,
+                    menuOptions: ['根目录', for (final item in _items) item.name],
+                    onAdd: () => _addRoot(),
+                    onCancel: _cancelEdit,
+                    onConfirm: _saveItem,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -350,53 +373,6 @@ class _MenuRowData {
   final _MenuNode node;
   final int depth;
   final bool expanded;
-}
-
-class _MenuSummary extends StatelessWidget {
-  const _MenuSummary({
-    required this.total,
-    required this.leftCount,
-    required this.buttonCount,
-  });
-
-  final int total;
-  final int leftCount;
-  final int buttonCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: RuQiSpacing.lg,
-        vertical: RuQiSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '共 $total 项，其中左菜单 $leftCount 项、按钮 $buttonCount 项',
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: RuQiSpacing.xxs),
-          Text(
-            '点击左侧菜单行即可在右侧编辑，修改后保存立即生效。',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _MenuToolbar extends StatelessWidget {
@@ -463,11 +439,12 @@ class _MenuToolbar extends StatelessWidget {
   }
 }
 
-class _MenuListCard extends StatelessWidget {
+class _MenuListCard extends StatefulWidget {
   const _MenuListCard({
     required this.rows,
     required this.selectedIndex,
     required this.translationLanguage,
+    required this.onReorder,
     required this.onTranslationLanguageChanged,
     required this.onToggle,
     required this.onSelected,
@@ -479,6 +456,7 @@ class _MenuListCard extends StatelessWidget {
   final List<_MenuRowData> rows;
   final int? selectedIndex;
   final String translationLanguage;
+  final ReorderCallback onReorder;
   final ValueChanged<String> onTranslationLanguageChanged;
   final ValueChanged<int> onToggle;
   final ValueChanged<int> onSelected;
@@ -487,8 +465,22 @@ class _MenuListCard extends StatelessWidget {
   final ValueChanged<int> onDelete;
 
   @override
+  State<_MenuListCard> createState() => _MenuListCardState();
+}
+
+class _MenuListCardState extends State<_MenuListCard> {
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final rows = widget.rows;
+    final selectedIndex = widget.selectedIndex;
+    final translationLanguage = widget.translationLanguage;
+    final onTranslationLanguageChanged = widget.onTranslationLanguageChanged;
+    final onToggle = widget.onToggle;
+    final onSelected = widget.onSelected;
+    final onEdit = widget.onEdit;
+    final onAddChild = widget.onAddChild;
+    final onDelete = widget.onDelete;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -516,25 +508,53 @@ class _MenuListCard extends StatelessWidget {
                   Expanded(
                     child: rows.isEmpty
                         ? const Center(child: Text('无匹配菜单'))
-                        : ListView.separated(
+                        : ReorderableList(
                             padding: EdgeInsets.zero,
-                            itemCount: rows.length,
-                            separatorBuilder: (_, _) => Divider(
-                              height: 1,
-                              color: theme.colorScheme.outlineVariant
-                                  .withValues(alpha: 0.7),
+                            itemExtent: 64,
+                            scrollCacheExtent: const ScrollCacheExtent.pixels(
+                              640,
                             ),
+                            itemCount: rows.length,
+                            onReorderItem: widget.onReorder,
+                            dragStartBehavior: DragStartBehavior.down,
+                            autoScrollerVelocityScalar: 40,
+                            proxyDecorator: (child, index, animation) {
+                              return Material(
+                                color: theme.colorScheme.surface,
+                                type: MaterialType.transparency,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.surface,
+                                    border: Border.all(
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: child,
+                                ),
+                              );
+                            },
                             itemBuilder: (context, index) {
                               final row = rows[index];
-                              return _MenuListRow(
-                                data: row,
-                                selected: row.node.index == selectedIndex,
-                                translationLanguage: translationLanguage,
-                                onToggle: () => onToggle(row.node.index),
-                                onSelected: () => onSelected(row.node.index),
-                                onEdit: () => onEdit(row.node.index),
-                                onAddChild: () => onAddChild(row.node.index),
-                                onDelete: () => onDelete(row.node.index),
+                              return RepaintBoundary(
+                                key: ObjectKey(row.node.item),
+                                child: _MenuListRow(
+                                  key: ValueKey(
+                                    'menu-row-content-'
+                                    '${row.node.item.name}|'
+                                    '${row.node.item.parent}|'
+                                    '${row.node.item.componentPath}',
+                                  ),
+                                  data: row,
+                                  dragIndex: index,
+                                  selected: row.node.index == selectedIndex,
+                                  translationLanguage: translationLanguage,
+                                  onToggle: () => onToggle(row.node.index),
+                                  onSelected: () => onSelected(row.node.index),
+                                  onEdit: () => onEdit(row.node.index),
+                                  onAddChild: () => onAddChild(row.node.index),
+                                  onDelete: () => onDelete(row.node.index),
+                                ),
                               );
                             },
                           ),
@@ -561,8 +581,9 @@ class _MenuTableHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface,
+      fontSize: 13,
       fontWeight: FontWeight.w600,
     );
     return Container(
@@ -572,9 +593,10 @@ class _MenuTableHeader extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: _menuNameWidth,
-            child: Text('名称', style: style),
+            width: _menuDragWidth,
+            child: Text('拖动', style: style),
           ),
+          Expanded(child: Text('名称', style: style)),
           SizedBox(
             width: _menuLanguageWidth,
             child: RuQiFilterDropdown<String>(
@@ -634,7 +656,9 @@ class _MenuTableHeader extends StatelessWidget {
 
 class _MenuListRow extends StatelessWidget {
   const _MenuListRow({
+    super.key,
     required this.data,
+    required this.dragIndex,
     required this.selected,
     required this.translationLanguage,
     required this.onToggle,
@@ -645,6 +669,7 @@ class _MenuListRow extends StatelessWidget {
   });
 
   final _MenuRowData data;
+  final int dragIndex;
   final bool selected;
   final String translationLanguage;
   final VoidCallback onToggle;
@@ -658,6 +683,11 @@ class _MenuListRow extends StatelessWidget {
     final theme = Theme.of(context);
     final item = data.node.item;
     final hasChildren = data.node.children.isNotEmpty;
+    final cellStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface,
+      fontSize: 13,
+      fontWeight: FontWeight.w500,
+    );
     final translation = switch (translationLanguage) {
       'English' => item.nameEn,
       'Tiếng Việt' => item.nameVi,
@@ -673,6 +703,13 @@ class _MenuListRow extends StatelessWidget {
         onTap: onSelected,
         child: Container(
           constraints: const BoxConstraints(minHeight: 64),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
           padding: const EdgeInsets.symmetric(
             horizontal: RuQiSpacing.md,
             vertical: RuQiSpacing.xs,
@@ -680,7 +717,43 @@ class _MenuListRow extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(
-                width: _menuNameWidth,
+                width: _menuDragWidth,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ReorderableDragStartListener(
+                    key: ValueKey(
+                      'menu-drag-handle-${data.node.item.name}|'
+                      '${data.node.item.parent}|'
+                      '${data.node.item.componentPath}',
+                    ),
+                    index: dragIndex,
+                    child: ExcludeSemantics(
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.grab,
+                        child: Container(
+                          width: 26,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer,
+                            border: Border.all(
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: 0.35,
+                              ),
+                            ),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Icon(
+                            Icons.drag_indicator_rounded,
+                            size: 18,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
                 child: Row(
                   children: [
                     SizedBox(
@@ -722,7 +795,8 @@ class _MenuListRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -735,20 +809,20 @@ class _MenuListRow extends StatelessWidget {
                   untranslated ? '未翻译' : translation,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  style: cellStyle?.copyWith(
                     color: untranslated
                         ? theme.colorScheme.error
                         : theme.colorScheme.onSurface,
                     fontWeight: untranslated
-                        ? FontWeight.w500
-                        : FontWeight.w400,
+                        ? FontWeight.w600
+                        : FontWeight.w500,
                   ),
                 ),
               ),
               const SizedBox(width: RuQiSpacing.sm),
               SizedBox(
                 width: _menuTypeWidth,
-                child: Text(item.type, style: theme.textTheme.bodySmall),
+                child: Text(item.type, style: cellStyle),
               ),
               SizedBox(
                 width: _menuIconWidth,
@@ -756,9 +830,7 @@ class _MenuListRow extends StatelessWidget {
                   item.icon.isEmpty ? '--' : item.icon,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: cellStyle,
                 ),
               ),
               SizedBox(
@@ -767,9 +839,7 @@ class _MenuListRow extends StatelessWidget {
                   item.componentPath.isEmpty ? '--' : item.componentPath,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: cellStyle,
                 ),
               ),
               SizedBox(
@@ -778,9 +848,7 @@ class _MenuListRow extends StatelessWidget {
                   item.permissionKey.isEmpty ? '--' : item.permissionKey,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: cellStyle,
                 ),
               ),
               SizedBox(
@@ -789,44 +857,43 @@ class _MenuListRow extends StatelessWidget {
                   item.url.isEmpty ? '--' : item.url,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                  style: cellStyle,
                 ),
               ),
               SizedBox(
                 width: _menuSortWidth,
-                child: Text('${item.sort}', style: theme.textTheme.bodySmall),
+                child: Text('${item.sort}', style: cellStyle),
               ),
               SizedBox(
                 width: _menuBufferWidth,
-                child: Text(
-                  item.hidden ? '是' : '否',
-                  style: theme.textTheme.bodySmall,
-                ),
+                child: Text(item.hidden ? '是' : '否', style: cellStyle),
               ),
               SizedBox(
                 width: _menuActionsWidth,
-                child: Row(
-                  children: [
-                    _RowAction(label: '编辑', onTap: onEdit),
-                    _RowAction(label: '新增子项', onTap: onAddChild),
-                    _RowAction(label: '删除', onTap: onDelete),
-                    const Spacer(),
-                    Tooltip(
-                      message: '移动',
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.move,
-                        child: Padding(
-                          padding: const EdgeInsets.all(RuQiSpacing.xs),
-                          child: Icon(
-                            Icons.drag_indicator_rounded,
-                            size: 18,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
+                child: PopupMenuButton<String>(
+                  key: ValueKey(
+                    'menu-row-actions-${data.node.item.name}|'
+                    '${data.node.item.parent}|'
+                    '${data.node.item.componentPath}',
+                  ),
+                  tooltip: '操作',
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(Icons.more_horiz, size: 20),
+                  position: PopupMenuPosition.over,
+                  onSelected: (action) {
+                    switch (action) {
+                      case '编辑':
+                        onEdit();
+                      case '新增子项':
+                        onAddChild();
+                      case '删除':
+                        onDelete();
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: '编辑', child: Text('编辑')),
+                    PopupMenuItem(value: '新增子项', child: Text('新增子项')),
+                    PopupMenuItem(value: '删除', child: Text('删除')),
                   ],
                 ),
               ),
@@ -834,26 +901,6 @@ class _MenuListRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _RowAction extends StatelessWidget {
-  const _RowAction({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onTap,
-      style: TextButton.styleFrom(
-        minimumSize: const Size(0, 30),
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      child: Text(label, style: const TextStyle(fontSize: 11)),
     );
   }
 }
@@ -1074,170 +1121,164 @@ class _MenuEditorFormState extends State<_MenuEditorForm> {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(RuQiSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _FormSectionTitle('菜单基础信息'),
-                const SizedBox(height: RuQiSpacing.sm),
-                DropdownButtonFormField<String>(
-                  initialValue: parentOptions.contains(_parent)
-                      ? _parent
-                      : '根目录',
-                  decoration: const InputDecoration(labelText: '* 上级菜单'),
-                  items: [
-                    for (final option in parentOptions)
-                      DropdownMenuItem(value: option, child: Text(option)),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setState(() => _parent = value);
-                  },
-                ),
-                const SizedBox(height: RuQiSpacing.md),
-                Text(
-                  '* 类型',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: RuQiSpacing.xs),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SegmentedButton<String>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: '左菜单', label: Text('左菜单')),
-                      ButtonSegment(value: '按钮', label: Text('按钮')),
-                    ],
-                    selected: {_type},
-                    onSelectionChanged: (selection) {
-                      setState(() => _type = selection.first);
-                    },
-                  ),
-                ),
-                const SizedBox(height: RuQiSpacing.lg),
-                const _FormSectionTitle('菜单名称多语言'),
-                const SizedBox(height: RuQiSpacing.xs),
-                Text(
-                  '中文为必填；英文、越南语、法文留空时回退中文名称。',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: RuQiSpacing.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _name,
-                        decoration: const InputDecoration(
-                          labelText: '* 中文',
-                          hintText: '菜单名称',
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _FormSectionTitle('菜单基础信息'),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        MenuSearchableDropdown(
+                          value: parentOptions.contains(_parent)
+                              ? _parent
+                              : '根目录',
+                          options: parentOptions,
+                          onChanged: (value) => setState(() => _parent = value),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: RuQiSpacing.sm),
-                    Expanded(
-                      child: TextField(
-                        controller: _nameEn,
-                        decoration: const InputDecoration(
-                          labelText: 'EN · English',
-                          hintText: '可选名称',
+                        const SizedBox(height: RuQiSpacing.md),
+                        Text(
+                          '* 类型',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: RuQiSpacing.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _nameVi,
-                        decoration: const InputDecoration(
-                          labelText: 'VI · Tiếng Việt',
-                          hintText: '可选名称',
+                        const SizedBox(height: RuQiSpacing.xs),
+                        _SquareChoiceGroup<String>(
+                          value: _type,
+                          options: const [('左菜单', '左菜单'), ('按钮', '按钮')],
+                          optionWidth: 92,
+                          onChanged: (value) => setState(() => _type = value),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: RuQiSpacing.sm),
-                    Expanded(
-                      child: TextField(
-                        controller: _nameFr,
-                        decoration: const InputDecoration(
-                          labelText: 'FR · Français',
-                          hintText: '可选名称',
+                        const SizedBox(height: RuQiSpacing.lg),
+                        const _FormSectionTitle('显示与行为'),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _icon,
+                          decoration: const InputDecoration(
+                            labelText: '图标',
+                            hintText: '如 HomeFilled',
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        _YesNoField(
+                          label: '* 是否隐藏',
+                          value: _hidden,
+                          onChanged: (value) => setState(() => _hidden = value),
+                        ),
+                        _YesNoField(
+                          label: '* 是否单个',
+                          value: _leaf,
+                          onChanged: (value) => setState(() => _leaf = value),
+                        ),
+                        _YesNoField(
+                          label: '* 是否头部显示',
+                          value: _showHeader,
+                          onChanged: (value) =>
+                              setState(() => _showHeader = value),
+                        ),
+                        _YesNoField(
+                          label: '* 缓冲',
+                          value: _buffer,
+                          onChanged: (value) => setState(() => _buffer = value),
+                        ),
+                        const SizedBox(height: RuQiSpacing.md),
+                        const _FormSectionTitle('路由信息'),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _url,
+                          decoration: const InputDecoration(
+                            labelText: '* 网页URL',
+                            hintText: '/home',
+                          ),
+                        ),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _componentPath,
+                          decoration: const InputDecoration(
+                            labelText: '* 组件路径',
+                            hintText: '/layout/layout',
+                          ),
+                        ),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _permissionKey,
+                          decoration: const InputDecoration(
+                            labelText: '权限标识',
+                            hintText: '如 system:menu',
+                          ),
+                        ),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _sort,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: '* 排序',
+                            hintText: '0',
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: RuQiSpacing.lg),
-                const _FormSectionTitle('显示与行为'),
-                const SizedBox(height: RuQiSpacing.sm),
-                TextField(
-                  controller: _icon,
-                  decoration: const InputDecoration(
-                    labelText: '图标',
-                    hintText: '如 HomeFilled',
                   ),
-                ),
-                const SizedBox(height: RuQiSpacing.sm),
-                _YesNoField(
-                  label: '* 是否隐藏',
-                  value: _hidden,
-                  onChanged: (value) => setState(() => _hidden = value),
-                ),
-                _YesNoField(
-                  label: '* 是否单个',
-                  value: _leaf,
-                  onChanged: (value) => setState(() => _leaf = value),
-                ),
-                _YesNoField(
-                  label: '* 是否头部显示',
-                  value: _showHeader,
-                  onChanged: (value) => setState(() => _showHeader = value),
-                ),
-                _YesNoField(
-                  label: '* 缓冲',
-                  value: _buffer,
-                  onChanged: (value) => setState(() => _buffer = value),
-                ),
-                const SizedBox(height: RuQiSpacing.md),
-                const _FormSectionTitle('路由信息'),
-                const SizedBox(height: RuQiSpacing.sm),
-                TextField(
-                  controller: _url,
-                  decoration: const InputDecoration(
-                    labelText: '* 网页URL',
-                    hintText: '/home',
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 1,
+                    color: theme.colorScheme.outline.withValues(alpha: 0.55),
                   ),
-                ),
-                const SizedBox(height: RuQiSpacing.sm),
-                TextField(
-                  controller: _componentPath,
-                  decoration: const InputDecoration(
-                    labelText: '* 组件路径',
-                    hintText: '/layout/layout',
+                  const SizedBox(width: 12),
+                  SizedBox(
+                    width: 200,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _FormSectionTitle('菜单名称多语言'),
+                        const SizedBox(height: RuQiSpacing.xs),
+                        Text(
+                          '中文为必填；其他语言留空时回退中文名称。',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _name,
+                          decoration: const InputDecoration(
+                            labelText: 'CN · 中文',
+                            hintText: '菜单名称',
+                          ),
+                        ),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _nameEn,
+                          decoration: const InputDecoration(
+                            labelText: 'EN · English',
+                            hintText: '可选名称',
+                          ),
+                        ),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _nameVi,
+                          decoration: const InputDecoration(
+                            labelText: 'VI · Tiếng Việt',
+                            hintText: '可选名称',
+                          ),
+                        ),
+                        const SizedBox(height: RuQiSpacing.sm),
+                        TextField(
+                          controller: _nameFr,
+                          decoration: const InputDecoration(
+                            labelText: 'FR · Français',
+                            hintText: '可选名称',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: RuQiSpacing.sm),
-                TextField(
-                  controller: _permissionKey,
-                  decoration: const InputDecoration(
-                    labelText: '权限标识',
-                    hintText: '如 system:menu',
-                  ),
-                ),
-                const SizedBox(height: RuQiSpacing.sm),
-                TextField(
-                  controller: _sort,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: '* 排序',
-                    hintText: '0',
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -1300,20 +1341,85 @@ class _YesNoField extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(label)),
-          SizedBox(
-            width: 160,
-            child: SegmentedButton<bool>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: true, label: Text('是')),
-                ButtonSegment(value: false, label: Text('否')),
-              ],
-              selected: {value},
-              onSelectionChanged: (selection) => onChanged(selection.first),
-            ),
+          _SquareChoiceGroup<bool>(
+            value: value,
+            options: const [('是', true), ('否', false)],
+            optionWidth: 58,
+            onChanged: onChanged,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SquareChoiceGroup<T> extends StatelessWidget {
+  const _SquareChoiceGroup({
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    required this.optionWidth,
+  });
+
+  final T value;
+  final List<(String, T)> options;
+  final ValueChanged<T> onChanged;
+  final double optionWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (index, option) in options.indexed) ...[
+          if (index > 0) const SizedBox(width: RuQiSpacing.xs),
+          InkWell(
+            borderRadius: BorderRadius.circular(4),
+            onTap: () => onChanged(option.$2),
+            child: AnimatedContainer(
+              duration: RuQiMotion.resolve(context, RuQiMotion.fast),
+              width: optionWidth,
+              height: 36,
+              decoration: BoxDecoration(
+                color: option.$2 == value
+                    ? theme.colorScheme.primaryContainer
+                    : theme.colorScheme.surface,
+                border: Border.all(
+                  color: option.$2 == value
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outlineVariant,
+                ),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (option.$2 == value) ...[
+                    Icon(
+                      Icons.check_rounded,
+                      size: 15,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    option.$1,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: option.$2 == value
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.onSurfaceVariant,
+                      fontWeight: option.$2 == value
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

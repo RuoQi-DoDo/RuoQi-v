@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import 'menu_models.dart';
+import 'menu_searchable_dropdown.dart';
 
 Future<MenuItem?> showMenuCreateDialog(
   BuildContext context, {
@@ -142,18 +143,11 @@ class _MenuCreateDialogState extends State<_MenuCreateDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    DropdownButtonFormField<String>(
-                      initialValue: parentOptions.contains(_parent)
-                          ? _parent
-                          : '根目录',
-                      decoration: const InputDecoration(labelText: '* 上级区域'),
-                      items: [
-                        for (final option in parentOptions)
-                          DropdownMenuItem(value: option, child: Text(option)),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) setState(() => _parent = value);
-                      },
+                    MenuSearchableDropdown(
+                      value: parentOptions.contains(_parent) ? _parent : '根目录',
+                      options: parentOptions,
+                      label: '* 上级区域',
+                      onChanged: (value) => setState(() => _parent = value),
                     ),
                     const SizedBox(height: RuQiSpacing.md),
                     TextField(
