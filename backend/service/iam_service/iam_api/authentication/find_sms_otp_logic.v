@@ -2,7 +2,6 @@ module authentication
 
 import veb
 import log
-import common.auth.verification
 import common.api
 import model { Context }
 
