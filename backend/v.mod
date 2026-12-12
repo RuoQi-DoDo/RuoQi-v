@@ -1,5 +1,5 @@
 Module{
-	name:         'RuoQi-v'
+	name:         'ruoqi_v'
 	description:  'vprod description'
 	version:      '0.5.0'
 	license:      'MIT'

@@ -2,6 +2,7 @@ module tos
 
 import encoding.base64
 import net.http
+import os
 
 fn test_encrypt_password_not_empty() {
 	encrypted := encrypt_password('123456')
@@ -89,6 +90,10 @@ fn test_build_login_request_body() {
 }
 
 fn test_login_and_print_token() {
+	if os.getenv('RUN_TOS_INTEGRATION_TESTS') != '1' {
+		return
+	}
+
 	client := new_client('', '')
 	encrypted := encrypt_password(client.password)
 	println('账号：${client.username}')
