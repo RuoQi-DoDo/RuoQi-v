@@ -11,7 +11,8 @@ import locale
 import common.auth.access_token
 import common.reqid
 import common.auth.verification
-import route { AliasApp }
+import route
+import route.runtime { AliasApp }
 
 fn serve_http(mut app AliasApp, port int, request_timeout int) {
 	veb.run_at[AliasApp, Context](mut app,
@@ -122,10 +123,12 @@ pub fn new_app(registry &reqid.Registry) {
 	setup_app_middleware(mut app, ctx, registry, jwt_algorithm, verification_service)
 
 	// 8. 注册按条件启用的子路由控制器。
-	app.setup_conditional_routes(mut ctx)
+	route.setup_conditional_routes(mut app, mut ctx)
 
 	// 9. 从刚刚注册的真实路由表构建 OpenAPI，避免文档和 dispatcher 漂移。
-	app.setup_openapi_document() or { panic('Failed to build OpenAPI document: ${err}') }
+	app.setup_openapi_document(route.openapi_tags()) or {
+		panic('Failed to build OpenAPI document: ${err}')
+	}
 
 	// 10. 启动 HTTP 服务，并阻塞等待 Ctrl+C 或 SIGTERM 后优雅关闭。
 	serve_until_shutdown(mut app, doc.web)

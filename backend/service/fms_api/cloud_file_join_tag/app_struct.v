@@ -5,3 +5,7 @@ import model { App }
 pub struct CloudFileJoinTag {
 	App
 }
+
+pub struct CloudFileJoinTagRead {
+	App
+}

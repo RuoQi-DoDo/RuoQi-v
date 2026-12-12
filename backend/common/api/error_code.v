@@ -14,7 +14,7 @@ module api
 //   域（中两位）—— 业务域：
 //     00 = 通用/平台（跨域公共）   20 = 用户   21 = 商品   22 = 订单
 //     23 = 支付   24 = 财务/资金   25 = 营销   26 = 平台   27 = 租户
-//     28 = 工作空间   29 = 消息   30 = 任务   31 = 仓储   32 = 物流
+//     28 = 团队       29 = 消息   30 = 任务   31 = 仓储   32 = 物流
 //     33~99 = 预留
 //   错号（后三位）—— 000~999，随错号追加；每域预留 x999 作段内兜底
 //
@@ -127,12 +127,12 @@ pub const err_tenant_exists = 127003 // 租户已存在
 pub const err_tenant_quota_exceeded = 127004 // 租户配额超限
 pub const err_tenant_fallback = 127999 // 租户域兜底
 
-// · 28 工作空间
-pub const err_workspace_limited = 128001 // 空间配额不足
-pub const err_workspace_not_found = 128002 // 工作空间不存在
-pub const err_workspace_exists = 128003 // 工作空间已存在
-pub const err_workspace_archived = 128004 // 工作空间已归档/停用
-pub const err_workspace_fallback = 128999 // 工作空间域兜底
+// · 28 团队
+pub const err_team_limited = 128001 // 团队配额不足
+pub const err_team_not_found = 128002 // 团队不存在
+pub const err_team_exists = 128003 // 团队已存在
+pub const err_team_archived = 128004 // 团队已归档/停用
+pub const err_team_fallback = 128999 // 团队域兜底
 
 // · 29 消息
 pub const err_msg_send_failed = 129001 // 消息发送失败

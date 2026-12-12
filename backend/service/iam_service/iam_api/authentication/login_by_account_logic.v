@@ -85,7 +85,7 @@ fn login_by_account_repo(mut ctx Context, req LoginByAccountReq) !LoginByAccount
 	expired_at := time.now().add_days(30)
 	token_jwt := token.generate_iam_token(mut ctx, user_info[0].id, req.username, req.login_ip or {
 		''
-	}, req.device_id or { '' }) or { return error('Failed to generate token') }
+	}, req.device_id or { '' }, user_info[0].realm) or { return error('Failed to generate token') }
 	t := IamToken{
 		id:         rand.uuid_v7()
 		status:     req.status

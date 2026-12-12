@@ -5,3 +5,7 @@ import model { App }
 pub struct RegionAdmDiv {
 	App
 }
+
+pub struct RegionAdmDivRead {
+	App
+}

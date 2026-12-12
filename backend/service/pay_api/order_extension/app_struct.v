@@ -5,3 +5,7 @@ import model { App }
 pub struct OrderExtension {
 	App
 }
+
+pub struct OrderExtensionRead {
+	App
+}

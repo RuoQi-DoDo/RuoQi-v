@@ -5,7 +5,7 @@ import rand
 import model { Context }
 import common.auth.access_token
 
-pub fn generate_iam_token(mut ctx Context, user_id string, username string, login_ip string, device_id string) !string {
+pub fn generate_iam_token(mut ctx Context, user_id string, username string, login_ip string, device_id string, realm string) !string {
 	payload := access_token.AuthPayload{
 		BasePayload: access_token.BasePayload{
 			iss: 'ruoqi-v'
@@ -17,6 +17,7 @@ pub fn generate_iam_token(mut ctx Context, user_id string, username string, logi
 		}
 		client_ip:   login_ip
 		device_id:   device_id
+		realm:       realm
 	}
 	algorithm := ctx.jwt_algorithm()!
 	return access_token.generate(algorithm, payload)

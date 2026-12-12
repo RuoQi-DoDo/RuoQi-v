@@ -6,7 +6,7 @@ import model.schema_tenant { TnSubPortal }
 import model.schema_platform { PfPortal }
 
 // validate_tn_member_subportal_exists — 插入 TnMember 的前置校验：
-// 1. 确认 portal_type == 1 (tn_member)，非 ws_member 或 platform 门户
+// 1. 确认 portal_type == 1 (tn_member)，非 tm_member 或 platform 门户
 // 2. 确认 tenant_id + product_id + portal_id 已通过 TnSubPortal 入驻，
 //    防止用户加入一个租户尚未订阅的门户。
 // 返回 true 表示校验通过。

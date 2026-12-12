@@ -13,7 +13,7 @@ pub enum ScopeField {
 	tenant_id
 	subproduct_id
 	subportal_id
-	workspace_id
+	team_id
 	user_id
 }
 
@@ -23,7 +23,7 @@ pub:
 pub mut:
 	user_id       string
 	tenant_id     string
-	workspace_id  string
+	team_id       string
 	subproduct_id string
 	subportal_id  string
 }
@@ -39,7 +39,7 @@ pub mut:
 	// Scope config（从 ScopeConfig 合并）
 	tenant_id      string
 	enabled_fields []ScopeField
-	workspace_id   string
+	team_id        string
 	subproduct_id  string
 	subportal_id   string
 	user_id        string
@@ -52,7 +52,7 @@ pub mut:
 pub fn from_scope_config(cfg ScopeConfig) ScopeContext {
 	return ScopeContext{
 		enabled_fields: cfg.enabled_fields
-		workspace_id:   cfg.workspace_id
+		team_id:        cfg.team_id
 		subproduct_id:  cfg.subproduct_id
 		subportal_id:   cfg.subportal_id
 		user_id:        cfg.user_id
@@ -94,8 +94,8 @@ pub fn acquire_scoped(mut sc ScopeContext) !(orm.DB, &pool.ConnectionPoolable) {
 			.subportal_id {
 				sc.subportal_id == ''
 			}
-			.workspace_id {
-				sc.workspace_id == ''
+			.team_id {
+				sc.team_id == ''
 			}
 			.user_id {
 				sc.user_id == ''
@@ -115,8 +115,8 @@ pub fn acquire_scoped(mut sc ScopeContext) !(orm.DB, &pool.ConnectionPoolable) {
 			.subportal_id {
 				orm.Primitive(sc.subportal_id)
 			}
-			.workspace_id {
-				orm.Primitive(sc.workspace_id)
+			.team_id {
+				orm.Primitive(sc.team_id)
 			}
 			.user_id {
 				orm.Primitive(sc.user_id)

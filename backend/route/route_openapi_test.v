@@ -4,6 +4,7 @@ import json2
 import net.http
 import veb
 import model { Context }
+import route.runtime { AliasApp }
 import service.fms_api.cloud_file { FmsCloudFileData }
 import service.pay_api.demo_order { PayDemoOrderData }
 
@@ -13,6 +14,10 @@ fn openapi_test_at(value json2.Any, keys ...string) json2.Any {
 		current = current.as_map()[key] or { return json2.Any(json2.Null{}) }
 	}
 	return current
+}
+
+fn openapi_test_path_matches_prefix(path string, prefix string) bool {
+	return path == prefix || path.starts_with('${prefix}/')
 }
 
 fn test_nested_data_schemas_include_field_descriptions() {
@@ -34,56 +39,89 @@ fn test_runtime_openapi_uses_registered_routes() {
 		config: unsafe { nil }
 		locale: unsafe { nil }
 	}
-	app.setup_conditional_routes(mut ctx)
-	app.setup_openapi_document()!
+	setup_conditional_routes(mut app, mut ctx)
+	app.setup_openapi_document(openapi_tags())!
 
 	raw := json2.decode[json2.Any](app.openapi_document.json(false)!)!
 	assert openapi_test_at(raw, 'openapi').str() == '3.2.0'
 	assert openapi_test_at(raw, 'info', 'title').str() == 'RuoQi-v API'
 
-	currency_create := openapi_test_at(raw, 'paths', '/base/currency/create', 'post')
+	currency_create := openapi_test_at(raw, 'paths', '/platform/system/base/currency/create', 'post')
 	assert openapi_test_at(currency_create, 'tags').as_array().map(it.str()) == [
-		'base.currency',
+		'platform.system.base.currency',
 	]
 	assert openapi_test_at(currency_create, 'description').str() == '创建基础货币，写入 ISO 代码、名称、汇率和启用状态。'
-	assert openapi_test_at(currency_create, 'security').as_array().len == 0
+	assert openapi_test_at(currency_create, 'security').as_array().len == 2
 	assert openapi_test_at(currency_create, 'responses').as_map().keys() == ['200']
 	assert openapi_test_at(currency_create, 'responses', '200', 'description').str() == '业务响应。即使业务处理失败，状态码也为 200，并通过非零业务码表示错误。'
+	shared_currency := openapi_test_at(raw, 'paths', '/base/currency/all', 'get')
+	assert openapi_test_at(shared_currency, 'tags').as_array().map(it.str()) == ['base.currency']
+	assert openapi_test_at(shared_currency, 'security').as_array().len == 0
 
-	user_create := openapi_test_at(raw, 'paths', '/iam/user/create_user', 'post')
-	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['iam.user']
+	user_create := openapi_test_at(raw, 'paths', '/platform/system/users/create_user', 'post')
+	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['platform.system.users']
 	assert openapi_test_at(user_create, 'description').str() == '创建用户账号。'
 	assert openapi_test_at(user_create, 'security').as_array().len == 2
 	assert 'bearerAuth' in openapi_test_at(raw, 'components', 'securitySchemes').as_map()
 	assert 'accessKeyAuth' in openapi_test_at(raw, 'components', 'securitySchemes').as_map()
 
 	grouped_tags := {
-		'/fms/cloudfile/create':     'fms.cloud_file'
-		'/fms/cloudtag/create':      'fms.cloud_file_tag'
-		'/fms/cloudfile_tag/create': 'fms.cloud_file_join_tag'
-		'/fms/file/create':          'fms.file'
-		'/fms/tag/create':           'fms.file_tag'
-		'/fms/file_tag/create':      'fms.file_join_tag'
-		'/fms/provider/create':      'fms.storage_provider'
-		'/pay/order/create':         'pay.order'
-		'/pay/extension/create':     'pay.order_extension'
-		'/pay/refund/create':        'pay.refund'
-		'/pay/demo/create':          'pay.demo_order'
+		'/platform/teams/create_team':                           'platform.team'
+		'/platform/system/roles/create_role':                    'platform.system.permissions.role'
+		'/business/tenants/teams/core/create_team':              'business.team.core'
+		'/business/tenants/teams/departments/create_department': 'business.team.department'
+		'/business/tenants/teams/positions/create_position':     'business.team.position'
+		'/platform/system/files/cloud-files/create':             'platform.system.files.cloud_file'
+		'/platform/system/files/cloud-tags/create':              'platform.system.files.cloud_file_tag'
+		'/platform/system/files/cloud-file-tags/create':         'platform.system.files.cloud_file_join_tag'
+		'/platform/system/files/local-files/create':             'platform.system.files.file'
+		'/platform/system/files/tags/create':                    'platform.system.files.file_tag'
+		'/platform/system/files/file-tags/create':               'platform.system.files.file_join_tag'
+		'/platform/system/files/providers/create':               'platform.system.files.storage_provider'
+		'/platform/system/payments/orders/create':               'platform.system.payments.order'
+		'/platform/system/payments/order-extensions/create':     'platform.system.payments.order_extension'
+		'/platform/system/payments/refunds/create':              'platform.system.payments.refund'
+		'/platform/system/payments/demo-orders/create':          'platform.system.payments.demo_order'
 	}
 	for path, expected_tag in grouped_tags {
 		operation := openapi_test_at(raw, 'paths', path, 'post')
 		assert openapi_test_at(operation, 'tags').as_array().map(it.str()) == [expected_tag]
 	}
+	business_contexts := openapi_test_at(raw, 'paths', '/business/contexts', 'get')
+	assert openapi_test_at(business_contexts, 'tags').as_array().map(it.str()) == [
+		'business.tenant.portal',
+	]
+	shared_cloud_file := openapi_test_at(raw, 'paths', '/fms/cloudfile/all', 'get')
+	assert openapi_test_at(shared_cloud_file, 'tags').as_array().map(it.str()) == ['fms.cloud_file']
+	assert openapi_test_at(shared_cloud_file, 'security').as_array().len == 2
+	shared_pay_order := openapi_test_at(raw, 'paths', '/pay/order/all', 'get')
+	assert openapi_test_at(shared_pay_order, 'tags').as_array().map(it.str()) == ['pay.order']
+	assert openapi_test_at(shared_pay_order, 'security').as_array().len == 2
 
 	tags := openapi_test_at(raw, 'tags').as_array()
 	tag_names := tags.map(openapi_test_at(it, 'name').str())
 	assert tag_names.index('base') < tag_names.index('base.currency')
-	assert tag_names.index('iam') < tag_names.index('iam.user')
+	assert tag_names.index('iam') < tag_names.index('iam.authentication')
+	assert tag_names.index('business') < tag_names.index('business.team')
+	assert tag_names.index('business.tenant') < tag_names.index('business.tenant.portal')
+	assert tag_names.index('platform') < tag_names.index('platform.team')
+	assert tag_names.index('platform') < tag_names.index('platform.system')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.users')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.permissions')
+	assert tag_names.index('platform.system.permissions') < tag_names.index('platform.system.permissions.role')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.base')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.files')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.payments')
+	assert tag_names.index('platform.system.base') < tag_names.index('platform.system.base.currency')
 	assert tag_names.index('fms') < tag_names.index('fms.file')
 	currency_tag := tags.filter(openapi_test_at(it, 'name').str() == 'base.currency')[0]
 	assert openapi_test_at(currency_tag, 'parent').str() == 'base'
 	assert openapi_test_at(currency_tag, 'summary').str() == '货币'
 	assert openapi_test_at(currency_tag, 'kind').str() == 'nav'
+	business_team_tag := tags.filter(openapi_test_at(it, 'name').str() == 'business.team')[0]
+	assert openapi_test_at(business_team_tag, 'parent').str() == 'business'
+	platform_team_tag := tags.filter(openapi_test_at(it, 'name').str() == 'platform.team')[0]
+	assert openapi_test_at(platform_team_tag, 'parent').str() == 'platform'
 
 	mut controller_tags := map[string][]string{}
 	for definition in openapi_tags() {
@@ -121,6 +159,66 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert response.res.header.get(.cache_control) or { '' } == 'no-store'
 	served := json2.decode[json2.Any](response.res.body)!
 	assert openapi_test_at(served, 'openapi').str() == '3.2.0'
+
+	surface_paths := {
+		'platform': ['/platform/teams/create_team', '/job/task/create']
+		'business': ['/business/contexts', '/business/tenants/teams/core/create_team',
+			'/base/currency/all', '/iam/auth/login_by_account', '/fms/cloudfile/all', '/pay/order/all']
+		'shared':   ['/base/currency/all', '/iam/auth/login_by_account', '/fms/cloudfile/all',
+			'/pay/order/all']
+		// Internal routes are compiled only into the db/mcp service variants.
+		'internal': []string{}
+	}
+	for surface, expected_paths in surface_paths {
+		surface_response := veb.render_request[AliasApp, Context](mut app, http.Request{
+			url: '/static/openapi/${surface}.json'
+		})!
+		assert surface_response.res.header.get(.cache_control) or { '' } == 'no-store'
+		surface_doc := json2.decode[json2.Any](surface_response.res.body)!
+		assert openapi_test_at(surface_doc, 'openapi').str() == '3.2.0'
+		assert openapi_test_at(surface_doc, 'x-route-surface').str() == surface
+		surface_doc_paths := openapi_test_at(surface_doc, 'paths').as_map()
+		for expected_path in expected_paths {
+			assert expected_path in surface_doc_paths, '${surface} document is missing ${expected_path}'
+		}
+		if surface == 'internal' {
+			assert surface_doc_paths.len == 0
+		}
+		for path in surface_doc_paths.keys() {
+			match surface {
+				'platform' {
+					assert openapi_test_path_matches_prefix(path, '/platform')
+						|| openapi_test_path_matches_prefix(path, '/job')
+				}
+				'business' {
+					assert openapi_test_path_matches_prefix(path, '/business')
+						|| openapi_test_path_matches_prefix(path, '/base')
+						|| openapi_test_path_matches_prefix(path, '/iam')
+						|| openapi_test_path_matches_prefix(path, '/fms')
+						|| openapi_test_path_matches_prefix(path, '/msg')
+						|| openapi_test_path_matches_prefix(path, '/pay')
+				}
+				'shared' {
+					assert openapi_test_path_matches_prefix(path, '/base')
+						|| openapi_test_path_matches_prefix(path, '/iam')
+						|| openapi_test_path_matches_prefix(path, '/fms')
+						|| openapi_test_path_matches_prefix(path, '/msg')
+						|| openapi_test_path_matches_prefix(path, '/pay')
+				}
+				'internal' {
+					assert openapi_test_path_matches_prefix(path, '/database')
+						|| openapi_test_path_matches_prefix(path, '/mcp')
+				}
+				else {}
+			}
+		}
+	}
+	platform_response := veb.render_request[AliasApp, Context](mut app, http.Request{
+		url: '/static/openapi/platform.json'
+	})!
+	platform_paths := openapi_test_at(json2.decode[json2.Any](platform_response.res.body)!,
+		'paths').as_map()
+	assert '/business/contexts' !in platform_paths
 
 	not_found := veb.render_request[AliasApp, Context](mut app, http.Request{
 		url: '/sys_api/admin/'

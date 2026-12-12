@@ -3,6 +3,156 @@
 1	有效 / 允许 / 启用 / 可用
 ```
 
+## 领域关系
+
+Tenant 统一称为 **租户**。租户是商户账户、应用所有权和商业能力的边界；
+Team 统一称为 **团队**，是成员协作和权限管理的工作单元，分为平台团队和租户团队。
+
+### 唯一所有权链
+
+```text
+Platform
+├── 应用定义目录
+└── Platform Team（平台团队）
+    └── 平台运营账号成员、角色、部门、岗位
+
+Account（账号）
+└── 拥有 Tenant（租户，且每个租户只有一个所有者账号）
+    ├── 订阅 Application（应用）
+    └── 拥有 Tenant Team（租户团队）
+        ├── 使用租户已订阅并分配给团队的应用
+        └── 拥有团队成员、角色、部门、岗位和业务项目
+```
+
+必须遵守以下规则：
+
+- 一个 Account 可以拥有多个 Tenant。
+- 每个 Tenant 必须且只能有一个所有者 Account。
+- Tenant 的所有者通过 `tn_tenant.owner_id` 表达，不使用门户成员关系代替所有权。
+- Tenant 拥有应用订阅，Team 不拥有订阅，只能使用父租户已订阅并分配的应用。
+- 一个 Tenant 可以拥有多个 Tenant Team。
+- Platform 可以拥有多个 Platform Team。
+- Team 使用 `owner_type` 区分 `platform` 和 `tenant`。
+- Platform Team 的 `tenant_id` 为空；Tenant Team 的 `tenant_id` 必填。
+- 每个 Team 只能有一个所有者类型，不能同时属于 Platform 和 Tenant。
+- Account 可以加入任意 Tenant 下的 Tenant Team，加入团队不会获得该 Tenant 的所有权。
+- Account 在其它租户的团队中只拥有该团队授予的成员角色，不能访问父租户的订阅、账单和其它团队。
+- Platform Team 默认只包含平台运营账号；外部账号不能通过团队 ID 进入平台团队。
+
+### 成员关系
+
+```text
+Account ── owns ────────> Tenant
+Platform ── owns ───────> Platform Team
+Tenant  ── owns ────────> Tenant Team
+Account ── membership ──> Tenant Team  （可跨 Tenant）
+Tenant  ── subscription > Application
+Tenant Team ── assignment ──> Application
+```
+
+租户所有者管理自己的租户时使用 Tenant 所有权校验；账号使用其它租户的
+Team 时只使用团队成员校验。两类授权互不继承，也互不放大。
+
+### 核心数据模型
+
+| 概念 | 当前表/模型 | 说明 |
+| --- | --- | --- |
+| Account | `iam_user` | 全局登录账号；当前表名保留 `user`，语义按账号处理 |
+| Tenant | `tn_tenant` | 租户/商户账户，`owner_id` 指向唯一所有者账号 |
+| Tenant product subscription | `tn_subproduct` | 租户订阅产品后的实例 |
+| Tenant app subscription | `tn_subapp` | 租户在产品实例下开通应用模块后的实例 |
+| Portal instance | `tn_subportal` | 租户门户实例，绑定 `tenant_id` 和 `team_id` |
+| Team | `tm_team` | 通过 `owner_type` 区分平台团队和租户团队 |
+| Team member | `tm_member` | `principal_type` 区分平台运营账号和外部账号 |
+| Team role | `tm_role` | 团队内角色 |
+| Team application | 团队应用分配 | 团队只能使用父租户已订阅并分配的应用 |
+
+### 路由平面
+
+路由先区分访问平面，再区分租户和团队资源范围：
+
+```text
+/platform/*          平台运营人员，管理平台应用、租户和团队
+/business/*          外部账号和商户工作台
+/business/contexts   当前账号拥有的租户和已加入的团队
+/business/tenants/*  当前账号拥有的租户及其订阅、账单、成员和配置
+/platform/teams/*    平台运营账号管理的平台团队
+/business/tenants/teams/*  租户团队（X-Tenant-ID 选择租户）
+/{domain}/*          进入 TMS、WMS、Mall 等应用后的业务接口
+```
+
+### Business 与 Tenant 的关系
+
+`Business` 是外部账号的产品和访问平面，不是领域实体、数据表或服务名称：
+
+```text
+Business（访问平面）
+├── /business/contexts
+├── /business/tenants/*
+└── /business/tenants/teams/*
+```
+
+`Tenant` 是 Business 平面内的资源所有权边界；`Team` 是 Tenant 或 Platform 下的
+协作边界。后端服务、模型、字段和响应对象使用 Tenant/Team 命名，只有 URL 前缀和
+OpenAPI 顶层分组保留 Business：
+
+| 名称 | 含义 | 是否领域实体 |
+| --- | --- | --- |
+| Business | 外部账号访问平面和产品入口 | 否 |
+| Tenant | 租户/商户账户，拥有订阅和租户团队 | 是 |
+| Tenant Team | Tenant 下的团队 | 是 |
+
+例如 `/business/contexts` 由 `tenant_service/tenant_portal` 实现，返回 Tenant 和
+Tenant Team，不创建 Business 模型。
+
+`/business/tenants/*` 必须校验 `tn_tenant.owner_id == current_account_id`。
+`/platform/teams/*` 必须使用平台运营账号和平台团队权限。
+`/business/tenants/teams/*` 必须校验当前账号是团队成员，或当前账号拥有该团队所属租户。
+
+Tenant Team 的具体操作通过 `teamId` 或 `X-Team-ID` 选择团队；服务端必须校验：
+
+- 目标团队的 `owner_type = tenant`；
+- 目标团队所属租户与 `X-Tenant-ID` 一致；
+- 当前账号是该团队所有者租户的唯一所有者，或是该团队成员；
+- Team 管理员的 API scope 只从当前团队角色计算，不能复用其它团队的角色。
+
+平台团队的 `owner_type = platform`，不参与 Tenant Team 的成员和 scope 计算。
+
+### 数据表前缀
+
+```text
+pf_*   平台目录和应用定义
+tn_*   租户、租户订阅和门户实例
+tm_*   团队、团队成员、角色、部门、岗位和权限
+```
+
+`team_id` 指向 `tm_team.id`，`tenant_id` 指向 `tn_tenant.id`。禁止继续新增
+`workspace`、`ws_*` 或 `workspace_id` 等第二套业务术语。
+
+### 账号 realm
+
+JWT payload 携带已签名的 `realm`：
+
+```text
+sys       平台运营账号，可访问 /platform/*
+external  外部账号，可访问 /business/*
+```
+
+平台团队和管理路由要求 `realm=sys`；租户所有者、Tenant Team 和门户成员接口要求
+`realm=external`。realm 不能由 Header 或请求体覆盖。
+
+平台 RBAC 使用独立模型：
+
+```text
+iam_platform_role
+iam_platform_user_role
+iam_platform_role_api
+iam_platform_role_menu
+```
+
+`platform_super_admin` 只在 `realm=sys` 的权限计算中映射为 `all`。外部账号始终使用
+`tm_member_role` 和 `tm_role_api`，不会进入平台 RBAC 链。
+
 ## 项目架构：Hexagonal DDD
 
 ### 命名后缀
