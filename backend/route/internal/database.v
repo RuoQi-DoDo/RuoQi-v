@@ -1,12 +1,13 @@
-module route
+module internal
 
+import route.runtime { AliasApp }
 import log
 import veb
 import model { Context }
 import middleware
 import service.db_api { Database }
 
-fn (mut app AliasApp) routes_db(mut ctx Context) {
+pub fn routes_internal_database(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	// 方式一: 直接使用中间件，适合对单个控制器单独使用中间件
 	mut db_app := &Database{}
@@ -18,7 +19,7 @@ fn (mut app AliasApp) routes_db(mut ctx Context) {
 	app.register_controller[Database, Context]('/database', mut db_app) or { log.error('${err}') }
 }
 
-fn openapi_tags_database() []veb.OpenApiTagConfig {
+pub fn openapi_tags_internal_database() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'system.database'

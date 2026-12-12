@@ -1,9 +1,18 @@
-module route
+module internal
 
 import log
+import mcp
 import net.http
 import veb
-import model { Context }
+import model { App, Context }
+import route.runtime { AliasApp }
+
+// BaseMcp — 基础资料 MCP 服务的 HTTP 控制器（Streamable HTTP，挂载在 /mcp）。
+pub struct BaseMcp {
+	App
+pub mut:
+	mcp_server &mcp.Server = unsafe { nil }
+}
 
 // index — /mcp 上的 GET / POST / DELETE（MCP Streamable HTTP）。
 @[description: 'MCP Streamable HTTP 入口。']
@@ -39,11 +48,11 @@ fn (c &BaseMcp) index(mut ctx Context) veb.Result {
 	return ctx.send_response_to_client(mime, resp.body)
 }
 
-// routes_base_mcp — 挂载基础资料 MCP 服务：/mcp。
+// routes_internal_mcp — 挂载基础资料 MCP 服务：/mcp。
 //
 // MCP 工具操作的是基础资料表（货币 / 语言 / 国家地区 / 行政区划 / UTC），
-// 因此与 routes_sys_base 同源部署：需要基础资料的服务一并开放 MCP。
-fn (mut app AliasApp) routes_base_mcp(mut ctx Context) {
+// 因此与 routes_shared_base 同源部署：需要基础资料的服务一并开放 MCP。
+pub fn routes_internal_mcp(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	mut ctrl := &BaseMcp{
@@ -52,7 +61,7 @@ fn (mut app AliasApp) routes_base_mcp(mut ctx Context) {
 	app.register_routes_no_auth[BaseMcp](mut ctrl, '/mcp', mut ctx)
 }
 
-fn openapi_tags_base_mcp() []veb.OpenApiTagConfig {
+pub fn openapi_tags_internal_mcp() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'system.mcp'

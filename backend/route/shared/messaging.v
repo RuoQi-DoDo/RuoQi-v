@@ -1,5 +1,6 @@
-module route
+module shared
 
+import route.runtime { AliasApp }
 import log
 import veb
 import model { Context }
@@ -16,7 +17,7 @@ import service.msg_api.smsprovider { SmsProvider }
 // 全使用 register_routes_platform（管理端接口）
 // =============================================================================
 
-fn (mut app AliasApp) routes_msg(mut ctx Context) {
+pub fn routes_shared_messaging(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	// Email log management
@@ -35,7 +36,7 @@ fn (mut app AliasApp) routes_msg(mut ctx Context) {
 	app.register_routes_platform[MessageSender](mut &MessageSender{}, '/msg/sender', mut ctx)
 }
 
-fn openapi_tags_msg() []veb.OpenApiTagConfig {
+pub fn openapi_tags_shared_messaging() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'msg'

@@ -1,5 +1,6 @@
-module route
+module shared
 
+import route.runtime { AliasApp }
 import log
 import veb
 import model { Context }
@@ -16,7 +17,7 @@ import service.pay_api.refund { Refund }
 // 每个资源子模块使用独立 controller，保持原完整 URL 不变。
 // =============================================================================
 
-fn (mut app AliasApp) routes_pay(mut ctx Context) {
+pub fn routes_shared_payments(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	app.register_routes_platform[Order](mut &Order{}, '/pay/order', mut ctx)
@@ -25,7 +26,7 @@ fn (mut app AliasApp) routes_pay(mut ctx Context) {
 	app.register_routes_platform[DemoOrder](mut &DemoOrder{}, '/pay/demo', mut ctx)
 }
 
-fn openapi_tags_pay() []veb.OpenApiTagConfig {
+pub fn openapi_tags_shared_payments() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'pay'

@@ -1,4 +1,4 @@
-module route
+module runtime
 
 import json2
 import veb
@@ -9,7 +9,7 @@ import model { Context }
 const api_version = '0.5.0'
 
 // build_openapi_document builds the OpenAPI document from registered routes.
-pub fn (app &AliasApp) build_openapi_document() !veb.OpenApiDocument {
+pub fn (app &AliasApp) build_openapi_document(tag_definitions []veb.OpenApiTagConfig) !veb.OpenApiDocument {
 	mut controller_security := app.openapi_controller_security.clone()
 	// Root routes are public; secured controllers inherit the document default.
 	controller_security[typeof(AliasApp{}).name] = []map[string][]string{}
@@ -21,7 +21,7 @@ pub fn (app &AliasApp) build_openapi_document() !veb.OpenApiDocument {
 		default_errors:        false
 		security_errors:       false
 		controller_security:   controller_security
-		tag_definitions:       openapi_tags()
+		tag_definitions:       tag_definitions
 		response_descriptions: {
 			'200': '业务响应。即使业务处理失败，状态码也为 200，并通过非零业务码表示错误。'
 		}
@@ -83,7 +83,7 @@ fn openapi_secured_security() []map[string][]string {
 
 // setup_openapi_document builds and pins the document after conditional routes
 // have been registered by the application composition root.
-pub fn (mut app AliasApp) setup_openapi_document() ! {
-	app.openapi_document = app.build_openapi_document()!
+pub fn (mut app AliasApp) setup_openapi_document(tag_definitions []veb.OpenApiTagConfig) ! {
+	app.openapi_document = app.build_openapi_document(tag_definitions)!
 	app.openapi_ready = true
 }

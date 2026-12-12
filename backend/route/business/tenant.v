@@ -1,5 +1,6 @@
-module route
+module business
 
+import route.runtime { AliasApp }
 import log
 import veb
 import model { Context }
@@ -18,30 +19,30 @@ import service.tenant_service.tenant_portal { TenantPortal }
 // X-Tenant-ID 必填；X-Product-ID / X-Portal-ID 由需要产品门户上下文的手续读取。
 // =============================================================================
 
-fn (mut app AliasApp) routes_tenant(mut ctx Context) {
+pub fn routes_business_tenant(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	// 当前账号可访问的租户和团队上下文
 	app.register_routes_authenticated[TenantPortal](mut &TenantPortal{}, '/business', mut ctx)
 
 	// 产品订阅
-	app.register_routes_tenant_owner[TenantSubProduct](mut &TenantSubProduct{},
+	app.register_routes_business_tenant_owner[TenantSubProduct](mut &TenantSubProduct{},
 		'/business/tenants/subproducts', mut ctx)
 
 	// 成员管理
-	app.register_routes_tenant_owner[TenantMember](mut &TenantMember{}, '/business/tenants/members',
+	app.register_routes_business_tenant_owner[TenantMember](mut &TenantMember{}, '/business/tenants/members',
 		mut ctx)
 
 	// 账单查看
-	app.register_routes_tenant_owner[TenantInvoice](mut &TenantInvoice{},
+	app.register_routes_business_tenant_owner[TenantInvoice](mut &TenantInvoice{},
 		'/business/tenants/invoices', mut ctx)
 
 	// 租户配置
-	app.register_routes_tenant_owner[TenantConfig](mut &TenantConfig{}, '/business/tenants/config',
+	app.register_routes_business_tenant_owner[TenantConfig](mut &TenantConfig{}, '/business/tenants/config',
 		mut ctx)
 }
 
-fn openapi_tags_tenant() []veb.OpenApiTagConfig {
+pub fn openapi_tags_business_tenant() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'business'

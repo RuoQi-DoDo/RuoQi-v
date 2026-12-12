@@ -1,4 +1,4 @@
-module route
+module runtime
 
 import veb
 import log
@@ -133,16 +133,4 @@ pub fn (app &AliasApp) locale_debug(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(result)
-}
-
-fn openapi_tags_system_docs() []veb.OpenApiTagConfig {
-	return [
-		veb.OpenApiTagConfig{
-			name:        'system.docs'
-			summary:     '文档与入口'
-			description: 'API 文档、健康入口和本地化辅助接口。'
-			parent:      'system'
-			controllers: [typeof(AliasApp{}).name.trim_left('&')]
-		},
-	]
 }

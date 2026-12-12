@@ -1,5 +1,6 @@
-module route
+module shared
 
+import route.runtime { AliasApp }
 import log
 import veb
 import model { Context }
@@ -19,7 +20,7 @@ import service.fms_api.storage_provider { StorageProvider }
 // 每个资源子模块使用独立 controller，保持原完整 URL 不变。
 // =============================================================================
 
-fn (mut app AliasApp) routes_fms(mut ctx Context) {
+pub fn routes_shared_files(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	app.register_routes_platform[CloudFile](mut &CloudFile{}, '/fms/cloudfile', mut ctx)
@@ -33,7 +34,7 @@ fn (mut app AliasApp) routes_fms(mut ctx Context) {
 		mut ctx)
 }
 
-fn openapi_tags_fms() []veb.OpenApiTagConfig {
+pub fn openapi_tags_shared_files() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'fms'

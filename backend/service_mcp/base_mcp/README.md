@@ -13,7 +13,7 @@
 
 - `mcp` 直接使用 V 标准库的 `vlib/mcp` 模块（其 `handle_http_request` 已导出）；
 - `backend/main/mcp_start.v` 构建 MCP server，不监听任何端口；
-- `backend/route/route_base_mcp.v` 的 `/mcp` 路由在同一个 veb 端口上**进程内**分发请求。
+- `backend/route/support/mcp.v` 的 `/mcp` 路由在同一个 veb 端口上**进程内**分发请求。
 
 单端口、单 listener、无内部转发，也不需要单独部署进程。
 

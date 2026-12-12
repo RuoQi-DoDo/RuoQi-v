@@ -1,27 +1,23 @@
-module route
+module shared
 
+import route.runtime { AliasApp }
 import log
 import veb
 import model { Context }
 import service.iam_service.iam_api { Iam }
 import service.iam_service.iam_api.authentication { Authentication }
-import service.iam_service.iam_api.user { User }
 import service.iam_service.iam_api.profile { Profile }
 import service.iam_service.iam_api.token { Token }
-import service.iam_service.iam_api.apikey { ApiKey }
 import service.iam_service.iam_api.tenant { Tenant }
-import service.iam_service.iam_api.platform_role { PlatformRole }
 
 // =============================================================================
-// IAM 路由注册
+// 公共 IAM 路由注册 — 两个访问平面共同使用。
 //
 // 无需认证：auth（登录/注册/MFA）
 // 仅认证（自服务）：profile / token / tenant — 已登录即可访问
-// 身份+租户隔离：tenants — 租户成员校验 + datascope（未来会员端 API 用此模式）
-// 全量认证+授权：user / apikey — Team 管理员仅获得 Team 平面权限，不获得全局 all。
 // =============================================================================
 
-fn (mut app AliasApp) routes_iam(mut ctx Context) {
+pub fn routes_shared_iam(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	// 无需认证 —— 认证入口 + 注册 + MFA
@@ -32,19 +28,14 @@ fn (mut app AliasApp) routes_iam(mut ctx Context) {
 	app.register_routes_authenticated[Profile](mut &Profile{}, '/iam/profile', mut ctx)
 	app.register_routes_authenticated[Token](mut &Token{}, '/iam/token', mut ctx)
 	app.register_routes_authenticated[Tenant](mut &Tenant{}, '/iam/tenant', mut ctx)
-
-	// 全量认证+授权 —— 需要 team 权限
-	app.register_routes_platform[User](mut &User{}, '/iam/user', mut ctx)
-	app.register_routes_platform[ApiKey](mut &ApiKey{}, '/iam/apikey', mut ctx)
-	app.register_routes_platform[PlatformRole](mut &PlatformRole{}, '/platform/roles', mut ctx)
 }
 
-fn openapi_tags_iam() []veb.OpenApiTagConfig {
+pub fn openapi_tags_shared_iam() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'iam'
 			summary:     '身份与权限'
-			description: '登录、账号、令牌、角色与访问密钥。'
+			description: '两个访问平面共同使用的登录、账号和令牌能力。'
 		},
 		veb.OpenApiTagConfig{
 			name:        'iam.authentication'
@@ -73,20 +64,6 @@ fn openapi_tags_iam() []veb.OpenApiTagConfig {
 			description: '当前登录用户可访问的租户。'
 			parent:      'iam'
 			controllers: [typeof(Tenant{}).name.trim_left('&')]
-		},
-		veb.OpenApiTagConfig{
-			name:        'iam.user'
-			summary:     '用户'
-			description: '管理端用户账号维护。'
-			parent:      'iam'
-			controllers: [typeof(User{}).name.trim_left('&')]
-		},
-		veb.OpenApiTagConfig{
-			name:        'iam.api_key'
-			summary:     'API Key'
-			description: '开放接口访问密钥的创建和生命周期管理。'
-			parent:      'iam'
-			controllers: [typeof(ApiKey{}).name.trim_left('&')]
 		},
 		veb.OpenApiTagConfig{
 			name:        'iam.root'

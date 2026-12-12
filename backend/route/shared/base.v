@@ -1,5 +1,6 @@
-module route
+module shared
 
+import route.runtime { AliasApp }
 import log
 import veb
 import model { Context }
@@ -9,7 +10,7 @@ import service.base_api.region { Region }
 import service.base_api.region_adm_div { RegionAdmDiv }
 import service.base_api.utc { Utc }
 
-fn (mut app AliasApp) routes_sys_base(mut ctx Context) {
+pub fn routes_shared_base(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	// 不需要token_jwt 认证
@@ -20,7 +21,7 @@ fn (mut app AliasApp) routes_sys_base(mut ctx Context) {
 	app.register_routes_no_auth[Utc](mut &Utc{}, '/base/utc', mut ctx)
 }
 
-fn openapi_tags_base() []veb.OpenApiTagConfig {
+pub fn openapi_tags_shared_base() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'base'

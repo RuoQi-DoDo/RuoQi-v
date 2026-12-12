@@ -4,6 +4,7 @@ import json2
 import net.http
 import veb
 import model { Context }
+import route.runtime { AliasApp }
 import service.fms_api.cloud_file { FmsCloudFileData }
 import service.pay_api.demo_order { PayDemoOrderData }
 
@@ -34,8 +35,8 @@ fn test_runtime_openapi_uses_registered_routes() {
 		config: unsafe { nil }
 		locale: unsafe { nil }
 	}
-	app.setup_conditional_routes(mut ctx)
-	app.setup_openapi_document()!
+	setup_conditional_routes(mut app, mut ctx)
+	app.setup_openapi_document(openapi_tags())!
 
 	raw := json2.decode[json2.Any](app.openapi_document.json(false)!)!
 	assert openapi_test_at(raw, 'openapi').str() == '3.2.0'
@@ -51,7 +52,7 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert openapi_test_at(currency_create, 'responses', '200', 'description').str() == '业务响应。即使业务处理失败，状态码也为 200，并通过非零业务码表示错误。'
 
 	user_create := openapi_test_at(raw, 'paths', '/iam/user/create_user', 'post')
-	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['iam.user']
+	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['platform.iam.user']
 	assert openapi_test_at(user_create, 'description').str() == '创建用户账号。'
 	assert openapi_test_at(user_create, 'security').as_array().len == 2
 	assert 'bearerAuth' in openapi_test_at(raw, 'components', 'securitySchemes').as_map()
@@ -59,7 +60,7 @@ fn test_runtime_openapi_uses_registered_routes() {
 
 	grouped_tags := {
 		'/platform/teams/create_team':                           'platform.team'
-		'/platform/roles/create_role':                           'platform.role'
+		'/platform/roles/create_role':                           'platform.iam.role'
 		'/business/tenants/teams/core/create_team':              'business.team.core'
 		'/business/tenants/teams/departments/create_department': 'business.team.department'
 		'/business/tenants/teams/positions/create_position':     'business.team.position'
@@ -87,10 +88,12 @@ fn test_runtime_openapi_uses_registered_routes() {
 	tags := openapi_test_at(raw, 'tags').as_array()
 	tag_names := tags.map(openapi_test_at(it, 'name').str())
 	assert tag_names.index('base') < tag_names.index('base.currency')
-	assert tag_names.index('iam') < tag_names.index('iam.user')
+	assert tag_names.index('iam') < tag_names.index('iam.authentication')
 	assert tag_names.index('business') < tag_names.index('business.team')
 	assert tag_names.index('business.tenant') < tag_names.index('business.tenant.portal')
 	assert tag_names.index('platform') < tag_names.index('platform.team')
+	assert tag_names.index('platform') < tag_names.index('platform.system')
+	assert tag_names.index('platform.iam') < tag_names.index('platform.iam.user')
 	assert tag_names.index('fms') < tag_names.index('fms.file')
 	currency_tag := tags.filter(openapi_test_at(it, 'name').str() == 'base.currency')[0]
 	assert openapi_test_at(currency_tag, 'parent').str() == 'base'

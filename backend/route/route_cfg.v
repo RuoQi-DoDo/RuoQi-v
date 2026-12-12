@@ -2,6 +2,12 @@ module route
 
 import log
 import model { Context }
+import route.runtime { AliasApp }
+import route.platform as platform_routes
+import route.platform.system as platform_system_routes
+import route.shared as shared_routes
+import route.business as business_routes
+import route.internal as internal_routes
 
 // 根据条件编译，选择运行的服务（微服务拆分部署用 `v -d <flag>`）
 //
@@ -10,68 +16,71 @@ import model { Context }
 // | 编译标志 | 服务                      | 路由组                                                |
 // | -------- | ------------------------- | ----------------------------------------------------- |
 // | fms      | 文件服务                  | fms                                                   |
-// | iam      | 核心服务（身份/团队）     | iam、business team                               |
+// | iam      | 核心服务（身份/团队）     | shared iam、business team                         |
 // | job      | 任务服务                  | job                                                   |
 // | mcms     | 消息服务                  | msg                                                   |
 // | pay      | 支付服务                  | pay                                                   |
-// | tenant   | 租户服务                  | tenant                                                |
-// | platform | 平台服务（Sys）           | platform                                              |
-// | mcp      | 基础资料服务              | sys_base、base_mcp（基础资料 API + MCP 工具）         |
-// | db       | 数据库初始化              | database                                              |
-// | 无标志   | 单体（默认，All）         | sys_base、iam、platform、team、                  |
-// |          |                           | msg、pay、fms、job、tenant                            |
-pub fn (mut app AliasApp) setup_conditional_routes(mut ctx Context) {
+// | tenant   | 租户服务                  | business tenant                                       |
+// | platform | 平台服务（Sys）           | platform iam、system、team                            |
+// | mcp      | 基础资料服务              | shared base、support mcp                              |
+// | db       | 数据库初始化              | support db                                            |
+// | 无标志   | 单体（默认，All）         | shared、platform、business、support                    |
+pub fn setup_conditional_routes(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	$if fms ? {
 		// 文件服务：/fms
 		log.warn('routes_ifdef - Fms')
-		app.routes_fms(mut ctx)
+		shared_routes.routes_shared_files(mut app, mut ctx)
 	} $else $if iam ? {
-		// 核心服务：/iam 身份认证 + /business/tenants/teams 租户团队
+		// 核心服务：共享 IAM + /business/tenants/teams 租户团队
 		log.warn('routes_ifdef - Core')
-		app.routes_iam(mut ctx)
-		app.routes_team(mut ctx)
+		shared_routes.routes_shared_iam(mut app, mut ctx)
+		business_routes.routes_business_team(mut app, mut ctx)
 	} $else $if job ? {
 		// 任务服务：/job
 		log.warn('routes_ifdef - Job')
-		app.routes_job(mut ctx)
+		shared_routes.routes_shared_jobs(mut app, mut ctx)
 	} $else $if mcms ? {
 		// 消息服务：/msg
 		log.warn('routes_ifdef - Mcms')
-		app.routes_msg(mut ctx)
+		shared_routes.routes_shared_messaging(mut app, mut ctx)
 	} $else $if pay ? {
 		// 支付服务：/pay
 		log.warn('routes_ifdef - Pay')
-		app.routes_pay(mut ctx)
+		shared_routes.routes_shared_payments(mut app, mut ctx)
 	} $else $if tenant ? {
-		// 租户服务：/tenant（身份 + 租户隔离）
+		// Business 租户工作台：/business/tenants 和 /business/contexts
 		log.warn('routes_ifdef - Tenant')
-		app.routes_tenant(mut ctx)
+		business_routes.routes_business_tenant(mut app, mut ctx)
 	} $else $if platform ? {
-		// 平台服务：/platform
+		// Platform：平台 IAM、系统管理、Platform Team
 		log.warn('routes_ifdef - Sys')
-		app.routes_platform(mut ctx)
+		platform_system_routes.routes_platform_iam(mut app, mut ctx)
+		platform_system_routes.routes_platform_system(mut app, mut ctx)
+		platform_routes.routes_platform_team(mut app, mut ctx)
 	} $else $if mcp ? {
-		// 基础资料服务：/base 基础资料 API + /mcp MCP 工具（同源数据）
+		// 共享基础资料 + MCP 支撑
 		log.warn('routes_ifdef - Mcp')
-		app.routes_sys_base(mut ctx)
-		app.routes_base_mcp(mut ctx)
+		shared_routes.routes_shared_base(mut app, mut ctx)
+		internal_routes.routes_internal_mcp(mut app, mut ctx)
 	} $else $if db ? {
 		// 数据库初始化服务：/database
 		log.warn('routes_ifdef - DB')
-		app.routes_db(mut ctx)
+		internal_routes.routes_internal_database(mut app, mut ctx)
 	} $else {
 		// 单体：全部路由（开发/单实例部署）
 		log.warn('routes_ifdef - All')
-		app.routes_sys_base(mut ctx)
-		app.routes_iam(mut ctx)
-		app.routes_platform(mut ctx)
-		app.routes_team(mut ctx)
-		app.routes_msg(mut ctx)
-		app.routes_pay(mut ctx)
-		app.routes_fms(mut ctx)
-		app.routes_job(mut ctx)
-		app.routes_tenant(mut ctx)
+		shared_routes.routes_shared_base(mut app, mut ctx)
+		shared_routes.routes_shared_iam(mut app, mut ctx)
+		shared_routes.routes_shared_files(mut app, mut ctx)
+		shared_routes.routes_shared_jobs(mut app, mut ctx)
+		shared_routes.routes_shared_messaging(mut app, mut ctx)
+		shared_routes.routes_shared_payments(mut app, mut ctx)
+		platform_system_routes.routes_platform_iam(mut app, mut ctx)
+		platform_system_routes.routes_platform_system(mut app, mut ctx)
+		platform_routes.routes_platform_team(mut app, mut ctx)
+		business_routes.routes_business_team(mut app, mut ctx)
+		business_routes.routes_business_tenant(mut app, mut ctx)
 	}
 }
