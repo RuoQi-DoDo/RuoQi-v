@@ -7,9 +7,9 @@ import orm
 @[table: 'sys_users']
 struct User1 {
 pub:
-	id         string @[immutable; primary; sql: 'id'; sql_type: 'VARCHAR(255)'; unique]
-	name       ?string @[immutable; sql: 'names'; sql_type: 'VARCHAR(255)'; unique]
-	created_at time.Time @[omitempty; sql_type: 'TIMESTAMP']
+	id         string     @[immutable; primary; sql: 'id'; sql_type: 'VARCHAR(255)'; unique]
+	name       ?string    @[immutable; sql: 'names'; sql_type: 'VARCHAR(255)'; unique]
+	created_at time.Time  @[omitempty; sql_type: 'TIMESTAMP']
 	updated_at ?time.Time @[default: new; omitempty; sql_type: 'TIMESTAMP']
 }
 
@@ -18,15 +18,15 @@ fn main() {
 	defer { db.close() or {} }
 
 	user1 := User1{
-		id: '001'
+		id:         '001'
 		// name:       'Jengro'
 		created_at: time.now()
 		updated_at: time.now()
 	}
 
 	user2 := User1{
-		id: '002'
-		name: 'Dev'
+		id:         '002'
+		name:       'Dev'
 		created_at: time.now()
 		updated_at: time.now()
 	}

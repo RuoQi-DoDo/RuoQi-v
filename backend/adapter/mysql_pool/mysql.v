@@ -7,21 +7,21 @@ import pool
 pub fn new_db_pool(config DatabaseConfig) !&DatabasePool {
 	create_conn := fn [config] () !&pool.ConnectionPoolable {
 		mut db := mysql.connect(mysql.Config{
-			host: config.host
-			port: config.port
+			host:     config.host
+			port:     config.port
 			username: config.username
 			password: config.password
-			dbname: config.dbname
+			dbname:   config.dbname
 		})!
 		return &db
 	}
 
 	pool_conf := pool.ConnectionPoolConfig{
-		max_conns: config.max_conns
+		max_conns:      config.max_conns
 		min_idle_conns: config.min_idle_conns
-		max_lifetime: config.max_lifetime
-		idle_timeout: config.idle_timeout
-		get_timeout: config.get_timeout
+		max_lifetime:   config.max_lifetime
+		idle_timeout:   config.idle_timeout
+		get_timeout:    config.get_timeout
 	}
 
 	inner_pool := pool.new_connection_pool(create_conn, pool_conf)!

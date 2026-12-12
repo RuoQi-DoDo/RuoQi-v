@@ -6,11 +6,11 @@ import orm
 
 fn db_mysql() !mysql.DB {
 	mut mysql_config := mysql.Config{
-		host: 'mysql2.sqlpub.com'
-		port: 3307
+		host:     'mysql2.sqlpub.com'
+		port:     3307
 		username: 'vcore_test'
 		password: 'wfo8wS7CylT0qIMg'
-		dbname: 'vcore_test'
+		dbname:   'vcore_test'
 	}
 	mut conn := mysql.connect(mysql_config) or { return err }
 	return conn
@@ -19,11 +19,11 @@ fn db_mysql() !mysql.DB {
 @[table: 'sys_user']
 struct User_3 {
 pub:
-	id         string @[immutable; primary; sql: 'id'; sql_type: 'VARCHAR(255)'; unique]
-	name       string @[immutable; sql: 'username'; sql_type: 'VARCHAR(255)'; unique]
-	nickname   string @[sql: 'nickname'; sql_type: 'VARCHAR(255)']
+	id         string     @[immutable; primary; sql: 'id'; sql_type: 'VARCHAR(255)'; unique]
+	name       string     @[immutable; sql: 'username'; sql_type: 'VARCHAR(255)'; unique]
+	nickname   string     @[sql: 'nickname'; sql_type: 'VARCHAR(255)']
 	created_at ?time.Time @[omitempty; sql_type: 'TIMESTAMP']
-	updated_at time.Time @[omitempty; sql_type: 'TIMESTAMP']
+	updated_at time.Time  @[omitempty; sql_type: 'TIMESTAMP']
 }
 
 fn main() {

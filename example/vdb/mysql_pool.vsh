@@ -6,10 +6,10 @@ import time
 @[table: 'sys_users']
 struct User {
 pub:
-	id         string @[immutable; primary; sql: 'id'; sql_type: 'VARCHAR(255)'; unique]
-	name       string @[immutable; sql: 'username'; sql_type: 'VARCHAR(255)'; unique]
+	id         string     @[immutable; primary; sql: 'id'; sql_type: 'VARCHAR(255)'; unique]
+	name       string     @[immutable; sql: 'username'; sql_type: 'VARCHAR(255)'; unique]
 	created_at ?time.Time @[omitempty; sql_type: 'TIMESTAMP']
-	updated_at time.Time @[omitempty; sql_type: 'TIMESTAMP']
+	updated_at time.Time  @[omitempty; sql_type: 'TIMESTAMP']
 }
 
 fn main() {
@@ -38,11 +38,11 @@ fn main() {
 
 fn db_pool() mysql.ConnectionPool {
 	config := mysql.Config{
-		host: 'mysql2.sqlpub.com'
-		port: 3307
+		host:     'mysql2.sqlpub.com'
+		port:     3307
 		username: 'vcore_test'
 		password: 'wfo8wS7CylT0qIMg'
-		dbname: 'vcore_test'
+		dbname:   'vcore_test'
 		// timeout:  30 * time.second // 连接超时设置[10](@ref)
 	}
 	// 2. 初始化连接池（建议大小10-20）

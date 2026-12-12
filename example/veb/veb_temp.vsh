@@ -24,7 +24,7 @@ fn main() {
 fn authority_middleware() veb.MiddlewareOptions[Context] {
 	return veb.MiddlewareOptions[Context]{
 		handler: authority_jwt_verify
-		after: false
+		after:   false
 	}
 }
 

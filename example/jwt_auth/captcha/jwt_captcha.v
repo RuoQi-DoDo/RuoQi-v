@@ -21,13 +21,13 @@ pub fn captcha_generate() !(string, string, string) {
 	captch_obj := generate_captcha()
 
 	payload_captcha := JwtPayload{
-		iss: 'ruoqi-v' // 签发者 (Issuer) your-app-name
-		sub: 'captcha' // captcha唯一标识 (Subject)
+		iss:          'ruoqi-v' // 签发者 (Issuer) your-app-name
+		sub:          'captcha' // captcha唯一标识 (Subject)
 		// aud: ['api-service', 'client'] // 接收方 (Audience)，可以是数组或字符串
-		exp: time.now().add_seconds(120).unix() // 过期时间 (Expiration Time) 120秒后
-		nbf: time.now().unix() // 生效时间 (Not Before)，立即生效
-		iat: time.now().unix() // 签发时间 (Issued At)
-		jti: rand.uuid_v4() // JWT唯一标识 (JWT ID)，防重防攻击
+		exp:          time.now().add_seconds(120).unix() // 过期时间 (Expiration Time) 120秒后
+		nbf:          time.now().unix()                  // 生效时间 (Not Before)，立即生效
+		iat:          time.now().unix()                  // 签发时间 (Issued At)
+		jti:          rand.uuid_v4()                     // JWT唯一标识 (JWT ID)，防重防攻击
 		// 自定义业务字段 (Custom Claims)
 		captcha_text: captch_obj.text // 验证码
 	}
