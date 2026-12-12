@@ -26,8 +26,8 @@ pub struct TokenData {
 
 // LoginResponse 外部认证接口的完整响应结构
 pub struct LoginResponse {
-	code int @[json: 'code']
-	msg  string @[json: 'msg']
+	code int       @[json: 'code']
+	msg  string    @[json: 'msg']
 	data TokenData @[json: 'data']
 }
 
@@ -56,7 +56,7 @@ pub fn encrypt_password(password string) string {
 		}
 	}
 
-	block := aes.new_cipher(fixed_key)
+	block := aes.new_cipher(fixed_key) or { panic(err) }
 	mut cbc := cipher.new_cbc(block, fixed_iv)
 
 	plaintext := pad_pkcs7(password.bytes())
@@ -112,7 +112,7 @@ pub fn (c TosClient) login() !string {
 	if resp.status_code != 200 {
 		return error(api.json_error(
 			code: api.err_common_param_invalid
-			msg: 'HTTP 错误：${resp.status_code}'
+			msg:  'HTTP 错误：${resp.status_code}'
 		).msg)
 	}
 

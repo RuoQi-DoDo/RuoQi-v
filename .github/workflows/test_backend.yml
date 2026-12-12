@@ -17,12 +17,12 @@ jobs:
       image: thevlang/vlang:alpine-dev
     steps:
       - uses: actions/checkout@v5
-      - name: Check V version
-        run: v up && v version
       - name: Install dependencies
         run: |
           apk add --no-cache gc-dev mariadb-connector-c-dev postgresql-dev sqlite-dev mbedtls-dev
           # apk add --no-cache mariadb-connector-c-dev postgresql-dev sqlite-dev  libatomic musl-dev build-base
+      - name: Check V version
+        run: v up && v version
 
       - name: Format check
         run: v -stats fmt -verify . && echo "✅ Format check passed!"
@@ -38,12 +38,12 @@ jobs:
       image: thevlang/vlang:alpine-dev
     steps:
       - uses: actions/checkout@v5
-      - name: Check V version
-        run: v up && v version
       - name: Install dependencies
         run: |
           apk add --no-cache gc-dev mariadb-connector-c-dev postgresql-dev sqlite-dev mbedtls-dev
           # apk add --no-cache mariadb-connector-c-dev postgresql-dev sqlite-dev libatomic musl-dev build-base
+      - name: Check V version
+        run: v up && v version
       - name: Build application
         working-directory: backend
         run: v -stats -cc gcc -o ruoqi-v ./main

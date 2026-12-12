@@ -1,11 +1,11 @@
 module dbpool
 
 const config = DatabaseConfig{
-	host: 'mysql2.sqlpub.com'
-	port: 3307
+	host:     'mysql2.sqlpub.com'
+	port:     3307
 	username: 'vcore_test'
 	password: 'wfo8wS7CylT0qIMg'
-	dbname: 'vcore_test'
+	dbname:   'vcore_test'
 }
 
 fn test_new_db_pool() {

@@ -18,11 +18,11 @@ pub fn new_mysql_pool(conf DatabaseConfig) !&MysqlPool {
 	}
 
 	cp := pool.new_connection_pool(create_conn, pool.ConnectionPoolConfig{
-		max_conns: conf.max_conns
+		max_conns:      conf.max_conns
 		min_idle_conns: conf.min_idle_conns
-		max_lifetime: conf.max_lifetime
-		idle_timeout: conf.idle_timeout
-		get_timeout: conf.get_timeout
+		max_lifetime:   conf.max_lifetime
+		idle_timeout:   conf.idle_timeout
+		get_timeout:    conf.get_timeout
 	})!
 
 	return &MysqlPool{cp}
@@ -57,11 +57,11 @@ pub fn new_pg_pool(conf DatabaseConfig) !&PgPool {
 	}
 
 	cp := pool.new_connection_pool(create_conn, pool.ConnectionPoolConfig{
-		max_conns: conf.max_conns
+		max_conns:      conf.max_conns
 		min_idle_conns: conf.min_idle_conns
-		max_lifetime: conf.max_lifetime
-		idle_timeout: conf.idle_timeout
-		get_timeout: conf.get_timeout
+		max_lifetime:   conf.max_lifetime
+		idle_timeout:   conf.idle_timeout
+		get_timeout:    conf.get_timeout
 	})!
 
 	return &PgPool{cp}

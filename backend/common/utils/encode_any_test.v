@@ -21,15 +21,13 @@ fn test_encode_any() {
 
 	log.info(json_str)
 
-	mut req_params_str := ''
-	ignored_keys := ['key1', 'key2']
-	for key, value in json_map {
-		if key in ignored_keys {
-			continue
-		}
-		req_params_str += '${key}${value}'
-	}
-	log.info('req_params_str: ${req_params_str}')
+	access_token := json_map['access_token'] or { panic('missing access_token') }
+	assert access_token.str() == '9b4305e9-2c5a-4711-8399-0caefda516f4'
 
-	assert req_params_str == 'access_token9b4305e9-2c5a-4711-8399-0caefda516f4offerDetailParam{"offerId":"46369207","countrt":"en"}'
+	offer_detail_value := json_map['offerDetailParam'] or { panic('missing offerDetailParam') }
+	offer_detail := offer_detail_value.as_map()
+	offer_id := offer_detail['offerId'] or { panic('missing offerId') }
+	country := offer_detail['countrt'] or { panic('missing countrt') }
+	assert offer_id.str() == '46369207'
+	assert country.str() == 'en'
 }
