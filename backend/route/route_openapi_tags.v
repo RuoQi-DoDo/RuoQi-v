@@ -17,8 +17,17 @@ pub fn openapi_tags() []veb.OpenApiTagConfig {
 	tags << shared_routes.openapi_tags_shared_messaging()
 	tags << shared_routes.openapi_tags_shared_payments()
 	tags << openapi_tags_platform_root()
-	tags << platform_system_routes.openapi_tags_platform_iam()
-	tags << platform_system_routes.openapi_tags_platform_system()
+	tags << platform_system_routes.openapi_tags_platform_system_users()
+	tags << platform_system_routes.openapi_tags_platform_system_permissions()
+	tags << platform_system_routes.openapi_tags_platform_system_menus()
+	tags << platform_system_routes.openapi_tags_platform_system_settings()
+	tags << platform_system_routes.openapi_tags_platform_system_apis()
+	tags << platform_system_routes.openapi_tags_platform_system_dictionary()
+	tags << platform_system_routes.openapi_tags_platform_system_base()
+	tags << platform_system_routes.openapi_tags_platform_system_files()
+	tags << platform_system_routes.openapi_tags_platform_system_jobs()
+	tags << platform_system_routes.openapi_tags_platform_system_messaging()
+	tags << platform_system_routes.openapi_tags_platform_system_payments()
 	tags << platform_routes.openapi_tags_platform_team()
 	tags << business_routes.openapi_tags_business_tenant()
 	tags << business_routes.openapi_tags_business_team()
@@ -37,9 +46,9 @@ fn openapi_tags_platform_root() []veb.OpenApiTagConfig {
 			description: '平台运营账号使用的系统、租户、团队和产品管理能力。'
 		},
 		veb.OpenApiTagConfig{
-			name:        'platform.iam'
-			summary:     '平台账号权限'
-			description: '平台运营账号、角色和 API Key。'
+			name:        'platform.system'
+			summary:     '平台系统管理'
+			description: '平台用户、权限、菜单、配置和共享资源管理。'
 			parent:      'platform'
 		},
 	]

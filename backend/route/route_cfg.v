@@ -57,8 +57,7 @@ pub fn setup_conditional_routes(mut app AliasApp, mut ctx Context) {
 	} $else $if platform ? {
 		// Platform：平台 IAM、系统管理、Platform Team
 		log.warn('routes_ifdef - Sys')
-		platform_system_routes.routes_platform_iam(mut app, mut ctx)
-		platform_system_routes.routes_platform_system(mut app, mut ctx)
+		register_platform_system_routes(mut app, mut ctx)
 		platform_routes.routes_platform_team(mut app, mut ctx)
 	} $else $if mcp ? {
 		// 共享基础资料 + MCP 支撑
@@ -77,10 +76,23 @@ pub fn setup_conditional_routes(mut app AliasApp, mut ctx Context) {
 		shared_routes.routes_shared_files(mut app, mut ctx)
 		shared_routes.routes_shared_messaging(mut app, mut ctx)
 		shared_routes.routes_shared_payments(mut app, mut ctx)
-		platform_system_routes.routes_platform_iam(mut app, mut ctx)
-		platform_system_routes.routes_platform_system(mut app, mut ctx)
+		register_platform_system_routes(mut app, mut ctx)
 		platform_routes.routes_platform_team(mut app, mut ctx)
 		business_routes.routes_business_team(mut app, mut ctx)
 		business_routes.routes_business_tenant(mut app, mut ctx)
 	}
+}
+
+fn register_platform_system_routes(mut app AliasApp, mut ctx Context) {
+	platform_system_routes.routes_platform_system_users(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_permissions(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_menus(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_settings(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_apis(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_dictionary(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_base(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_files(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_jobs(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_messaging(mut app, mut ctx)
+	platform_system_routes.routes_platform_system_payments(mut app, mut ctx)
 }

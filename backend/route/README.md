@@ -39,13 +39,17 @@ shared/
 platform/
   team.v                  Platform Team
   system/
-    iam.v                 平台用户、平台角色、平台 API Key
+    users.v               平台用户
+    permissions.v         平台角色、权限和 API Key
+    menus.v               菜单
+    settings.v            系统设置
+    apis.v                API 注册
+    dictionary.v          数据字典
     base.v                基础数据管理
     files.v               文件记录、标签与存储配置
     jobs.v                定时任务配置与日志
     messaging.v           邮件/短信提供商与日志
     payments.v            支付订单、退款与异常管理
-    management.v          平台 API、菜单、字典、系统配置
 
 business/
   tenant.v                Business 工作台上下文和 Tenant 自服务

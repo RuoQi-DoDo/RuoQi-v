@@ -54,8 +54,8 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert openapi_test_at(shared_currency, 'tags').as_array().map(it.str()) == ['base.currency']
 	assert openapi_test_at(shared_currency, 'security').as_array().len == 0
 
-	user_create := openapi_test_at(raw, 'paths', '/iam/user/create_user', 'post')
-	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['platform.iam.user']
+	user_create := openapi_test_at(raw, 'paths', '/platform/system/users/create_user', 'post')
+	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['platform.system.users']
 	assert openapi_test_at(user_create, 'description').str() == '创建用户账号。'
 	assert openapi_test_at(user_create, 'security').as_array().len == 2
 	assert 'bearerAuth' in openapi_test_at(raw, 'components', 'securitySchemes').as_map()
@@ -63,7 +63,7 @@ fn test_runtime_openapi_uses_registered_routes() {
 
 	grouped_tags := {
 		'/platform/teams/create_team':                           'platform.team'
-		'/platform/roles/create_role':                           'platform.iam.role'
+		'/platform/system/roles/create_role':                    'platform.system.permissions.role'
 		'/business/tenants/teams/core/create_team':              'business.team.core'
 		'/business/tenants/teams/departments/create_department': 'business.team.department'
 		'/business/tenants/teams/positions/create_position':     'business.team.position'
@@ -102,11 +102,13 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert tag_names.index('business.tenant') < tag_names.index('business.tenant.portal')
 	assert tag_names.index('platform') < tag_names.index('platform.team')
 	assert tag_names.index('platform') < tag_names.index('platform.system')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.users')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.permissions')
+	assert tag_names.index('platform.system.permissions') < tag_names.index('platform.system.permissions.role')
 	assert tag_names.index('platform.system') < tag_names.index('platform.system.base')
 	assert tag_names.index('platform.system') < tag_names.index('platform.system.files')
 	assert tag_names.index('platform.system') < tag_names.index('platform.system.payments')
 	assert tag_names.index('platform.system.base') < tag_names.index('platform.system.base.currency')
-	assert tag_names.index('platform.iam') < tag_names.index('platform.iam.user')
 	assert tag_names.index('fms') < tag_names.index('fms.file')
 	currency_tag := tags.filter(openapi_test_at(it, 'name').str() == 'base.currency')[0]
 	assert openapi_test_at(currency_tag, 'parent').str() == 'base'
