@@ -112,6 +112,49 @@ fn (app &AliasApp) openapi_json(mut ctx Context) veb.Result {
 	}
 }
 
+fn (app &AliasApp) openapi_surface_json_response(mut ctx Context, surface string) veb.Result {
+	if !app.openapi_ready {
+		ctx.res.set_status(.service_unavailable)
+		return ctx.json(api.json_error(
+			code: api.err_common_server
+			msg:  'OpenAPI document is not initialized'
+		))
+	}
+	document := app.openapi_surface_json[surface] or {
+		ctx.res.set_status(.internal_server_error)
+		return ctx.json(api.json_error(
+			code: api.err_common_server
+			msg:  'OpenAPI surface is not available: ${surface}'
+		))
+	}
+	ctx.set_header(.cache_control, 'no-store')
+	return ctx.send_response_to_client('application/json', document)
+}
+
+@[description: '返回平台端路由平面的 OpenAPI 3.2 文档。']
+@['/static/openapi/platform.json'; get]
+fn (app &AliasApp) openapi_platform_json(mut ctx Context) veb.Result {
+	return app.openapi_surface_json_response(mut ctx, 'platform')
+}
+
+@[description: '返回商户端路由平面的 OpenAPI 3.2 文档。']
+@['/static/openapi/business.json'; get]
+fn (app &AliasApp) openapi_business_json(mut ctx Context) veb.Result {
+	return app.openapi_surface_json_response(mut ctx, 'business')
+}
+
+@[description: '返回共享能力路由平面的 OpenAPI 3.2 文档。']
+@['/static/openapi/shared.json'; get]
+fn (app &AliasApp) openapi_shared_json(mut ctx Context) veb.Result {
+	return app.openapi_surface_json_response(mut ctx, 'shared')
+}
+
+@[description: '返回内部能力路由平面的 OpenAPI 3.2 文档。']
+@['/static/openapi/internal.json'; get]
+fn (app &AliasApp) openapi_internal_json(mut ctx Context) veb.Result {
+	return app.openapi_surface_json_response(mut ctx, 'internal')
+}
+
 // curl -H "Accept-Language: zh" --compressed http://localhost:9009/locale/debug
 @[description: '返回完整的语言翻译调试数据。']
 @['/locale/debug'; get]

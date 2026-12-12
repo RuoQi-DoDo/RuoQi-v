@@ -12,6 +12,9 @@ pub mut:
 	// It is served directly by GET /openapi.json and never read from a stale file.
 	openapi_document veb.OpenApiDocument
 	openapi_ready    bool
+	// Surface documents are filtered from the complete route document at startup.
+	// Keys are platform, business, shared and internal.
+	openapi_surface_json map[string]string
 	// Passed directly to veb.OpenApiConfig.controller_security.
 	openapi_controller_security map[string][]map[string][]string = map[string][]map[string][]string{}
 }

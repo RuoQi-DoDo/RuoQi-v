@@ -16,6 +16,10 @@ fn openapi_test_at(value json2.Any, keys ...string) json2.Any {
 	return current
 }
 
+fn openapi_test_path_matches_prefix(path string, prefix string) bool {
+	return path == prefix || path.starts_with('${prefix}/')
+}
+
 fn test_nested_data_schemas_include_field_descriptions() {
 	mut doc := veb.new_openapi(title: 'Nested schema test')!
 	_ = doc.schema[PayDemoOrderData]()
@@ -155,6 +159,60 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert response.res.header.get(.cache_control) or { '' } == 'no-store'
 	served := json2.decode[json2.Any](response.res.body)!
 	assert openapi_test_at(served, 'openapi').str() == '3.2.0'
+
+	surface_paths := {
+		'platform': ['/platform/teams/create_team', '/job/task/create']
+		'business': ['/business/contexts', '/business/tenants/teams/core/create_team']
+		'shared':   ['/base/currency/all', '/iam/auth/login_by_account', '/fms/cloudfile/all',
+			'/pay/order/all']
+		// Internal routes are compiled only into the db/mcp service variants.
+		'internal': []string{}
+	}
+	for surface, expected_paths in surface_paths {
+		surface_response := veb.render_request[AliasApp, Context](mut app, http.Request{
+			url: '/static/openapi/${surface}.json'
+		})!
+		assert surface_response.res.header.get(.cache_control) or { '' } == 'no-store'
+		surface_doc := json2.decode[json2.Any](surface_response.res.body)!
+		assert openapi_test_at(surface_doc, 'openapi').str() == '3.2.0'
+		assert openapi_test_at(surface_doc, 'x-route-surface').str() == surface
+		surface_doc_paths := openapi_test_at(surface_doc, 'paths').as_map()
+		for expected_path in expected_paths {
+			assert expected_path in surface_doc_paths, '${surface} document is missing ${expected_path}'
+		}
+		if surface == 'internal' {
+			assert surface_doc_paths.len == 0
+		}
+		for path in surface_doc_paths.keys() {
+			match surface {
+				'platform' {
+					assert openapi_test_path_matches_prefix(path, '/platform')
+						|| openapi_test_path_matches_prefix(path, '/job')
+				}
+				'business' {
+					assert openapi_test_path_matches_prefix(path, '/business')
+				}
+				'shared' {
+					assert openapi_test_path_matches_prefix(path, '/base')
+						|| openapi_test_path_matches_prefix(path, '/iam')
+						|| openapi_test_path_matches_prefix(path, '/fms')
+						|| openapi_test_path_matches_prefix(path, '/msg')
+						|| openapi_test_path_matches_prefix(path, '/pay')
+				}
+				'internal' {
+					assert openapi_test_path_matches_prefix(path, '/database')
+						|| openapi_test_path_matches_prefix(path, '/mcp')
+				}
+				else {}
+			}
+		}
+	}
+	platform_response := veb.render_request[AliasApp, Context](mut app, http.Request{
+		url: '/static/openapi/platform.json'
+	})!
+	platform_paths := openapi_test_at(json2.decode[json2.Any](platform_response.res.body)!,
+		'paths').as_map()
+	assert '/business/contexts' !in platform_paths
 
 	not_found := veb.render_request[AliasApp, Context](mut app, http.Request{
 		url: '/sys_api/admin/'
