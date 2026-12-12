@@ -1,4 +1,4 @@
-module business_portal
+module tenant_portal
 
 import veb
 import log
@@ -11,7 +11,7 @@ import common.api
 // ═══ Handler ═══
 @[description: '查询当前外部账号的商户和团队上下文。']
 @['/contexts'; get]
-pub fn (app &BusinessPortal) find_contexts_handler(mut ctx Context) veb.Result {
+pub fn (app &TenantPortal) find_contexts_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	result := find_contexts_usecase(mut ctx) or {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
@@ -20,7 +20,7 @@ pub fn (app &BusinessPortal) find_contexts_handler(mut ctx Context) veb.Result {
 }
 
 // ═══ Use Case ═══
-pub fn find_contexts_usecase(mut ctx Context) !BusinessContextsResp {
+pub fn find_contexts_usecase(mut ctx Context) !TenantContextsResp {
 	return find_contexts_repo(mut ctx)
 }
 
@@ -42,13 +42,13 @@ pub struct JoinedTeamContext {
 	role_names  []string  @[json: 'roleNames']
 }
 
-pub struct BusinessContextsResp {
+pub struct TenantContextsResp {
 	owned_tenants []OwnedTenantContext @[json: 'ownedTenants']
 	joined_teams  []JoinedTeamContext  @[json: 'joinedTeams']
 }
 
 // ═══ Repository ═══
-fn find_contexts_repo(mut ctx Context) !BusinessContextsResp {
+fn find_contexts_repo(mut ctx Context) !TenantContextsResp {
 	db, conn := ctx.dbpool.acquire() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
 
@@ -71,7 +71,7 @@ fn find_contexts_repo(mut ctx Context) !BusinessContextsResp {
 		&& principal_type == 'external_account' && status == 1 && del_flag == 0
 	} or { return error('Failed to query team memberships: ${err}') }
 	if member_rows.len == 0 {
-		return BusinessContextsResp{
+		return TenantContextsResp{
 			owned_tenants: owned_tenants
 		}
 	}
@@ -87,7 +87,7 @@ fn find_contexts_repo(mut ctx Context) !BusinessContextsResp {
 		select from TmTeam where id in team_ids && owner_type == 'tenant' && del_flag == 0
 	} or { return error('Failed to query joined teams: ${err}') }
 	if team_rows.len == 0 {
-		return BusinessContextsResp{
+		return TenantContextsResp{
 			owned_tenants: owned_tenants
 		}
 	}
@@ -152,7 +152,7 @@ fn find_contexts_repo(mut ctx Context) !BusinessContextsResp {
 		}
 	}
 
-	return BusinessContextsResp{
+	return TenantContextsResp{
 		owned_tenants: owned_tenants
 		joined_teams:  joined_teams
 	}

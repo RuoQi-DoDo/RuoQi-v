@@ -81,6 +81,30 @@ Team 时只使用团队成员校验。两类授权互不继承，也互不放大
 /{domain}/*          进入 TMS、WMS、Mall 等应用后的业务接口
 ```
 
+### Business 与 Tenant 的关系
+
+`Business` 是外部账号的产品和访问平面，不是领域实体、数据表或服务名称：
+
+```text
+Business（访问平面）
+├── /business/contexts
+├── /business/tenants/*
+└── /business/tenants/teams/*
+```
+
+`Tenant` 是 Business 平面内的资源所有权边界；`Team` 是 Tenant 或 Platform 下的
+协作边界。后端服务、模型、字段和响应对象使用 Tenant/Team 命名，只有 URL 前缀和
+OpenAPI 顶层分组保留 Business：
+
+| 名称 | 含义 | 是否领域实体 |
+| --- | --- | --- |
+| Business | 外部账号访问平面和产品入口 | 否 |
+| Tenant | 租户/商户账户，拥有订阅和租户团队 | 是 |
+| Tenant Team | Tenant 下的团队 | 是 |
+
+例如 `/business/contexts` 由 `tenant_service/tenant_portal` 实现，返回 Tenant 和
+Tenant Team，不创建 Business 模型。
+
 `/business/tenants/*` 必须校验 `tn_tenant.owner_id == current_account_id`。
 `/platform/teams/*` 必须使用平台运营账号和平台团队权限。
 `/business/tenants/teams/*` 必须校验当前账号是团队成员，或当前账号拥有该团队所属租户。

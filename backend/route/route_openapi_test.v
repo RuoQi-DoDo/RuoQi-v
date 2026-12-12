@@ -80,13 +80,16 @@ fn test_runtime_openapi_uses_registered_routes() {
 		assert openapi_test_at(operation, 'tags').as_array().map(it.str()) == [expected_tag]
 	}
 	business_contexts := openapi_test_at(raw, 'paths', '/business/contexts', 'get')
-	assert openapi_test_at(business_contexts, 'tags').as_array().map(it.str()) == ['business.portal']
+	assert openapi_test_at(business_contexts, 'tags').as_array().map(it.str()) == [
+		'business.tenant.portal',
+	]
 
 	tags := openapi_test_at(raw, 'tags').as_array()
 	tag_names := tags.map(openapi_test_at(it, 'name').str())
 	assert tag_names.index('base') < tag_names.index('base.currency')
 	assert tag_names.index('iam') < tag_names.index('iam.user')
 	assert tag_names.index('business') < tag_names.index('business.team')
+	assert tag_names.index('business.tenant') < tag_names.index('business.tenant.portal')
 	assert tag_names.index('platform') < tag_names.index('platform.team')
 	assert tag_names.index('fms') < tag_names.index('fms.file')
 	currency_tag := tags.filter(openapi_test_at(it, 'name').str() == 'base.currency')[0]

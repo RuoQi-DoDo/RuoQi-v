@@ -7,10 +7,12 @@ import service.tenant_service.tenant_subproduct { TenantSubProduct }
 import service.tenant_service.tenant_member { TenantMember }
 import service.tenant_service.tenant_invoice { TenantInvoice }
 import service.tenant_service.tenant_config { TenantConfig }
-import service.business_service.business_portal { BusinessPortal }
+import service.tenant_service.tenant_portal { TenantPortal }
 
 // =============================================================================
-// Business / Tenant 路由注册 — 商户所有者管理自己的 Tenant。
+// Business 是外部账号访问平面，不是领域实体。
+// Tenant 是商户账户和应用所有权边界；Tenant Team 是租户下的协作边界。
+// 因此 URL 前缀使用 /business，服务、模型和响应统一使用 Tenant/Team 命名。
 //
 // tenant owner 中间件：JWT 身份 + tn_tenant.owner_id 校验 + tenant_id datascope 隔离。
 // X-Tenant-ID 必填；X-Product-ID / X-Portal-ID 由需要产品门户上下文的手续读取。
@@ -19,8 +21,8 @@ import service.business_service.business_portal { BusinessPortal }
 fn (mut app AliasApp) routes_tenant(mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
-	// 当前账号可访问的商户和团队上下文
-	app.register_routes_authenticated[BusinessPortal](mut &BusinessPortal{}, '/business', mut ctx)
+	// 当前账号可访问的租户和团队上下文
+	app.register_routes_authenticated[TenantPortal](mut &TenantPortal{}, '/business', mut ctx)
 
 	// 产品订阅
 	app.register_routes_tenant_owner[TenantSubProduct](mut &TenantSubProduct{},
@@ -47,17 +49,17 @@ fn openapi_tags_tenant() []veb.OpenApiTagConfig {
 			description: '外部账号访问自己拥有或加入的商户、团队和应用。'
 		},
 		veb.OpenApiTagConfig{
-			name:        'business.portal'
-			summary:     '工作台上下文'
-			description: '当前账号拥有的商户和已加入的租户团队。'
-			parent:      'business'
-			controllers: [typeof(BusinessPortal{}).name.trim_left('&')]
-		},
-		veb.OpenApiTagConfig{
 			name:        'business.tenant'
 			summary:     '商户账户'
 			description: '商户唯一所有者管理产品订阅、成员、账单和配置。'
 			parent:      'business'
+		},
+		veb.OpenApiTagConfig{
+			name:        'business.tenant.portal'
+			summary:     '工作台上下文'
+			description: 'Business 访问平面下，当前账号拥有的租户和已加入的租户团队。'
+			parent:      'business.tenant'
+			controllers: [typeof(TenantPortal{}).name.trim_left('&')]
 		},
 		veb.OpenApiTagConfig{
 			name:        'business.tenant.subproduct'
