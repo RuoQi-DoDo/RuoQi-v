@@ -6,7 +6,7 @@
 
 - 平台仪表盘、系统参数、字典/菜单等全局配置
 - 中台账号管理：仅在中台内部开通，不支持外部自注册
-- 不管理具体租户（见 `platform_tenant_portal_api`）或工作区（见 `platform_workspace_portal_api`）
+- 不管理具体租户（见 `platform_tenant_portal_api`）或团队（见 `platform_team_portal_api`）
 
 ## 账户模型
 

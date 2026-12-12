@@ -22,6 +22,10 @@ fn (app &Database) init_iam_tables(mut pool dbpool.DatabasePoolable) ! {
 		create table schema_iam.IamConfiguration
 		create table schema_iam.IamConnector
 		create table schema_iam.IamUserConnector
+			create table schema_iam.IamPlatformRole
+			create table schema_iam.IamPlatformUserRole
+			create table schema_iam.IamPlatformRoleApi
+			create table schema_iam.IamPlatformRoleMenu
 	} or {
 		if !err.msg().contains('already exists') {
 			return error('error creating table: ${err}')

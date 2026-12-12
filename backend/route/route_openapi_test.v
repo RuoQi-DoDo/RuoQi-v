@@ -58,32 +58,45 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert 'accessKeyAuth' in openapi_test_at(raw, 'components', 'securitySchemes').as_map()
 
 	grouped_tags := {
-		'/fms/cloudfile/create':     'fms.cloud_file'
-		'/fms/cloudtag/create':      'fms.cloud_file_tag'
-		'/fms/cloudfile_tag/create': 'fms.cloud_file_join_tag'
-		'/fms/file/create':          'fms.file'
-		'/fms/tag/create':           'fms.file_tag'
-		'/fms/file_tag/create':      'fms.file_join_tag'
-		'/fms/provider/create':      'fms.storage_provider'
-		'/pay/order/create':         'pay.order'
-		'/pay/extension/create':     'pay.order_extension'
-		'/pay/refund/create':        'pay.refund'
-		'/pay/demo/create':          'pay.demo_order'
+		'/platform/teams/create_team':                           'platform.team'
+		'/platform/roles/create_role':                           'platform.role'
+		'/business/tenants/teams/core/create_team':              'business.team.core'
+		'/business/tenants/teams/departments/create_department': 'business.team.department'
+		'/business/tenants/teams/positions/create_position':     'business.team.position'
+		'/fms/cloudfile/create':                                 'fms.cloud_file'
+		'/fms/cloudtag/create':                                  'fms.cloud_file_tag'
+		'/fms/cloudfile_tag/create':                             'fms.cloud_file_join_tag'
+		'/fms/file/create':                                      'fms.file'
+		'/fms/tag/create':                                       'fms.file_tag'
+		'/fms/file_tag/create':                                  'fms.file_join_tag'
+		'/fms/provider/create':                                  'fms.storage_provider'
+		'/pay/order/create':                                     'pay.order'
+		'/pay/extension/create':                                 'pay.order_extension'
+		'/pay/refund/create':                                    'pay.refund'
+		'/pay/demo/create':                                      'pay.demo_order'
 	}
 	for path, expected_tag in grouped_tags {
 		operation := openapi_test_at(raw, 'paths', path, 'post')
 		assert openapi_test_at(operation, 'tags').as_array().map(it.str()) == [expected_tag]
 	}
+	business_contexts := openapi_test_at(raw, 'paths', '/business/contexts', 'get')
+	assert openapi_test_at(business_contexts, 'tags').as_array().map(it.str()) == ['business.portal']
 
 	tags := openapi_test_at(raw, 'tags').as_array()
 	tag_names := tags.map(openapi_test_at(it, 'name').str())
 	assert tag_names.index('base') < tag_names.index('base.currency')
 	assert tag_names.index('iam') < tag_names.index('iam.user')
+	assert tag_names.index('business') < tag_names.index('business.team')
+	assert tag_names.index('platform') < tag_names.index('platform.team')
 	assert tag_names.index('fms') < tag_names.index('fms.file')
 	currency_tag := tags.filter(openapi_test_at(it, 'name').str() == 'base.currency')[0]
 	assert openapi_test_at(currency_tag, 'parent').str() == 'base'
 	assert openapi_test_at(currency_tag, 'summary').str() == '货币'
 	assert openapi_test_at(currency_tag, 'kind').str() == 'nav'
+	business_team_tag := tags.filter(openapi_test_at(it, 'name').str() == 'business.team')[0]
+	assert openapi_test_at(business_team_tag, 'parent').str() == 'business'
+	platform_team_tag := tags.filter(openapi_test_at(it, 'name').str() == 'platform.team')[0]
+	assert openapi_test_at(platform_team_tag, 'parent').str() == 'platform'
 
 	mut controller_tags := map[string][]string{}
 	for definition in openapi_tags() {

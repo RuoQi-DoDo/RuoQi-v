@@ -28,7 +28,8 @@ fn refresh_token_usecase(mut ctx Context, req RefreshTokenReq) !RefreshTokenResp
 	login_ip := ctx.req.header.get_custom('X-Forwarded-For') or { '' }
 	device_id := ctx.req.header.get_custom('X-Device-ID') or { '' }
 	token_jwt :=
-		generate_iam_token(mut ctx, ctx.svc_iam.user_id, req.username, login_ip, device_id)!
+		generate_iam_token(mut ctx, ctx.svc_iam.user_id, req.username, login_ip, device_id,
+			ctx.svc_iam.active_realm)!
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn') } }
 	sql db {

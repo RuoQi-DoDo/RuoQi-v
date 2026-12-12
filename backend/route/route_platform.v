@@ -7,6 +7,8 @@ import service.platform_service.platform_api { PlatformApi }
 import service.platform_service.platform_menu { PlatformMenu }
 import service.platform_service.platform_dictionary { PlatformDictionary }
 import service.platform_service.platform_configuration { PlatformConfiguration }
+import service.platform_service.platform_team { PlatformTeam }
+import service.iam_service.iam_api.platform_role { PlatformRole }
 
 // =============================================================================
 // Platform 路由注册 — 平台级管理（Sys 认证）
@@ -26,6 +28,9 @@ fn (mut app AliasApp) routes_platform(mut ctx Context) {
 
 	// 系统配置
 	app.register_routes_platform[PlatformConfiguration](mut &PlatformConfiguration{}, '/platform/configuration', mut ctx)
+
+	// 平台团队
+	app.register_routes_platform_team[PlatformTeam](mut &PlatformTeam{}, '/platform/teams', mut ctx)
 }
 
 fn openapi_tags_platform() []veb.OpenApiTagConfig {
@@ -62,6 +67,20 @@ fn openapi_tags_platform() []veb.OpenApiTagConfig {
 			description: '平台运行时配置项。'
 			parent:      'platform'
 			controllers: [typeof(PlatformConfiguration{}).name.trim_left('&')]
+		},
+		veb.OpenApiTagConfig{
+			name:        'platform.team'
+			summary:     '平台团队'
+			description: '平台运营账号使用的团队、成员和权限管理。'
+			parent:      'platform'
+			controllers: [typeof(PlatformTeam{}).name.trim_left('&')]
+		},
+		veb.OpenApiTagConfig{
+			name:        'platform.role'
+			summary:     '平台角色'
+			description: '平台运营账号角色及其 API、菜单权限。'
+			parent:      'platform'
+			controllers: [typeof(PlatformRole{}).name.trim_left('&')]
 		},
 	]
 }

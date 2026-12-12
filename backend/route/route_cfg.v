@@ -10,7 +10,7 @@ import model { Context }
 // | 编译标志 | 服务                      | 路由组                                                |
 // | -------- | ------------------------- | ----------------------------------------------------- |
 // | fms      | 文件服务                  | fms                                                   |
-// | iam      | 核心服务（身份/工作空间） | iam、workspace                                        |
+// | iam      | 核心服务（身份/团队）     | iam、business team                               |
 // | job      | 任务服务                  | job                                                   |
 // | mcms     | 消息服务                  | msg                                                   |
 // | pay      | 支付服务                  | pay                                                   |
@@ -18,7 +18,7 @@ import model { Context }
 // | platform | 平台服务（Sys）           | platform                                              |
 // | mcp      | 基础资料服务              | sys_base、base_mcp（基础资料 API + MCP 工具）         |
 // | db       | 数据库初始化              | database                                              |
-// | 无标志   | 单体（默认，All）         | sys_base、iam、platform、workspace、                  |
+// | 无标志   | 单体（默认，All）         | sys_base、iam、platform、team、                  |
 // |          |                           | msg、pay、fms、job、tenant                            |
 pub fn (mut app AliasApp) setup_conditional_routes(mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
@@ -28,10 +28,10 @@ pub fn (mut app AliasApp) setup_conditional_routes(mut ctx Context) {
 		log.warn('routes_ifdef - Fms')
 		app.routes_fms(mut ctx)
 	} $else $if iam ? {
-		// 核心服务：/iam 身份认证 + /workspace 工作空间
+		// 核心服务：/iam 身份认证 + /business/tenants/teams 租户团队
 		log.warn('routes_ifdef - Core')
 		app.routes_iam(mut ctx)
-		app.routes_workspace(mut ctx)
+		app.routes_team(mut ctx)
 	} $else $if job ? {
 		// 任务服务：/job
 		log.warn('routes_ifdef - Job')
@@ -67,7 +67,7 @@ pub fn (mut app AliasApp) setup_conditional_routes(mut ctx Context) {
 		app.routes_sys_base(mut ctx)
 		app.routes_iam(mut ctx)
 		app.routes_platform(mut ctx)
-		app.routes_workspace(mut ctx)
+		app.routes_team(mut ctx)
 		app.routes_msg(mut ctx)
 		app.routes_pay(mut ctx)
 		app.routes_fms(mut ctx)

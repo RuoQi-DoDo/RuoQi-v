@@ -11,6 +11,6 @@
 
 ## 调用方
 
-- `platform_service` / `tenant_service` / `workspace_service` — 用户身份查询
+- `platform_service` / `tenant_service` / `team_service` — 用户身份查询
 - 业务服务（mall、tms、wms 等）— 权限校验
 - 中间件层 authority middleware — 用户-角色-权限关联查询

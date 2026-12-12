@@ -40,7 +40,7 @@ fn (mut app AliasApp) register_routes_platform[T](mut ctrl T, url_path string, m
 }
 
 // register_routes_scoped — 身份认证 + 租户成员校验 + datascope 隔离
-// 用于：会员端、顾客端等需要租户数据隔离但不需要 workspace 权限的端点
+// 用于：会员端、顾客端等需要租户数据隔离但不需要 team 权限的端点
 fn (mut app AliasApp) register_routes_scoped[T](mut ctrl T, url_path string, mut ctx Context) {
 	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
 	ctrl.use(middleware.iam_scoped_middleware())
@@ -52,15 +52,39 @@ fn (mut app AliasApp) register_routes_scoped[T](mut ctrl T, url_path string, mut
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
 }
 
-fn (mut app AliasApp) register_routes_workspace[T](mut ctrl T, url_path string, mut ctx Context) {
+// register_routes_tenant_owner — 身份认证 + Tenant 唯一所有者校验 + tenant_id 隔离。
+// 用于商户工作台中的租户级管理接口，不使用门户成员关系代替 Tenant 所有权。
+fn (mut app AliasApp) register_routes_tenant_owner[T](mut ctrl T, url_path string, mut ctx Context) {
 	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
-	ctrl.use(middleware.iam_full_middleware())
+	ctrl.use(middleware.iam_tenant_owner_middleware())
+	app.common_middleware(mut ctrl.App, mut ctx)
+	ctrl.use(middleware.datascope_middleware(ScopeConfig{
+		enabled_fields: [ScopeField.tenant_id]
+	}))
+	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
+	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
+}
+
+fn (mut app AliasApp) register_routes_team[T](mut ctrl T, url_path string, mut ctx Context) {
+	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
+	ctrl.use(middleware.iam_tenant_team_middleware())
 	app.common_middleware(mut ctrl.App, mut ctx)
 	ctrl.use(middleware.datascope_middleware(ScopeConfig{
 		enabled_fields: [
 			ScopeField.tenant_id,
-			ScopeField.workspace_id,
+			ScopeField.team_id,
 		]
+	}))
+	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
+	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
+}
+
+fn (mut app AliasApp) register_routes_platform_team[T](mut ctrl T, url_path string, mut ctx Context) {
+	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
+	ctrl.use(middleware.iam_platform_team_middleware())
+	app.common_middleware(mut ctrl.App, mut ctx)
+	ctrl.use(middleware.datascope_middleware(ScopeConfig{
+		enabled_fields: [ScopeField.team_id]
 	}))
 	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())

@@ -34,8 +34,8 @@ pub fn (app &Database) init_all(mut ctx Context) veb.Result {
 	app.init_tenant_tables(mut ctx.dbpool) or {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: 'init_tenant: ${err}'))
 	}
-	app.init_workspace_tables(mut ctx.dbpool) or {
-		return ctx.json(api.json_error(code: api.err_common_server, msg: 'init_workspace: ${err}'))
+	app.init_team_tables(mut ctx.dbpool) or {
+		return ctx.json(api.json_error(code: api.err_common_server, msg: 'init_team: ${err}'))
 	}
 
 	log.debug('Database init_all success')

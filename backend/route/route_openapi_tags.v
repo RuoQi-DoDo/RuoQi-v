@@ -7,7 +7,7 @@ import veb
 fn openapi_tags() []veb.OpenApiTagConfig {
 	mut tags := openapi_tags_base()
 	tags << openapi_tags_iam()
-	tags << openapi_tags_workspace()
+	tags << openapi_tags_team()
 	tags << openapi_tags_platform()
 	tags << openapi_tags_tenant()
 	tags << openapi_tags_fms()

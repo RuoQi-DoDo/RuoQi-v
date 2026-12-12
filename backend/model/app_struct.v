@@ -58,14 +58,16 @@ pub fn (ctx &Context) verification_service() !&verification.Service {
 pub struct ServiceContextIam {
 pub mut:
 	user_id        string
+	active_realm   string
 	token_jwt      string
 	tenant_ids     []string
 	subproduct_ids []string
 	subportal_ids  []string
 	apikey_id      string
-	workspace_ids  []string
+	team_ids       []string
 	// 当前请求的活跃数据范围（用于 datascope SQL 过滤）
 	active_tenant_id     string
+	active_team_id       string
 	active_subproduct_id string
 	active_subportal_id  string
 }
@@ -77,6 +79,9 @@ pub fn (mut ctx Context) acquire_scoped() !(orm.DB, &pool.ConnectionPoolable) {
 	// AK/SK: 将当前请求的租户/产品/门户信息传递到 datascope 层，用于 SQL WHERE 过滤
 	if ctx.svc_iam.active_tenant_id != '' {
 		ctx.scope_sc.tenant_id = ctx.svc_iam.active_tenant_id
+	}
+	if ctx.svc_iam.active_team_id != '' {
+		ctx.scope_sc.team_id = ctx.svc_iam.active_team_id
 	}
 	if ctx.svc_iam.active_subproduct_id != '' {
 		ctx.scope_sc.subproduct_id = ctx.svc_iam.active_subproduct_id

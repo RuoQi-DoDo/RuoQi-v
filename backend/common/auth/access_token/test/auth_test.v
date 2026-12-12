@@ -23,12 +23,15 @@ fn test_generate() ! {
 		}
 		client_ip:   '10.0.0.1'
 		device_id:   'dev-a'
+		realm:       'sys'
 	}
 	token := access_token.generate(algorithm, payload)!
 	dump(token)
 	assert typeof(token).name == 'string'
 	assert token != ''
 	assert token.split('.').len == 3
+	decoded := access_token.verify_and_decode[access_token.AuthPayload](algorithm, token)!
+	assert decoded.realm == 'sys'
 }
 
 // ---- verify -----------------------------------------------------------------
