@@ -162,7 +162,8 @@ fn test_runtime_openapi_uses_registered_routes() {
 
 	surface_paths := {
 		'platform': ['/platform/teams/create_team', '/job/task/create']
-		'business': ['/business/contexts', '/business/tenants/teams/core/create_team']
+		'business': ['/business/contexts', '/business/tenants/teams/core/create_team',
+			'/base/currency/all', '/iam/auth/login_by_account', '/fms/cloudfile/all', '/pay/order/all']
 		'shared':   ['/base/currency/all', '/iam/auth/login_by_account', '/fms/cloudfile/all',
 			'/pay/order/all']
 		// Internal routes are compiled only into the db/mcp service variants.
@@ -191,6 +192,11 @@ fn test_runtime_openapi_uses_registered_routes() {
 				}
 				'business' {
 					assert openapi_test_path_matches_prefix(path, '/business')
+						|| openapi_test_path_matches_prefix(path, '/base')
+						|| openapi_test_path_matches_prefix(path, '/iam')
+						|| openapi_test_path_matches_prefix(path, '/fms')
+						|| openapi_test_path_matches_prefix(path, '/msg')
+						|| openapi_test_path_matches_prefix(path, '/pay')
 				}
 				'shared' {
 					assert openapi_test_path_matches_prefix(path, '/base')

@@ -14,12 +14,14 @@ pub fn routes_shared_base(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	// 各端共享只读入口；写管理由 platform/system/base.v 暴露。
-	app.register_routes_no_auth[CurrencyRead](mut &CurrencyRead{}, '/base/currency', mut ctx)
-	app.register_routes_no_auth[LanguageRead](mut &LanguageRead{}, '/base/language', mut ctx)
-	app.register_routes_no_auth[RegionRead](mut &RegionRead{}, '/base/region', mut ctx)
-	app.register_routes_no_auth[RegionAdmDivRead](mut &RegionAdmDivRead{}, '/base/region_adm_div',
+	app.register_routes_no_auth[CurrencyRead](mut &CurrencyRead{}, '/base/currency', 'shared',
 		mut ctx)
-	app.register_routes_no_auth[UtcRead](mut &UtcRead{}, '/base/utc', mut ctx)
+	app.register_routes_no_auth[LanguageRead](mut &LanguageRead{}, '/base/language', 'shared',
+		mut ctx)
+	app.register_routes_no_auth[RegionRead](mut &RegionRead{}, '/base/region', 'shared', mut ctx)
+	app.register_routes_no_auth[RegionAdmDivRead](mut &RegionAdmDivRead{}, '/base/region_adm_div',
+		'shared', mut ctx)
+	app.register_routes_no_auth[UtcRead](mut &UtcRead{}, '/base/utc', 'shared', mut ctx)
 }
 
 pub fn openapi_tags_shared_base() []veb.OpenApiTagConfig {

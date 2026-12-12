@@ -58,7 +58,7 @@ pub fn routes_internal_mcp(mut app AliasApp, mut ctx Context) {
 	mut ctrl := &BaseMcp{
 		mcp_server: app.mcp_server
 	}
-	app.register_routes_no_auth[BaseMcp](mut ctrl, '/mcp', mut ctx)
+	app.register_routes_no_auth[BaseMcp](mut ctrl, '/mcp', 'internal', mut ctx)
 }
 
 pub fn openapi_tags_internal_mcp() []veb.OpenApiTagConfig {

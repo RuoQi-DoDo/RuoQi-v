@@ -11,6 +11,7 @@ pub fn routes_internal_database(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	// 方式一: 直接使用中间件，适合对单个控制器单独使用中间件
 	mut db_app := &Database{}
+	app.openapi_controller_groups[typeof(db_app).name.trim_left('&')] = 'internal'
 	app.openapi_controller_security[typeof(db_app).name.trim_left('&')] = []map[string][]string{}
 	db_app.use(handler: middleware.cores_middleware)
 	db_app.use(handler: middleware.logger_middleware)

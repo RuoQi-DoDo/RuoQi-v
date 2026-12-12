@@ -23,7 +23,8 @@ pub fn routes_business_tenant(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	// 当前账号可访问的租户和团队上下文
-	app.register_routes_authenticated[TenantPortal](mut &TenantPortal{}, '/business', mut ctx)
+	app.register_routes_authenticated[TenantPortal](mut &TenantPortal{}, '/business', 'business',
+		mut ctx)
 
 	// 产品订阅
 	app.register_routes_business_tenant_owner[TenantSubProduct](mut &TenantSubProduct{},

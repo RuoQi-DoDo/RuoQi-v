@@ -15,6 +15,9 @@ pub mut:
 	// Surface documents are filtered from the complete route document at startup.
 	// Keys are platform, business, shared and internal.
 	openapi_surface_json map[string]string
+	// Controller ownership is recorded at registration time, so surface
+	// documents do not depend on URL prefixes.
+	openapi_controller_groups map[string]string
 	// Passed directly to veb.OpenApiConfig.controller_security.
 	openapi_controller_security map[string][]map[string][]string = map[string][]map[string][]string{}
 }
