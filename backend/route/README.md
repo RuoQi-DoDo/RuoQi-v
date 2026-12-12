@@ -30,17 +30,21 @@ runtime/
   index.v
 
 shared/
-  base.v                  /base/*
+  base.v                  /base/* 只读共享基础数据
   identity.v              /iam 登录、profile、token、tenant access
-  files.v                 FMS
-  jobs.v                  Job
-  messaging.v             Msg
-  payments.v              Pay
+  files.v                 FMS 受权只读
+  messaging.v             Msg 运行时发送
+  payments.v              Pay 受权只读
 
 platform/
   team.v                  Platform Team
   system/
     iam.v                 平台用户、平台角色、平台 API Key
+    base.v                基础数据管理
+    files.v               文件记录、标签与存储配置
+    jobs.v                定时任务配置与日志
+    messaging.v           邮件/短信提供商与日志
+    payments.v            支付订单、退款与异常管理
     management.v          平台 API、菜单、字典、系统配置
 
 business/
@@ -57,12 +61,37 @@ internal/
 ```text
 Platform  → realm=sys      → /platform/*
 Business  → realm=external → /business/*
-Shared    → 两个平面共用
+Shared    → 跨平面公共能力，权限由具体接口控制
 Internal  → 不属于前端工作台的内部运维入口
 ```
 
 Tenant 是 Business 平面内的资源所有权范围；Team 是 Tenant 或 Platform 下的协作
 范围。`system` 是 Platform 下的管理能力，不是所有共享 API 的容器。
 
-当前只完成目录和 module 分组，现有 API URL 保持不变。后续再逐步将平台系统管理
-API 收敛到 `/platform/system/*`。
+基础数据已经拆分管理和只读入口：
+
+```text
+/platform/system/base/*   平台维护，realm=sys
+/base/*                  各端只读，共用同一份基础数据
+```
+
+消息也已拆分：
+
+```text
+/platform/system/messaging/*   提供商和发送日志
+/msg/sender/*                  受 RBAC 控制的共享运行时发送
+```
+
+定时任务归入 `/platform/system/jobs`，不向 Business 开放。
+
+文件和支付也已拆分：
+
+```text
+/platform/system/files/*       完整文件管理与存储配置
+/fms/*                         受 RBAC 控制的共享只读
+
+/platform/system/payments/*    平台支付订单与退款管理
+/pay/*                         受 RBAC 控制的共享只读
+```
+
+其余平台系统管理 API 仍保留现有 URL，后续再逐步收敛到 `/platform/system/*`。

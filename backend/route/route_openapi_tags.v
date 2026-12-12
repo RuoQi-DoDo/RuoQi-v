@@ -14,7 +14,6 @@ pub fn openapi_tags() []veb.OpenApiTagConfig {
 	mut tags := shared_routes.openapi_tags_shared_base()
 	tags << shared_routes.openapi_tags_shared_iam()
 	tags << shared_routes.openapi_tags_shared_files()
-	tags << shared_routes.openapi_tags_shared_jobs()
 	tags << shared_routes.openapi_tags_shared_messaging()
 	tags << shared_routes.openapi_tags_shared_payments()
 	tags << openapi_tags_platform_root()

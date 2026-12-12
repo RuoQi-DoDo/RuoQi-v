@@ -1,4 +1,4 @@
-module shared
+module system
 
 import route.runtime { AliasApp }
 import log
@@ -14,7 +14,7 @@ import service.job_api.tasklog { TaskLog }
 // 全使用 register_routes_platform（管理端接口）
 // =============================================================================
 
-pub fn routes_shared_jobs(mut app AliasApp, mut ctx Context) {
+pub fn routes_platform_system_jobs(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
 	// Task management
@@ -24,7 +24,7 @@ pub fn routes_shared_jobs(mut app AliasApp, mut ctx Context) {
 	app.register_routes_platform[TaskLog](mut &TaskLog{}, '/job/tasklog', mut ctx)
 }
 
-pub fn openapi_tags_shared_jobs() []veb.OpenApiTagConfig {
+pub fn openapi_tags_platform_system_jobs() []veb.OpenApiTagConfig {
 	return [
 		veb.OpenApiTagConfig{
 			name:        'job'

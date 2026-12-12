@@ -39,6 +39,15 @@ pub fn (mut app AliasApp) register_routes_platform[T](mut ctrl T, url_path strin
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
 }
 
+pub fn (mut app AliasApp) register_routes_shared[T](mut ctrl T, url_path string, mut ctx Context) {
+	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
+	ctrl.use(middleware.iam_shared_middleware())
+	app.common_middleware(mut ctrl.App, mut ctx)
+	ctrl.use(middleware.datascope_middleware(ScopeConfig{ enabled_fields: []ScopeField{} }))
+	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
+	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
+}
+
 // register_routes_scoped — 身份认证 + 租户成员校验 + datascope 隔离
 // 用于：会员端、顾客端等需要租户数据隔离但不需要 team 权限的端点
 pub fn (mut app AliasApp) register_routes_scoped[T](mut ctrl T, url_path string, mut ctx Context) {

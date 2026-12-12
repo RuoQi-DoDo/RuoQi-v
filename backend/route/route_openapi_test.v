@@ -42,14 +42,17 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert openapi_test_at(raw, 'openapi').str() == '3.2.0'
 	assert openapi_test_at(raw, 'info', 'title').str() == 'RuoQi-v API'
 
-	currency_create := openapi_test_at(raw, 'paths', '/base/currency/create', 'post')
+	currency_create := openapi_test_at(raw, 'paths', '/platform/system/base/currency/create', 'post')
 	assert openapi_test_at(currency_create, 'tags').as_array().map(it.str()) == [
-		'base.currency',
+		'platform.system.base.currency',
 	]
 	assert openapi_test_at(currency_create, 'description').str() == '创建基础货币，写入 ISO 代码、名称、汇率和启用状态。'
-	assert openapi_test_at(currency_create, 'security').as_array().len == 0
+	assert openapi_test_at(currency_create, 'security').as_array().len == 2
 	assert openapi_test_at(currency_create, 'responses').as_map().keys() == ['200']
 	assert openapi_test_at(currency_create, 'responses', '200', 'description').str() == '业务响应。即使业务处理失败，状态码也为 200，并通过非零业务码表示错误。'
+	shared_currency := openapi_test_at(raw, 'paths', '/base/currency/all', 'get')
+	assert openapi_test_at(shared_currency, 'tags').as_array().map(it.str()) == ['base.currency']
+	assert openapi_test_at(shared_currency, 'security').as_array().len == 0
 
 	user_create := openapi_test_at(raw, 'paths', '/iam/user/create_user', 'post')
 	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['platform.iam.user']
@@ -64,17 +67,17 @@ fn test_runtime_openapi_uses_registered_routes() {
 		'/business/tenants/teams/core/create_team':              'business.team.core'
 		'/business/tenants/teams/departments/create_department': 'business.team.department'
 		'/business/tenants/teams/positions/create_position':     'business.team.position'
-		'/fms/cloudfile/create':                                 'fms.cloud_file'
-		'/fms/cloudtag/create':                                  'fms.cloud_file_tag'
-		'/fms/cloudfile_tag/create':                             'fms.cloud_file_join_tag'
-		'/fms/file/create':                                      'fms.file'
-		'/fms/tag/create':                                       'fms.file_tag'
-		'/fms/file_tag/create':                                  'fms.file_join_tag'
-		'/fms/provider/create':                                  'fms.storage_provider'
-		'/pay/order/create':                                     'pay.order'
-		'/pay/extension/create':                                 'pay.order_extension'
-		'/pay/refund/create':                                    'pay.refund'
-		'/pay/demo/create':                                      'pay.demo_order'
+		'/platform/system/files/cloud-files/create':             'platform.system.files.cloud_file'
+		'/platform/system/files/cloud-tags/create':              'platform.system.files.cloud_file_tag'
+		'/platform/system/files/cloud-file-tags/create':         'platform.system.files.cloud_file_join_tag'
+		'/platform/system/files/local-files/create':             'platform.system.files.file'
+		'/platform/system/files/tags/create':                    'platform.system.files.file_tag'
+		'/platform/system/files/file-tags/create':               'platform.system.files.file_join_tag'
+		'/platform/system/files/providers/create':               'platform.system.files.storage_provider'
+		'/platform/system/payments/orders/create':               'platform.system.payments.order'
+		'/platform/system/payments/order-extensions/create':     'platform.system.payments.order_extension'
+		'/platform/system/payments/refunds/create':              'platform.system.payments.refund'
+		'/platform/system/payments/demo-orders/create':          'platform.system.payments.demo_order'
 	}
 	for path, expected_tag in grouped_tags {
 		operation := openapi_test_at(raw, 'paths', path, 'post')
@@ -84,6 +87,12 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert openapi_test_at(business_contexts, 'tags').as_array().map(it.str()) == [
 		'business.tenant.portal',
 	]
+	shared_cloud_file := openapi_test_at(raw, 'paths', '/fms/cloudfile/all', 'get')
+	assert openapi_test_at(shared_cloud_file, 'tags').as_array().map(it.str()) == ['fms.cloud_file']
+	assert openapi_test_at(shared_cloud_file, 'security').as_array().len == 2
+	shared_pay_order := openapi_test_at(raw, 'paths', '/pay/order/all', 'get')
+	assert openapi_test_at(shared_pay_order, 'tags').as_array().map(it.str()) == ['pay.order']
+	assert openapi_test_at(shared_pay_order, 'security').as_array().len == 2
 
 	tags := openapi_test_at(raw, 'tags').as_array()
 	tag_names := tags.map(openapi_test_at(it, 'name').str())
@@ -93,6 +102,10 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert tag_names.index('business.tenant') < tag_names.index('business.tenant.portal')
 	assert tag_names.index('platform') < tag_names.index('platform.team')
 	assert tag_names.index('platform') < tag_names.index('platform.system')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.base')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.files')
+	assert tag_names.index('platform.system') < tag_names.index('platform.system.payments')
+	assert tag_names.index('platform.system.base') < tag_names.index('platform.system.base.currency')
 	assert tag_names.index('platform.iam') < tag_names.index('platform.iam.user')
 	assert tag_names.index('fms') < tag_names.index('fms.file')
 	currency_tag := tags.filter(openapi_test_at(it, 'name').str() == 'base.currency')[0]

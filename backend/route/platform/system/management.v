@@ -18,10 +18,15 @@ pub fn routes_platform_system(mut app AliasApp, mut ctx Context) {
 		mut ctx)
 	app.register_routes_platform[PlatformConfiguration](mut &PlatformConfiguration{},
 		'/platform/configuration', mut ctx)
+	routes_platform_system_base(mut app, mut ctx)
+	routes_platform_system_files(mut app, mut ctx)
+	routes_platform_system_jobs(mut app, mut ctx)
+	routes_platform_system_messaging(mut app, mut ctx)
+	routes_platform_system_payments(mut app, mut ctx)
 }
 
 pub fn openapi_tags_platform_system() []veb.OpenApiTagConfig {
-	return [
+	mut tags := [
 		veb.OpenApiTagConfig{
 			name:        'platform.system'
 			summary:     '平台系统管理'
@@ -57,4 +62,10 @@ pub fn openapi_tags_platform_system() []veb.OpenApiTagConfig {
 			controllers: [typeof(PlatformConfiguration{}).name.trim_left('&')]
 		},
 	]
+	tags << openapi_tags_platform_system_base()
+	tags << openapi_tags_platform_system_files()
+	tags << openapi_tags_platform_system_jobs()
+	tags << openapi_tags_platform_system_messaging()
+	tags << openapi_tags_platform_system_payments()
+	return tags
 }

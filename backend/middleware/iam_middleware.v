@@ -314,6 +314,42 @@ fn iam_auth_full(mut ctx Context) bool {
 	return false
 }
 
+// iam_auth_shared — 跨访问平面的受权运行时 API。
+// sys 使用平台 RBAC，external 使用 Team 角色 scope；不会放宽为仅登录即可。
+fn iam_auth_shared(mut ctx Context) bool {
+	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
+	auth_header := ctx.get_header(.authorization) or { '' }
+	if auth_header.starts_with('Bearer ') {
+		token := auth_header.all_after('Bearer ').trim_space()
+		if !authenticate_jwt_identity(mut ctx, token) || !authorize_team_permission(mut ctx, token) {
+			return false
+		}
+		tenant_id := ctx.req.header.get_custom('X-Tenant-ID') or { '' }
+		product_id := ctx.req.header.get_custom('X-Product-ID') or { '' }
+		portal_id := ctx.req.header.get_custom('X-Portal-ID') or { '' }
+		if tenant_id != '' {
+			ctx.svc_iam.active_tenant_id = tenant_id
+			ctx.scope_sc.tenant_id = tenant_id
+		}
+		if product_id != '' {
+			ctx.svc_iam.active_subproduct_id = product_id
+		}
+		if portal_id != '' {
+			ctx.svc_iam.active_subportal_id = portal_id
+		}
+		return true
+	}
+	access_key := ctx.req.header.get_custom(api_token.header_access_key) or { '' }
+	if access_key.len > 0 {
+		return authenticate_aksk_signature(mut ctx, access_key)
+	}
+	ctx.json(api.json_error(
+		code: api.err_common_auth
+		msg:  'Authentication required to access this resource'
+	))
+	return false
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // JWT 鉴权 — 身份验证层
 //   仅验证 JWT 签名并提取 user_id，不检查业务权限
@@ -759,6 +795,14 @@ pub fn iam_identity_middleware() veb.MiddlewareOptions[Context] {
 pub fn iam_full_middleware() veb.MiddlewareOptions[Context] {
 	return veb.MiddlewareOptions[Context]{
 		handler: iam_auth_full
+		after:   false
+	}
+}
+
+// iam_shared_middleware — 平台或外部账号按各自 RBAC 访问共享运行时 API。
+pub fn iam_shared_middleware() veb.MiddlewareOptions[Context] {
+	return veb.MiddlewareOptions[Context]{
+		handler: iam_auth_shared
 		after:   false
 	}
 }

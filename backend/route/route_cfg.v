@@ -17,14 +17,14 @@ import route.internal as internal_routes
 // | -------- | ------------------------- | ----------------------------------------------------- |
 // | fms      | 文件服务                  | fms                                                   |
 // | iam      | 核心服务（身份/团队）     | shared iam、business team                         |
-// | job      | 任务服务                  | job                                                   |
-// | mcms     | 消息服务                  | msg                                                   |
+// | job      | 任务服务                  | platform system jobs                                  |
+// | mcms     | 消息服务                  | shared sender、platform messaging                     |
 // | pay      | 支付服务                  | pay                                                   |
 // | tenant   | 租户服务                  | business tenant                                       |
 // | platform | 平台服务（Sys）           | platform iam、system、team                            |
-// | mcp      | 基础资料服务              | shared base、support mcp                              |
-// | db       | 数据库初始化              | support db                                            |
-// | 无标志   | 单体（默认，All）         | shared、platform、business、support                    |
+// | mcp      | 基础资料服务              | shared base、internal mcp                             |
+// | db       | 数据库初始化              | internal database                                     |
+// | 无标志   | 单体（默认，All）         | shared、platform、business                             |
 pub fn setup_conditional_routes(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -40,10 +40,11 @@ pub fn setup_conditional_routes(mut app AliasApp, mut ctx Context) {
 	} $else $if job ? {
 		// 任务服务：/job
 		log.warn('routes_ifdef - Job')
-		shared_routes.routes_shared_jobs(mut app, mut ctx)
+		platform_system_routes.routes_platform_system_jobs(mut app, mut ctx)
 	} $else $if mcms ? {
 		// 消息服务：/msg
 		log.warn('routes_ifdef - Mcms')
+		platform_system_routes.routes_platform_system_messaging(mut app, mut ctx)
 		shared_routes.routes_shared_messaging(mut app, mut ctx)
 	} $else $if pay ? {
 		// 支付服务：/pay
@@ -74,7 +75,6 @@ pub fn setup_conditional_routes(mut app AliasApp, mut ctx Context) {
 		shared_routes.routes_shared_base(mut app, mut ctx)
 		shared_routes.routes_shared_iam(mut app, mut ctx)
 		shared_routes.routes_shared_files(mut app, mut ctx)
-		shared_routes.routes_shared_jobs(mut app, mut ctx)
 		shared_routes.routes_shared_messaging(mut app, mut ctx)
 		shared_routes.routes_shared_payments(mut app, mut ctx)
 		platform_system_routes.routes_platform_iam(mut app, mut ctx)
