@@ -8,7 +8,6 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
-import common.auth.verification
 import common.encrypt
 
 // ═══ Handler ═══

@@ -96,6 +96,7 @@ class AccountOutlineButton extends StatelessWidget {
 class AccountSearch extends StatelessWidget {
   const AccountSearch({
     super.key,
+    this.labelText,
     required this.hintText,
     this.controller,
     this.onChanged,
@@ -103,6 +104,7 @@ class AccountSearch extends StatelessWidget {
   });
 
   final String hintText;
+  final String? labelText;
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final double width;
@@ -111,19 +113,11 @@ class AccountSearch extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
-      height: 36,
-      child: TextField(
+      child: RuQiSearchField(
+        labelText: labelText,
+        hintText: hintText,
         controller: controller,
         onChanged: onChanged,
-        style: Theme.of(context).textTheme.bodySmall,
-        decoration: InputDecoration(
-          hintText: hintText,
-          prefixIcon: const Icon(Icons.search_rounded, size: 17),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: RuQiSpacing.sm,
-            vertical: 8,
-          ),
-        ),
       ),
     );
   }

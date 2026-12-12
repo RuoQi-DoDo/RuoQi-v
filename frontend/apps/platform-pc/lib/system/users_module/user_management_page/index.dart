@@ -90,7 +90,9 @@ class _UsersBodyState extends State<UsersBody> {
         await showTemporaryPasswordResetFlow(context, user);
       case '停用用户':
         final confirmed = await showDeactivateConfirmDialog(context, user);
-        if (confirmed && mounted) showUserToast(context, '已停用 ${user.displayName}');
+        if (confirmed && mounted) {
+          showUserToast(context, '已停用 ${user.displayName}');
+        }
       case '重新发送邀请电子邮件':
         showUserToast(context, '邀请邮件已重新发送至 ${user.email}');
       case '复制邀请链接':
@@ -118,6 +120,7 @@ class _UsersBodyState extends State<UsersBody> {
             Expanded(
               flex: 3,
               child: RuQiSearchField(
+                labelText: '用户名称',
                 hintText: '名称/账号/邮件/手机号',
                 controller: _searchController,
                 onChanged: (value) => setState(() => _query = value),
@@ -128,6 +131,7 @@ class _UsersBodyState extends State<UsersBody> {
               flex: 2,
               // 与搜索框严格等高（§6.5）：走 RuQiFilterDropdown（显式 36 高描边容器）。
               child: RuQiFilterDropdown<String>(
+                labelText: '角色',
                 value: _role,
                 items: [
                   const DropdownMenuItem(value: '所有角色', child: Text('所有角色')),
@@ -135,8 +139,7 @@ class _UsersBodyState extends State<UsersBody> {
                     DropdownMenuItem(value: role.name, child: Text(role.name)),
                   const DropdownMenuItem(value: '自定义角色', child: Text('自定义角色')),
                 ],
-                onChanged: (value) =>
-                    setState(() => _role = value ?? '所有角色'),
+                onChanged: (value) => setState(() => _role = value ?? '所有角色'),
               ),
             ),
             const SizedBox(width: RuQiSpacing.sm),
@@ -181,9 +184,7 @@ class _UsersBodyState extends State<UsersBody> {
                 ),
                 decoration: BoxDecoration(
                   border: Border(
-                    bottom: BorderSide(
-                      color: theme.colorScheme.outlineVariant,
-                    ),
+                    bottom: BorderSide(color: theme.colorScheme.outlineVariant),
                   ),
                 ),
                 child: const Row(
@@ -481,6 +482,7 @@ class _RoleCellState extends State<_RoleCell> {
           child: SizedBox(
             width: 240,
             child: RuQiSearchField(
+              labelText: '角色名称',
               hintText: '搜索角色',
               controller: _searchController,
               onChanged: (value) => setState(() => _query = value),

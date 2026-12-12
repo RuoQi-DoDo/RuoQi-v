@@ -55,6 +55,7 @@ class MembersTabState extends State<MembersTab> {
         Row(
           children: [
             AccountSearch(
+              labelText: '成员',
               hintText: '搜索成员姓名、邮箱或角色',
               controller: _controller,
               onChanged: (value) => setState(() => _query = value),

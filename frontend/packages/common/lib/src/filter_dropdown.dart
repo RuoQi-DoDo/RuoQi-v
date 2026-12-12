@@ -14,11 +14,13 @@ class RuQiFilterDropdown<T> extends StatelessWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.labelText,
   });
 
   final T value;
   final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?> onChanged;
+  final String? labelText;
 
   /// 描边圆角，与 `InputDecorationTheme` 的输入框一致。
   static const double _radius = 6;
@@ -27,6 +29,35 @@ class RuQiFilterDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    if (labelText != null) {
+      return SizedBox(
+        height: RuQiSearchField.floatingHeight,
+        child: InputDecorator(
+          isEmpty: false,
+          decoration: InputDecoration(
+            labelText: labelText,
+            floatingLabelBehavior: FloatingLabelBehavior.auto,
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              isExpanded: true,
+              isDense: true,
+              borderRadius: BorderRadius.circular(_radius),
+              icon: Icon(
+                Icons.arrow_drop_down,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurface,
+              ),
+              items: items,
+              onChanged: onChanged,
+            ),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       height: RuQiSearchField.height,
       child: DecoratedBox(

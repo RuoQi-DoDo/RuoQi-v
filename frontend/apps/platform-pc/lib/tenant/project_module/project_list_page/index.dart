@@ -30,7 +30,7 @@ class ProjectListBody extends StatelessWidget {
           children: [
             SizedBox(
               width: 260,
-              child: RuQiSearchField(hintText: '搜索项目名称'),
+              child: RuQiSearchField(labelText: '项目名称', hintText: '搜索项目名称'),
             ),
             const Spacer(),
             FilledButton.icon(

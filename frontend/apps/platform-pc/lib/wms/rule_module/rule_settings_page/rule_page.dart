@@ -223,6 +223,7 @@ class _WmsRulePageState extends State<WmsRulePage> {
           SizedBox(
             width: constraints.maxWidth < 760 ? constraints.maxWidth : 260,
             child: RuQiSearchField(
+              labelText: '规则关键字',
               hintText: '通过关键字搜索',
               onChanged: (value) => setState(() => _query = value),
             ),

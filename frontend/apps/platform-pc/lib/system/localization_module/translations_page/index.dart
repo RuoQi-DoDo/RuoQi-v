@@ -23,10 +23,9 @@ class _TranslationsBodyState extends State<TranslationsBody> {
 
   List<TranslationKey> get _filtered {
     final q = _query.trim();
-      return [
+    return [
       for (final item in translationKeys)
-        if (q.isEmpty || item.key.toLowerCase().contains(q.toLowerCase()))
-          item,
+        if (q.isEmpty || item.key.toLowerCase().contains(q.toLowerCase())) item,
     ];
   }
 
@@ -36,15 +35,13 @@ class _TranslationsBodyState extends State<TranslationsBody> {
     return ListView(
       padding: const EdgeInsets.all(RuQiSpacing.lg),
       children: [
-        const UserPageHeader(
-          title: '翻译',
-          description: '维护各语言下的文案翻译。',
-        ),
+        const UserPageHeader(title: '翻译', description: '维护各语言下的文案翻译。'),
         const SizedBox(height: RuQiSpacing.md),
         Row(
           children: [
             Expanded(
               child: RuQiSearchField(
+                labelText: '翻译内容',
                 hintText: 'Filter...',
                 onChanged: (value) => setState(() => _query = value),
               ),

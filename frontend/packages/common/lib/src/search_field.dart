@@ -10,6 +10,7 @@ class RuQiSearchField extends StatelessWidget {
   const RuQiSearchField({
     super.key,
     required this.hintText,
+    this.labelText,
     this.onChanged,
     this.controller,
     this.autofocus = false,
@@ -17,8 +18,10 @@ class RuQiSearchField extends StatelessWidget {
 
   /// 搜索框高度（含 1px 描边）：全站统一。
   static const double height = 36;
+  static const double floatingHeight = 48;
 
   final String hintText;
+  final String? labelText;
   final ValueChanged<String>? onChanged;
   final TextEditingController? controller;
   final bool autofocus;
@@ -26,15 +29,17 @@ class RuQiSearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: height,
+      height: labelText == null ? height : floatingHeight,
       child: TextField(
         controller: controller,
         autofocus: autofocus,
         onChanged: onChanged,
         textAlignVertical: TextAlignVertical.center,
         decoration: InputDecoration(
+          labelText: labelText,
           hintText: hintText,
           prefixIcon: const Icon(Icons.search, size: 18),
+          floatingLabelBehavior: FloatingLabelBehavior.auto,
           isDense: true,
           // 高度由外层 SizedBox 决定，内容垂直居中。
           contentPadding: const EdgeInsets.symmetric(

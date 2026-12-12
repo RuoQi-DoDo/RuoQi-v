@@ -4,6 +4,7 @@ import 'package:common/common.dart';
 
 import 'system/system_settings_dialog.dart';
 import 'appearance.dart';
+import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'home_page.dart';
 import 'tenant/operations_console_dialog.dart';
@@ -66,12 +67,24 @@ class _PlatformAppState extends State<PlatformApp> {
                   builder: (context, _) => _buildHome(context, section),
                 ),
             GoRoute(
-              path: '$systemConsoleRouteId/:sectionId/:pageId',
+              path: '$systemConsoleRouteId/:sectionId/:pageRouteId',
+              redirect: (_, state) {
+                final currentLocation = state.uri.path;
+                final canonicalLocation = systemSettingsLocation(
+                  state.pathParameters['sectionId'] ?? '',
+                  state.pathParameters['pageRouteId'] ?? '',
+                );
+                return currentLocation == canonicalLocation
+                    ? null
+                    : canonicalLocation;
+              },
               builder: (context, state) {
                 return SystemSettingsRoutePage(
                   sectionSlug: state.pathParameters['sectionId'] ?? 'settings',
-                  pageId: state.pathParameters['pageId'] ?? 'Z0K3xYMgZ',
-                  appLabels: _consoleLabels,
+                  pageRouteId:
+                      state.pathParameters['pageRouteId'] ??
+                      systemSettingsDefaultPageRouteId,
+                  appLabels: platformConsoleLabels,
                   selectedAppIndex: PlatformConsoleDestination.system.index,
                   onAppSelected: (index) {
                     context.go(
@@ -80,8 +93,8 @@ class _PlatformAppState extends State<PlatformApp> {
                       ),
                     );
                   },
-                  onSelectionChanged: (section, pageId) {
-                    context.go('/platform/system/$section/$pageId');
+                  onSelectionChanged: (section, pageRouteId) {
+                    context.go(systemSettingsLocation(section, pageRouteId));
                   },
                   onExit: () =>
                       _leaveRoute(context, fallback: '/platform/workbench'),
@@ -93,7 +106,7 @@ class _PlatformAppState extends State<PlatformApp> {
               builder: (context, state) {
                 return OperationsConsoleRoutePage(
                   selectedId: state.pathParameters['itemId'] ?? 'tenant-list',
-                  appLabels: _consoleLabels,
+                  appLabels: platformConsoleLabels,
                   selectedAppIndex: PlatformConsoleDestination.operations.index,
                   onAppSelected: (index) {
                     context.go(
@@ -115,7 +128,7 @@ class _PlatformAppState extends State<PlatformApp> {
               builder: (context, state) {
                 return WmsConsoleRoutePage(
                   sectionId: state.pathParameters['sectionId'] ?? 'rules',
-                  appLabels: _consoleLabels,
+                  appLabels: platformConsoleLabels,
                   selectedAppIndex: PlatformConsoleDestination.wms.index,
                   onAppSelected: (index) {
                     context.go(
@@ -189,11 +202,6 @@ class _PlatformAppState extends State<PlatformApp> {
   }
 }
 
-final _consoleLabels = [
-  for (final destination in PlatformConsoleDestination.values)
-    destination.label,
-];
-
 String _sectionLocation(PlatformConsoleSection section) {
   if (section == PlatformConsoleSection.workbench) {
     return '/platform/workbench';
@@ -207,7 +215,10 @@ String _sectionSegment(PlatformConsoleSection section) {
 
 String _consoleLocation(PlatformConsoleDestination destination) {
   return switch (destination) {
-    PlatformConsoleDestination.system => '/platform/system/settings/Z0K3xYMgZ',
+    PlatformConsoleDestination.system => systemSettingsLocation(
+      'settings',
+      systemSettingsDefaultPageRouteId,
+    ),
     PlatformConsoleDestination.operations => '/platform/tenant/tenant-list',
     PlatformConsoleDestination.wms => '/platform/wms/rules',
   };

@@ -14,6 +14,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapMenuRow(
+    WidgetTester tester, {
+    required String name,
+    required String parent,
+    required String path,
+  }) async {
+    final row = find.byKey(ValueKey('menu-row-content-$name|$parent|$path'));
+    await tester.tap(
+      find.descendant(of: row, matching: find.text(name)).hitTestable().first,
+    );
+    await tester.pumpAndSettle();
+  }
+
   // 找到位于顶部导航栏（y < 65）内的指定文本。
   bool inTopBar(WidgetTester tester, String label) {
     for (final e in find.text(label).evaluate()) {
@@ -58,7 +71,7 @@ void main() {
     }
   }
 
-  testWidgets('系统管理弹窗还原管理后台顶部导航与左侧导航', (tester) async {
+  testWidgets('仅菜单板块左侧展示平台与业务应用组', (tester) async {
     await openDialog(tester);
 
     // 顶部导航（样式还原自 管理后台 原型）
@@ -70,23 +83,60 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
     );
     expect(exit.top, lessThan(65), reason: '返回工作台图标应位于顶部导航栏');
-    // 左侧菜单带搜索框（参照 权限 页）
-    expect(find.text('搜索菜单'), findsOneWidget);
-
-    // 默认选中 设置：左侧导航为设置板块的子菜单
+    // 默认 设置 板块保持普通二级菜单。
     for (final item in ['通用', '本地化', '电子邮件', '编码规则', '短信', 'auth登录', '验证消息']) {
       expect(inSidebar(tester, item), isTrue, reason: '设置侧栏应有 $item');
     }
+    expect(find.text('搜索菜单'), findsOneWidget);
+    expect(find.text('应用组'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    // 切换到 用户：侧栏变为 用户 / 角色
+    // 进入 菜单 板块后，左侧才切换为应用组。
+    await tester.tap(find.text('菜单').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(find.text('应用组'), findsNothing);
+    expect(find.text('搜索应用'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('application-group-platform')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('application-group-business')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('application-app-platform-system')),
+      findsOneWidget,
+    );
+    for (final appId in [
+      'platform-workbench',
+      'platform-team',
+      'platform-operations',
+      'platform-wms',
+      'business-workbench',
+      'business-team',
+      'business-tos-store',
+    ]) {
+      expect(
+        find.byKey(ValueKey('application-app-$appId')),
+        findsOneWidget,
+        reason: '应用清单应包含 $appId',
+      );
+    }
+    expect(find.text('工作台'), findsNWidgets(2));
+    expect(find.text('团队管理'), findsNWidgets(2));
+    expect(find.text('TOS店铺'), findsOneWidget);
+    expect(inSidebar(tester, '通用'), isFalse);
+
+    // 离开菜单板块后恢复普通菜单。
     await tester.tap(find.text('用户').hitTestable().first);
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '用户'), isTrue);
     expect(inSidebar(tester, '角色'), isTrue);
     expect(inSidebar(tester, 'auth登录'), isFalse);
+    expect(find.text('搜索菜单'), findsOneWidget);
 
-    // 切换到 日志：侧栏变为 4 个日志项
+    // 切换到 日志：侧栏变为 4 个日志项。
     await tester.tap(find.text('日志').hitTestable().first);
     await tester.pumpAndSettle();
     for (final item in ['验证日志', '操作日志', '登录日志', '支付日志']) {
@@ -101,11 +151,180 @@ void main() {
 
     await tester.tap(find.text('权限').hitTestable().first);
     await tester.pumpAndSettle();
-    // 通用左侧菜单隐藏，角色左侧栏占据最左侧
+    // 权限板块不受菜单页应用组导航影响，角色栏位于最左侧。
+    expect(find.text('应用组'), findsNothing);
     expect(inSidebar(tester, '权限'), isFalse);
     expect(inSidebar(tester, 'Administrators'), isTrue);
     expect(find.text('一级菜单'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('菜单管理提供菜单树、工具栏与右侧编辑面板', (tester) async {
+    await openDialog(tester);
+
+    await tester.tap(find.text('菜单').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('搜索名称、路径或权限标识'), findsOneWidget);
+    expect(find.text('展开全部'), findsOneWidget);
+    expect(find.text('收起全部'), findsOneWidget);
+    expect(find.text('从左侧点击一个菜单开始编辑'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((widget) {
+        final key = widget.key;
+        return key is ValueKey<String> &&
+            key.value.startsWith('menu-drag-handle-');
+      }),
+      findsWidgets,
+    );
+    expect(find.byIcon(Icons.drag_indicator_rounded), findsWidgets);
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('未翻译'), findsWidgets);
+    for (final column in ['图标', '组件路径', '权限标识', '网页URL']) {
+      expect(find.text(column), findsOneWidget, reason: '菜单表应保留 $column 列');
+    }
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('中文').last);
+    await tester.pumpAndSettle();
+    expect(find.text('未翻译'), findsNothing);
+
+    await tapMenuRow(tester, name: '用户', parent: '根目录', path: '/users');
+    expect(find.text('编辑菜单'), findsOneWidget);
+    expect(find.text('菜单基础信息'), findsOneWidget);
+    expect(find.text('菜单名称多语言'), findsOneWidget);
+    expect(find.text('显示与行为'), findsOneWidget);
+    expect(find.text('路由信息'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, '取消'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '确认'), findsOneWidget);
+    final languageLabels = [
+      'CN · 中文',
+      'EN · English',
+      'VI · Tiếng Việt',
+      'FR · Français',
+    ];
+    final languageLefts = [
+      for (final label in languageLabels)
+        tester.getTopLeft(find.text(label)).dx,
+    ];
+    expect(
+      languageLefts.every((left) => (left - languageLefts.first).abs() < 0.5),
+      isTrue,
+      reason: '多语言字段应独立纵向排列在同一列',
+    );
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('菜单新增按类型展示字段，删除提供二次确认', (tester) async {
+    await openDialog(tester);
+    await tester.tap(find.text('菜单').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, '新增'));
+    await tester.pumpAndSettle();
+    expect(find.text('添加'), findsOneWidget);
+    expect(find.text('* 上级区域'), findsOneWidget);
+    expect(find.text('* 菜单名称'), findsOneWidget);
+    expect(find.text('顶菜单'), findsWidgets);
+
+    await tester.tap(find.text('按钮').last);
+    await tester.pumpAndSettle();
+    expect(find.text('* 权限标识'), findsWidgets);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+
+    await tapMenuRow(tester, name: '用户', parent: '根目录', path: '/users');
+    await tester.drag(
+      find.byKey(const ValueKey('menu-table-horizontal-scroll')),
+      const Offset(-620, 0),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('menu-row-actions-用户|根目录|/users')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除'));
+    await tester.pumpAndSettle();
+    expect(find.text('删除这个菜单？'), findsOneWidget);
+    expect(find.textContaining('子菜单资料将一同删除'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '否'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '是'), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, '否'));
+    await tester.pumpAndSettle();
+    expect(find.text('删除这个菜单？'), findsNothing);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('菜单上级选择支持搜索', (tester) async {
+    await openDialog(tester);
+    await tester.tap(find.text('菜单').hitTestable().first);
+    await tester.pumpAndSettle();
+    await tapMenuRow(tester, name: '用户', parent: '根目录', path: '/users');
+
+    await tester.tap(find.byKey(const ValueKey('menu-parent-selector')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('menu-parent-search')), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('menu-parent-search')),
+      '设置',
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, '设置'), findsOneWidget);
+    await tester.tap(find.widgetWithText(MenuItemButton, '设置'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('menu-parent-selector')),
+        matching: find.text('设置'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('菜单行可通过移动手柄拖动排序', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openDialog(tester);
+    await tester.tap(find.text('菜单').hitTestable().first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, '收起全部'));
+    await tester.pumpAndSettle();
+
+    double rowTop(String name) {
+      final row = find.byWidgetPredicate((widget) {
+        final key = widget.key;
+        return key is ValueKey<String> &&
+            key.value.startsWith('menu-row-content-$name|');
+      });
+      return tester.getTopLeft(row).dy;
+    }
+
+    expect(rowTop('设置'), lessThan(rowTop('用户')));
+    final drag = await tester.startGesture(
+      tester.getCenter(
+        find.byWidgetPredicate((widget) {
+          final key = widget.key;
+          return key is ValueKey<String> &&
+              key.value.startsWith('menu-drag-handle-');
+        }).first,
+      ),
+    );
+    for (var step = 0; step < 10; step++) {
+      await drag.moveBy(const Offset(0, 15));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(rowTop('用户'), lessThan(rowTop('设置')));
+    expect(find.text('菜单顺序已更新'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
     tester.view.reset();
   });
 
@@ -142,6 +361,10 @@ void main() {
     await tester.tap(find.text('基础').hitTestable().first);
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '货币'), isTrue);
+    expect(inSidebar(tester, '导入地区'), isFalse);
+    await tester.tap(find.text('地区&国家').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(inContent(tester, '导入地区'), isTrue);
     await tester.tap(find.text('货币').hitTestable().first);
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '历史汇率'), isTrue);

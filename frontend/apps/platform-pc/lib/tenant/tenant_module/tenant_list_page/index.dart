@@ -28,7 +28,7 @@ class TenantListBody extends StatelessWidget {
           children: [
             SizedBox(
               width: 260,
-              child: RuQiSearchField(hintText: '搜索租户名称'),
+              child: RuQiSearchField(labelText: '租户名称', hintText: '搜索租户名称'),
             ),
             const SizedBox(width: RuQiSpacing.md),
             TextButton(
@@ -105,12 +105,7 @@ class TenantListBody extends StatelessWidget {
         DataCell(Text(status)),
         DataCell(Text(time)),
         DataCell(
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('--'),
-            ],
-          ),
+          Row(mainAxisSize: MainAxisSize.min, children: [const Text('--')]),
         ),
       ],
     );

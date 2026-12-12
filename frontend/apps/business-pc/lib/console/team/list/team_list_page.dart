@@ -61,6 +61,7 @@ class _TeamListPageState extends State<TeamListPage> {
             description: '查看你参与的团队、应用和项目。',
             actions: [
               AccountSearch(
+                labelText: '团队名称',
                 hintText: '名称 / 账号 / 邮件 / 手机号',
                 controller: _searchController,
                 onChanged: (value) => setState(() => _query = value),

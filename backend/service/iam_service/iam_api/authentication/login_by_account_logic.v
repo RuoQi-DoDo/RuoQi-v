@@ -9,7 +9,6 @@ import model { Context }
 import service.iam_service.iam_api.token
 import model.schema_iam { IamToken, IamUser }
 import common.api
-import common.auth.verification
 import common.encrypt
 
 // ═══ Handler ═══

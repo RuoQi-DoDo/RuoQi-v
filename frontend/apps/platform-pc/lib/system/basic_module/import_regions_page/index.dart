@@ -6,7 +6,9 @@ import 'package:ruoqi_platform_pc/system/shared/user_management_widgets.dart';
 
 /// 基础-导入地区 业务正文（对应 导入地区 原型）。
 class ImportRegionsBody extends StatelessWidget {
-  const ImportRegionsBody({super.key});
+  const ImportRegionsBody({super.key, this.embedded = false});
+
+  final bool embedded;
 
   void _showSnack(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -19,13 +21,22 @@ class ImportRegionsBody extends StatelessWidget {
     final theme = Theme.of(context);
     final ext = theme.extension<RuQiThemeExtension>();
     return ListView(
-      padding: const EdgeInsets.all(RuQiSpacing.lg),
+      padding: embedded
+          ? const EdgeInsets.fromLTRB(
+              RuQiSpacing.lg,
+              0,
+              RuQiSpacing.lg,
+              RuQiSpacing.lg,
+            )
+          : const EdgeInsets.all(RuQiSpacing.lg),
       children: [
-        const UserPageHeader(
-          title: '导入地区',
-          description: '通过系统模板批量导入地区与国家资料。',
-        ),
-        const SizedBox(height: RuQiSpacing.md),
+        if (!embedded) ...[
+          const UserPageHeader(
+            title: '导入地区',
+            description: '通过系统模板批量导入地区与国家资料。',
+          ),
+          const SizedBox(height: RuQiSpacing.md),
+        ],
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
@@ -37,8 +48,7 @@ class ImportRegionsBody extends StatelessWidget {
                 const SizedBox(height: RuQiSpacing.xs),
                 OutlinedButton.icon(
                   style: RuQiButtonStyles.secondary(context),
-                  onPressed: () =>
-                      _showSnack(context, '已开始下载系统模板（演示）'),
+                  onPressed: () => _showSnack(context, '已开始下载系统模板（演示）'),
                   icon: const Icon(Icons.download_outlined, size: 18),
                   label: const Text('下载系统模板'),
                 ),
@@ -64,8 +74,7 @@ class ImportRegionsBody extends StatelessWidget {
                       const SizedBox(height: RuQiSpacing.sm),
                       OutlinedButton(
                         style: RuQiButtonStyles.secondary(context),
-                        onPressed: () =>
-                            _showSnack(context, '请选择要导入的地区文件（演示）'),
+                        onPressed: () => _showSnack(context, '请选择要导入的地区文件（演示）'),
                         child: const Text('上传文件'),
                       ),
                       const SizedBox(height: RuQiSpacing.xs),
@@ -92,7 +101,9 @@ class ImportRegionsBody extends StatelessWidget {
                     children: [
                       const Icon(Icons.description_outlined, size: 18),
                       const SizedBox(width: RuQiSpacing.sm),
-                      const Expanded(child: CellText('single_zh-CN1666161231788.xlsx')),
+                      const Expanded(
+                        child: CellText('single_zh-CN1666161231788.xlsx'),
+                      ),
                       TextButton(
                         style: RuQiButtonStyles.link(context),
                         onPressed: () {},

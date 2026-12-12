@@ -32,23 +32,19 @@ class CreateTeamDialogState extends State<CreateTeamDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            RuQiTextField(
               key: const ValueKey('create-team-name'),
               controller: _name,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '团队名称',
-                hintText: '例如：加纳运营团队',
-              ),
+              label: '团队名称',
+              hintText: '例如：加纳运营团队',
             ),
             const SizedBox(height: RuQiSpacing.md),
-            TextField(
+            RuQiTextField(
               controller: _description,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: '团队简介',
-                hintText: '说明团队负责的业务范围',
-              ),
+              label: '团队简介',
+              hintText: '说明团队负责的业务范围',
             ),
             const SizedBox(height: RuQiSpacing.md),
             const AccountInfoRow(

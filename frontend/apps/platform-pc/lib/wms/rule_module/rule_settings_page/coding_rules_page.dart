@@ -191,6 +191,7 @@ class _WmsCodingRulesPageState extends State<WmsCodingRulesPage> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.md),
           child: RuQiSearchField(
+            labelText: '单据名称',
             hintText: '搜索单据名称',
             onChanged: (value) => setState(() => _query = value),
           ),

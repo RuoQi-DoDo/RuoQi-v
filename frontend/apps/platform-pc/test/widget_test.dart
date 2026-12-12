@@ -358,7 +358,7 @@ void main() {
     expect(find.byTooltip('切换应用'), findsOneWidget);
     expect(find.text('RuoQi-Platform'), findsOneWidget);
     expect(find.text('RuoQi'), findsNothing);
-    expect(_currentLocation(tester), '/platform/system/settings/Z0K3xYMgZ');
+    expect(_currentLocation(tester), '/platform/system/settings/general');
 
     await tester.tap(find.byTooltip('切换应用'));
     await tester.pumpAndSettle();
@@ -376,6 +376,75 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('管理后台'), findsOneWidget);
     expect(find.byTooltip('切换应用'), findsOneWidget);
+  });
+
+  testWidgets('切换应用只更新菜单板块内容而不跳转路由', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/system/menus/menus'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('application-group-platform')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('application-group-business')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('application-app-platform-workbench')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_currentLocation(tester), '/platform/system/menus/menus');
+    expect(find.text('/workbench/tasks'), findsOneWidget);
+    expect(find.text('/settings'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('application-app-platform-operations')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_currentLocation(tester), '/platform/system/menus/menus');
+    expect(find.text('/tenant/list'), findsOneWidget);
+    expect(find.text('/workbench/tasks'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('application-app-business-tos-store')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_currentLocation(tester), '/platform/system/menus/menus');
+    expect(find.text('/business/tos-store/products'), findsOneWidget);
+    expect(find.text('/tenant/list'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('系统管理页面切换使用可读语义路由', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/system/settings/general'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_currentLocation(tester), '/platform/system/settings/general');
+
+    await tester.tap(find.text('验证消息').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(
+      _currentLocation(tester),
+      '/platform/system/settings/verification-messages',
+    );
+
+    await tester.tap(find.text('用户').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/users/users');
   });
 
   testWidgets('根地址重定向到平台工作台', (tester) async {

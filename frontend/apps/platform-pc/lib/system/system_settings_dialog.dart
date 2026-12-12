@@ -13,7 +13,6 @@ import 'package:ruoqi_platform_pc/system/users_module/roles_page/index.dart';
 import 'package:ruoqi_platform_pc/system/users_module/user_management_page/index.dart';
 import 'package:ruoqi_platform_pc/system/menus_module/menus_page/index.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/currency_page/index.dart';
-import 'package:ruoqi_platform_pc/system/basic_module/import_regions_page/index.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/rate_history_page/index.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/region_country_page/index.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/tz_database_page/index.dart';
@@ -27,6 +26,7 @@ import 'package:ruoqi_platform_pc/system/logs_module/login_logs_page/index.dart'
 import 'package:ruoqi_platform_pc/system/logs_module/operation_logs_page/index.dart';
 import 'package:ruoqi_platform_pc/system/logs_module/payment_logs_page/index.dart';
 import 'package:ruoqi_platform_pc/system/logs_module/verification_logs_page/index.dart';
+import 'package:ruoqi_platform_pc/console/shell/application_groups.dart';
 
 /// 系统管理（系统全局管理）入口弹窗。
 ///
@@ -35,12 +35,12 @@ import 'package:ruoqi_platform_pc/system/logs_module/verification_logs_page/inde
 /// - 左侧菜单：surface + `outlineVariant` 描边，选中项 `primaryContainer` + 主色；
 /// - 右侧内容区：按比例展示对应原型页面（裁掉原型自身的顶栏与侧栏，避免重复）。
 ///
-/// 后续接入真实业务页面时，把 [_sections] 中每一项的 pageId 换成真实页面即可。
+/// 后续接入真实业务页面时，只需扩展 [_businessBodies] 中对应的原型页面映射。
 class SystemSettingsDialog {
   static Future<void> show(
     BuildContext context, {
     List<String> appLabels = const [],
-    int selectedAppIndex = -1,
+    int selectedAppIndex = 0,
     ValueChanged<int>? onAppSelected,
   }) {
     return showDialog<void>(
@@ -65,22 +65,40 @@ const _sectionSlugs = [
   'logs',
 ];
 
+const systemSettingsDefaultPageRouteId = 'general';
+
+typedef SystemSettingsSelectionChanged = void Function(
+  String sectionSlug,
+  String pageRouteId,
+);
+
+/// 将系统管理板块与页面路由统一规范化为可分享的静态地址。
+String systemSettingsLocation(String sectionSlug, String pageRouteId) {
+  final sectionIndex = _sectionSlugs.indexOf(sectionSlug);
+  final safeSectionIndex = sectionIndex < 0 ? 0 : sectionIndex;
+  final items = _sections[safeSectionIndex].items;
+  final itemIndex = items.indexWhere((item) => item.routeId == pageRouteId);
+  final safeItemIndex = itemIndex < 0 ? 0 : itemIndex;
+  return '/platform/system/'
+      '${_sectionSlugs[safeSectionIndex]}/${items[safeItemIndex].routeId}';
+}
+
 /// URL 路由模式下的系统管理控制台。
 class SystemSettingsRoutePage extends StatelessWidget {
   const SystemSettingsRoutePage({
     super.key,
     required this.sectionSlug,
-    required this.pageId,
+    required this.pageRouteId,
     required this.onSelectionChanged,
     required this.onExit,
     this.appLabels = const [],
-    this.selectedAppIndex = -1,
+    this.selectedAppIndex = 0,
     this.onAppSelected,
   });
 
   final String sectionSlug;
-  final String pageId;
-  final void Function(String sectionSlug, String pageId) onSelectionChanged;
+  final String pageRouteId;
+  final SystemSettingsSelectionChanged onSelectionChanged;
   final VoidCallback onExit;
   final List<String> appLabels;
   final int selectedAppIndex;
@@ -91,7 +109,7 @@ class SystemSettingsRoutePage extends StatelessWidget {
     final sectionIndex = _sectionSlugs.indexOf(sectionSlug);
     final safeSectionIndex = sectionIndex < 0 ? 0 : sectionIndex;
     final itemIndex = _sections[safeSectionIndex].items.indexWhere(
-      (item) => item.pageId == pageId,
+      (item) => item.routeId == pageRouteId,
     );
     return _SystemSettingsDialog(
       key: ValueKey('$safeSectionIndex-${itemIndex < 0 ? 0 : itemIndex}'),
@@ -100,7 +118,7 @@ class SystemSettingsRoutePage extends StatelessWidget {
       onSelectionChanged: (nextSectionIndex, nextItemIndex) {
         onSelectionChanged(
           _sectionSlugs[nextSectionIndex],
-          _sections[nextSectionIndex].items[nextItemIndex].pageId,
+          _sections[nextSectionIndex].items[nextItemIndex].routeId,
         );
       },
       appLabels: appLabels,
@@ -112,10 +130,11 @@ class SystemSettingsRoutePage extends StatelessWidget {
 }
 
 class _SidebarItem {
-  const _SidebarItem(this.label, this.pageId);
+  const _SidebarItem(this.label, this.routeId, this.prototypeId);
 
   final String label;
-  final String pageId;
+  final String routeId;
+  final String prototypeId;
 }
 
 class _SidebarSection {
@@ -125,7 +144,7 @@ class _SidebarSection {
   final List<_SidebarItem> items;
 }
 
-/// 已优化为业务静态页的菜单项（原型 pageId → 正文组件）。
+/// 已优化为业务静态页的菜单项（原型页面 ID → 正文组件）。
 /// 未收录的菜单项仍回退到原型预览。
 final _businessBodies = <String, WidgetBuilder>{
   'ja7Hc6Rku': (_) => const VerificationMessagesBody(),
@@ -140,7 +159,6 @@ final _businessBodies = <String, WidgetBuilder>{
   'XdvqIaB7_': (_) => const MenusBody(),
   'xZC4jWHWG': (_) => const WorldGeoBody(),
   'X0RCGzKUh': (_) => const RegionCountryBody(),
-  '2SonlUXcm': (_) => const ImportRegionsBody(),
   'OJxsBTfEu': (_) => const UtcBody(),
   'aDfXovdwxK': (_) => const TzDatabaseBody(),
   'kFob4v_V6': (_) => const CurrencyBody(),
@@ -160,40 +178,39 @@ final _businessBodies = <String, WidgetBuilder>{
 /// 避免固定偏移把页面元素裁掉。
 const _sections = [
   _SidebarSection('设置', [
-    _SidebarItem('通用', 'Z0K3xYMgZ'),
-    _SidebarItem('本地化', 'EDryRTyjx'),
-    _SidebarItem('电子邮件', 'j7jNSg7DW'),
-    _SidebarItem('编码规则', 'jOWxGolr4'),
-    _SidebarItem('短信', '1_d9YGUlp'),
-    _SidebarItem('auth登录', 'S6BHB6tQQ'),
-    _SidebarItem('验证消息', 'ja7Hc6Rku'),
+    _SidebarItem('通用', 'general', 'Z0K3xYMgZ'),
+    _SidebarItem('本地化', 'localization', 'EDryRTyjx'),
+    _SidebarItem('电子邮件', 'email', 'j7jNSg7DW'),
+    _SidebarItem('编码规则', 'encoding-rules', 'jOWxGolr4'),
+    _SidebarItem('短信', 'sms', '1_d9YGUlp'),
+    _SidebarItem('auth登录', 'auth-login', 'S6BHB6tQQ'),
+    _SidebarItem('验证消息', 'verification-messages', 'ja7Hc6Rku'),
   ]),
   _SidebarSection('用户', [
-    _SidebarItem('用户', 'StMQ4cWti'),
-    _SidebarItem('角色', 'c11sjQSJ1'),
+    _SidebarItem('用户', 'users', 'StMQ4cWti'),
+    _SidebarItem('角色', 'roles', 'c11sjQSJ1'),
   ]),
-  _SidebarSection('权限', [_SidebarItem('权限', 'c50tDa7pFz')]),
-  _SidebarSection('菜单', [_SidebarItem('菜单', 'XdvqIaB7_')]),
+  _SidebarSection('权限', [_SidebarItem('权限', 'permissions', 'c50tDa7pFz')]),
+  _SidebarSection('菜单', [_SidebarItem('菜单', 'menus', 'XdvqIaB7_')]),
   _SidebarSection('基础', [
-    _SidebarItem('世界地理规划', 'xZC4jWHWG'),
-    _SidebarItem('地区&国家', 'X0RCGzKUh'),
-    _SidebarItem('导入地区', '2SonlUXcm'),
-    _SidebarItem('UTC', 'OJxsBTfEu'),
-    _SidebarItem('时区数据库', 'aDfXovdwxK'),
-    _SidebarItem('货币', 'kFob4v_V6'),
-    _SidebarItem('历史汇率', 'zvYxL_RQg'),
+    _SidebarItem('世界地理规划', 'world-geo', 'xZC4jWHWG'),
+    _SidebarItem('地区&国家', 'regions-countries', 'X0RCGzKUh'),
+    _SidebarItem('UTC', 'utc', 'OJxsBTfEu'),
+    _SidebarItem('时区数据库', 'timezone-database', 'aDfXovdwxK'),
+    _SidebarItem('货币', 'currency', 'kFob4v_V6'),
+    _SidebarItem('历史汇率', 'exchange-rate-history', 'zvYxL_RQg'),
   ]),
   _SidebarSection('语言', [
-    _SidebarItem('多语言', 'u7tmb4OBc'),
-    _SidebarItem('翻译', 'UXGGZPuR9'),
-    _SidebarItem('导入', 'TpHbkdGMq'),
-    _SidebarItem('导出', 'yq9YeBSKX'),
+    _SidebarItem('多语言', 'languages', 'u7tmb4OBc'),
+    _SidebarItem('翻译', 'translations', 'UXGGZPuR9'),
+    _SidebarItem('导入', 'import-translations', 'TpHbkdGMq'),
+    _SidebarItem('导出', 'export-translations', 'yq9YeBSKX'),
   ]),
   _SidebarSection('日志', [
-    _SidebarItem('验证日志', 'JSCSQH1Kc'),
-    _SidebarItem('操作日志', 'WkvHvCC8i'),
-    _SidebarItem('登录日志', 'BYfUtX8cV'),
-    _SidebarItem('支付日志', 'DwOYjtX0r'),
+    _SidebarItem('验证日志', 'verification-logs', 'JSCSQH1Kc'),
+    _SidebarItem('操作日志', 'operation-logs', 'WkvHvCC8i'),
+    _SidebarItem('登录日志', 'login-logs', 'BYfUtX8cV'),
+    _SidebarItem('支付日志', 'payment-logs', 'DwOYjtX0r'),
   ]),
 ];
 
@@ -210,7 +227,7 @@ class _SystemSettingsDialog extends StatefulWidget {
     this.onSelectionChanged,
     this.onExit,
     this.appLabels = const [],
-    this.selectedAppIndex = -1,
+    this.selectedAppIndex = 0,
     this.onAppSelected,
   });
 
@@ -229,6 +246,7 @@ class _SystemSettingsDialog extends StatefulWidget {
 class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   late int _sectionIndex;
   late int _itemIndex;
+  String _selectedMenuApplicationId = 'platform-system';
 
   _SidebarSection get _section => _sections[_sectionIndex];
 
@@ -269,10 +287,13 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   }
 
   Widget? _bodyFor(BuildContext context, _SidebarItem item) {
-    if (item.pageId == 'c11sjQSJ1') {
+    if (item.prototypeId == 'c11sjQSJ1') {
       return RolesBody(onOpenPermissions: _openPermissions);
     }
-    return _businessBodies[item.pageId]?.call(context);
+    if (item.prototypeId == 'XdvqIaB7_') {
+      return MenusBody(applicationId: _selectedMenuApplicationId);
+    }
+    return _businessBodies[item.prototypeId]?.call(context);
   }
 
   @override
@@ -298,9 +319,17 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 权限板块使用页面自身的角色左侧栏（原型中角色栏位于最左侧），
-                // 隐藏通用左菜单，板块切换仍通过顶部导航。
-                if (_section.label != '权限')
+                if (_section.label == '菜单')
+                  _ApplicationGroupMenu(
+                    groups: platformApplicationGroups,
+                    selectedApplicationId: _selectedMenuApplicationId,
+                    onApplicationSelected: (applicationId) {
+                      setState(() {
+                        _selectedMenuApplicationId = applicationId;
+                      });
+                    },
+                  )
+                else if (_section.label != '权限')
                   _LeftMenu(
                     section: _section,
                     selectedIndex: _itemIndex,
@@ -309,7 +338,7 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
                 Expanded(
                   child: ConsoleContentTheme(
                     child: _PageContentView(
-                      key: ValueKey(item.pageId),
+                      key: ValueKey(item.routeId),
                       body: _bodyFor(context, item),
                     ),
                   ),
@@ -323,8 +352,7 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   }
 }
 
-/// 左侧菜单：300px 宽、右侧描边，含搜索框；
-/// 选中项 `primaryContainer` 底 + 主色文本（规范 §6.6/§1.2）。
+/// 其他板块沿用右侧内容页对应的二级菜单。
 class _LeftMenu extends StatefulWidget {
   const _LeftMenu({
     required this.section,
@@ -424,6 +452,170 @@ class _LeftMenuState extends State<_LeftMenu> {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 左侧应用组导航：只展示 platform / business 应用清单。
+/// 选中应用后的菜单与页面统一在内容区展示。
+class _ApplicationGroupMenu extends StatefulWidget {
+  const _ApplicationGroupMenu({
+    required this.groups,
+    required this.selectedApplicationId,
+    required this.onApplicationSelected,
+  });
+
+  final List<PlatformApplicationGroup> groups;
+  final String selectedApplicationId;
+  final ValueChanged<String> onApplicationSelected;
+
+  @override
+  State<_ApplicationGroupMenu> createState() => _ApplicationGroupMenuState();
+}
+
+class _ApplicationGroupMenuState extends State<_ApplicationGroupMenu> {
+  String _query = '';
+
+  bool _matches(String value) {
+    return value.toLowerCase().contains(_query.toLowerCase());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final groups = <(PlatformApplicationGroup, List<PlatformApplicationEntry>)>[
+      for (final group in widget.groups)
+        (
+          group,
+          group.apps.where((app) {
+            final groupMatches = _matches(group.label);
+            final appMatches = _matches(app.label);
+            return groupMatches || appMatches;
+          }).toList(),
+        ),
+    ].where((entry) => entry.$2.isNotEmpty).toList();
+
+    return Container(
+      width: _leftMenuWidth,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          right: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              RuQiSpacing.lg,
+              RuQiSpacing.md,
+              RuQiSpacing.lg,
+              RuQiSpacing.sm,
+            ),
+            child: RuQiSearchField(
+              hintText: '搜索应用',
+              onChanged: (value) => setState(() => _query = value.trim()),
+            ),
+          ),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+          Expanded(
+            child: groups.isEmpty
+                ? const Center(
+                    child: Text('无匹配应用', style: TextStyle(fontSize: 14)),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: RuQiSpacing.xs,
+                    ),
+                    children: [
+                      for (final (group, apps) in groups) ...[
+                        _buildGroupHeader(context, group),
+                        for (final app in apps) _buildApp(context, app),
+                      ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGroupHeader(
+    BuildContext context,
+    PlatformApplicationGroup group,
+  ) {
+    final theme = Theme.of(context);
+    return Container(
+      key: ValueKey('application-group-${group.label}'),
+      padding: const EdgeInsets.fromLTRB(
+        RuQiSpacing.md,
+        RuQiSpacing.sm,
+        RuQiSpacing.md,
+        RuQiSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              group.label,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Text(
+            '${group.apps.length}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildApp(BuildContext context, PlatformApplicationEntry app) {
+    final theme = Theme.of(context);
+    final selected = app.id == widget.selectedApplicationId;
+    return InkWell(
+      key: ValueKey('application-app-${app.id}'),
+      onTap: selected ? null : () => widget.onApplicationSelected(app.id),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 42),
+        padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.md),
+        decoration: BoxDecoration(
+          color: selected
+              ? theme.colorScheme.primaryContainer
+              : Colors.transparent,
+        ),
+        child: Row(
+          children: [
+            const SizedBox(width: 22),
+            Icon(
+              app.icon,
+              size: 17,
+              color: selected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: RuQiSpacing.sm),
+            Expanded(
+              child: Text(
+                app.label,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: selected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurface,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import 'system/system_settings_dialog.dart';
 import 'appearance.dart';
 import 'console/account_pages.dart';
 import 'console/catalog/widgets/platform_console_entry_card.dart';
+import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'console/team/list/team_list_page.dart';
 import 'tenant/operations_console_dialog.dart';
@@ -274,16 +275,6 @@ const _entries = <_ConsoleEntry>[
     console: PlatformConsoleDestination.wms,
   ),
 ];
-
-enum PlatformConsoleDestination {
-  system('系统管理'),
-  operations('租户运营'),
-  wms('WMS管理');
-
-  const PlatformConsoleDestination(this.label);
-
-  final String label;
-}
 
 Future<void> _openPlatformConsole(
   BuildContext context,

@@ -34,28 +34,23 @@ class CreateProjectDialogState extends State<CreateProjectDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
+            RuQiTextField(
               key: const ValueKey('create-project-name'),
               controller: _nameController,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '项目名称',
-                hintText: '例如：TospinoMall · 加纳',
-              ),
+              label: '项目名称',
+              hintText: '例如：TospinoMall · 加纳',
             ),
             const SizedBox(height: RuQiSpacing.md),
-            TextField(
-              controller: _workspaceController,
-              decoration: const InputDecoration(labelText: '所属组织'),
-            ),
+            RuQiTextField(controller: _workspaceController, label: '所属组织'),
             const SizedBox(height: RuQiSpacing.md),
-            DropdownButtonFormField<String>(
-              initialValue: _edition,
-              decoration: const InputDecoration(labelText: '项目版本'),
-              items: const [
-                DropdownMenuItem(value: 'B2C · 免费版', child: Text('B2C · 免费版')),
-                DropdownMenuItem(value: 'B2B · 专业版', child: Text('B2B · 专业版')),
-                DropdownMenuItem(value: 'B2E · 企业版', child: Text('B2E · 企业版')),
+            RuQiSelectField<String>(
+              value: _edition,
+              label: '项目版本',
+              options: const [
+                RuQiSelectOption(value: 'B2C · 免费版', label: 'B2C · 免费版'),
+                RuQiSelectOption(value: 'B2B · 专业版', label: 'B2B · 专业版'),
+                RuQiSelectOption(value: 'B2E · 企业版', label: 'B2E · 企业版'),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _edition = value);
