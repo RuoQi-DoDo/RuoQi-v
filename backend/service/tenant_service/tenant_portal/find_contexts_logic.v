@@ -51,6 +51,7 @@ pub struct TenantContextsResp {
 fn find_contexts_repo(mut ctx Context) !TenantContextsResp {
 	db, conn := ctx.dbpool.acquire() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
+	mut named_role_rows := []TmRole{}
 
 	owned_rows := sql db {
 		select from TnTenant where owner_id == ctx.svc_iam.user_id && status == 1 && del_flag == 0
@@ -125,10 +126,10 @@ fn find_contexts_repo(mut ctx Context) !TenantContextsResp {
 	}
 	mut role_name_by_id := map[string]string{}
 	if all_role_ids.len > 0 {
-		role_rows := sql db {
+		named_role_rows = sql db {
 			select from TmRole where id in all_role_ids && del_flag == 0
 		} or { return error('Failed to query role names: ${err}') }
-		for role in role_rows {
+		for role in named_role_rows {
 			role_name_by_id[role.id] = role.name
 		}
 	}

@@ -33,13 +33,13 @@ pub:
 // effective_jwt_private_key_file 返回 JWT 私钥路径；环境变量优先于 TOML。
 pub fn (c CryptConf) effective_jwt_private_key_file() string {
 	path := os.getenv_opt('JWT_PRIVATE_KEY_FILE') or { c.jwt_private_key_file }
-	return resolve_crypt_file_path(path)
+	return resolve_crypt_file_path(&path)
 }
 
 // effective_jwt_public_key_file 返回 JWT 公钥路径；环境变量优先于 TOML。
 pub fn (c CryptConf) effective_jwt_public_key_file() string {
 	path := os.getenv_opt('JWT_PUBLIC_KEY_FILE') or { c.jwt_public_key_file }
-	return resolve_crypt_file_path(path)
+	return resolve_crypt_file_path(&path)
 }
 
 // effective_aksk_encrypt 返回 API Key SK 加密主密钥。
@@ -48,11 +48,11 @@ pub fn (c CryptConf) effective_aksk_encrypt() string {
 	return c.aksk_encrypt
 }
 
-fn resolve_crypt_file_path(path string) string {
-	if path == '' || os.is_abs_path(path) {
-		return path
+fn resolve_crypt_file_path(path &string) string {
+	if (*path).str() == '' || os.is_abs_path((*path).str()) {
+		return (*path).clone()
 	}
-	return os.join_path(@VMODROOT, path)
+	return os.join_path(@VMODROOT, (*path).str())
 }
 
 // [logging]

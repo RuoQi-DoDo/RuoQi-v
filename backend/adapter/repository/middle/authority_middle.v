@@ -47,6 +47,8 @@ pub fn get_userapilist_from_token(mut ctx Context, req_token string) ![]string {
 // 查询链: IamToken → TmMemberRole → TmRoleApi → PfApi
 pub fn find_user_apis_by_token(mut ctx Context, req_token string) ![]string {
 	log.debug('\${@METHOD}  \${@MOD}.\${@FILE_LINE}')
+	mut platform_apis := []PfApi{}
+	mut team_apis := []PfApi{}
 
 	db, conn := ctx.dbpool.acquire() or { return error('Failed to acquire DB conn: \${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: \${err}') } }
@@ -87,10 +89,10 @@ pub fn find_user_apis_by_token(mut ctx Context, req_token string) ![]string {
 		if api_ids.len == 0 {
 			return []string{}
 		}
-		apis := sql db {
+		platform_apis = sql db {
 			select from PfApi where id in api_ids && del_flag == 0
 		} or { return []string{} }
-		return apis.map('\${it.method}:\${it.path}')
+		return platform_apis.map('\${it.method}:\${it.path}')
 	}
 
 	user_roles := sql db {
@@ -114,11 +116,11 @@ pub fn find_user_apis_by_token(mut ctx Context, req_token string) ![]string {
 	if api_ids.len == 0 {
 		return []string{}
 	}
-	apis := sql db {
+	team_apis = sql db {
 		select from PfApi where id in api_ids && del_flag == 0
 	} or { return []string{} }
 
-	return apis.map('\${it.method}:\${it.path}')
+	return team_apis.map('\${it.method}:\${it.path}')
 }
 
 // find_team_apis_by_token 只查询当前 Team 内外部账号角色的 API scope。

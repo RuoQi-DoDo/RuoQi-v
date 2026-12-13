@@ -16,15 +16,15 @@ pub fn (app &User) find_user_by_id_handler(mut ctx Context) veb.Result {
 	req := json.decode[dto.IdReq](ctx.req.data) or {
 		return ctx.json(api.json_error(code: api.err_common_param_invalid, msg: err.msg()))
 	}
-	result := find_user_by_id_usecase(mut ctx, req) or {
+	result := find_user_by_id_usecase(mut ctx, &req) or {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
 }
 
 // ═══ Use Case ═══
-pub fn find_user_by_id_usecase(mut ctx Context, req dto.IdReq) !IamUser {
-	find_user_by_id_domain(&req)!
+pub fn find_user_by_id_usecase(mut ctx Context, req &dto.IdReq) !IamUser {
+	find_user_by_id_domain(req)!
 	return find_user_by_id_repo(mut ctx, req)
 }
 
@@ -36,7 +36,7 @@ fn find_user_by_id_domain(req &dto.IdReq) ! {
 }
 
 // ═══ Repository ═══
-fn find_user_by_id_repo(mut ctx Context, req dto.IdReq) !IamUser {
+fn find_user_by_id_repo(mut ctx Context, req &dto.IdReq) !IamUser {
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
 	users := sql db {

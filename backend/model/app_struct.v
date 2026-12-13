@@ -32,7 +32,7 @@ pub mut:
 	dbpool              &dbpool.DatabasePoolable @[noinit]
 	cache_pool          ?&cache_pool.CachePool // Redis 暂不使用，改为可空字段
 	config              &config.GlobalConfig
-	jwt_alg             ?JwtAlgorithm
+	jwt_alg             ?&JwtAlgorithm
 	verification_tokens ?&verification.Service
 	jwt_payload         ?AuthPayload
 	locale              &locale.LocaleStore
@@ -45,7 +45,7 @@ pub mut:
 }
 
 // jwt_algorithm 返回应用启动时注入的 access token 签名算法。
-pub fn (ctx &Context) jwt_algorithm() !access_token.JwtAlgorithm {
+pub fn (ctx &'a Context) jwt_algorithm['a]() !&'a access_token.JwtAlgorithm {
 	return ctx.jwt_alg or { error('JWT signing algorithm is not configured') }
 }
 

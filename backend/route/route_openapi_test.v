@@ -8,16 +8,30 @@ import route.runtime { AliasApp }
 import service.fms_api.cloud_file { FmsCloudFileData }
 import service.pay_api.demo_order { PayDemoOrderData }
 
-fn openapi_test_at(value json2.Any, keys ...string) json2.Any {
-	mut current := value
+fn openapi_test_clone(value &json2.Any) json2.Any {
+	return json2.decode[json2.Any]((*value).json_str()) or { json2.Any(json2.Null{}) }
+}
+
+fn openapi_test_map_value(value &map[string]json2.Any, key string) json2.Any {
+	for item_key, item in value {
+		if item_key == key {
+			return openapi_test_clone(item)
+		}
+	}
+	return json2.Any(json2.Null{})
+}
+
+fn openapi_test_at(value &json2.Any, keys ...string) json2.Any {
+	mut current := openapi_test_clone(value)
 	for key in keys {
-		current = current.as_map()[key] or { return json2.Any(json2.Null{}) }
+		current_map := openapi_test_clone(&current).as_map()
+		current = openapi_test_map_value(&current_map, key)
 	}
 	return current
 }
 
-fn openapi_test_path_matches_prefix(path string, prefix string) bool {
-	return path == prefix || path.starts_with('${prefix}/')
+fn openapi_test_path_matches_prefix(path &string, prefix string) bool {
+	return (*path).str() == prefix || path.starts_with('${prefix}/')
 }
 
 fn test_nested_data_schemas_include_field_descriptions() {
@@ -187,27 +201,27 @@ fn test_runtime_openapi_uses_registered_routes() {
 		for path in surface_doc_paths.keys() {
 			match surface {
 				'platform' {
-					assert openapi_test_path_matches_prefix(path, '/platform')
-						|| openapi_test_path_matches_prefix(path, '/job')
+					assert openapi_test_path_matches_prefix(&path, '/platform')
+						|| openapi_test_path_matches_prefix(&path, '/job')
 				}
 				'business' {
-					assert openapi_test_path_matches_prefix(path, '/business')
-						|| openapi_test_path_matches_prefix(path, '/base')
-						|| openapi_test_path_matches_prefix(path, '/iam')
-						|| openapi_test_path_matches_prefix(path, '/fms')
-						|| openapi_test_path_matches_prefix(path, '/msg')
-						|| openapi_test_path_matches_prefix(path, '/pay')
+					assert openapi_test_path_matches_prefix(&path, '/business')
+						|| openapi_test_path_matches_prefix(&path, '/base')
+						|| openapi_test_path_matches_prefix(&path, '/iam')
+						|| openapi_test_path_matches_prefix(&path, '/fms')
+						|| openapi_test_path_matches_prefix(&path, '/msg')
+						|| openapi_test_path_matches_prefix(&path, '/pay')
 				}
 				'shared' {
-					assert openapi_test_path_matches_prefix(path, '/base')
-						|| openapi_test_path_matches_prefix(path, '/iam')
-						|| openapi_test_path_matches_prefix(path, '/fms')
-						|| openapi_test_path_matches_prefix(path, '/msg')
-						|| openapi_test_path_matches_prefix(path, '/pay')
+					assert openapi_test_path_matches_prefix(&path, '/base')
+						|| openapi_test_path_matches_prefix(&path, '/iam')
+						|| openapi_test_path_matches_prefix(&path, '/fms')
+						|| openapi_test_path_matches_prefix(&path, '/msg')
+						|| openapi_test_path_matches_prefix(&path, '/pay')
 				}
 				'internal' {
-					assert openapi_test_path_matches_prefix(path, '/database')
-						|| openapi_test_path_matches_prefix(path, '/mcp')
+					assert openapi_test_path_matches_prefix(&path, '/database')
+						|| openapi_test_path_matches_prefix(&path, '/mcp')
 				}
 				else {}
 			}

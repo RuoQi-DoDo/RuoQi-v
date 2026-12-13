@@ -35,7 +35,7 @@ fn serve_until_shutdown(mut app AliasApp, web config.WebConf) {
 	log.info('graceful shutdown complete')
 }
 
-fn setup_app_middleware(mut app AliasApp, ctx &Context, registry &reqid.Registry, jwt_algorithm access_token.JwtAlgorithm, verification_service &verification.Service) {
+fn setup_app_middleware(mut app AliasApp, ctx &Context, registry &reqid.Registry, jwt_algorithm &access_token.JwtAlgorithm, verification_service &verification.Service) {
 	app.use(middleware.request_id_middleware(registry)) // 请求 id，必须最先执行
 	app.use(middleware.cores_middleware_generic()) // 跨域中间件
 	app.use(middleware.logger_middleware_generic())
@@ -114,7 +114,7 @@ pub fn new_app(registry &reqid.Registry) {
 		// cache_pool: conn_cache // Redis 暂不使用
 		dbpool:              conn_db
 		config:              doc
-		jwt_alg:             jwt_algorithm
+		jwt_alg:             &jwt_algorithm
 		verification_tokens: verification_service
 		locale:              locale_app
 	}
