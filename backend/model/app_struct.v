@@ -28,15 +28,16 @@ pub mut:
 pub struct Context {
 	veb.Context
 pub mut:
-	scope_sc            ScopeContext
-	dbpool              &dbpool.DatabasePoolable @[noinit]
+	scope_sc ScopeContext
+	// 这些依赖由启动流程和中间件注入，请求上下文只持有非拥有引用，不负责释放。
+	dbpool              &dbpool.DatabasePoolable = unsafe { nil }
 	cache_pool          ?&cache_pool.CachePool // Redis 暂不使用，改为可空字段
-	config              &config.GlobalConfig
+	config              &config.GlobalConfig = unsafe { nil }
 	jwt_alg             ?&JwtAlgorithm
 	verification_tokens ?&verification.Service
 	jwt_payload         ?AuthPayload
-	locale              &locale.LocaleStore
-	extra_locale        map[string]string = map[string]string{}
+	locale              &locale.LocaleStore = unsafe { nil }
+	extra_locale        map[string]string   = map[string]string{}
 	// request_id 是本次调用的唯一标识，由 request_id_middleware 在请求入口写入；
 	// 日志前缀、响应头与响应体里的 request_id 都用它。
 	request_id string
