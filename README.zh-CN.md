@@ -64,14 +64,21 @@ v -d autofree -prod -o app ./main
 
 #### 单服务运行（微服务拆分）
 
-路由按编译标志选择（对应表见 `backend/route/route_cfg.v`），justfile 已封装服务变量：
+路由按编译标志选择（对应表见 `backend/route/route_cfg.v`），直接用 `-d` 指定服务：
 
 ```bash
-just run-dev-tcc mcp                    # 基础资料服务：/base + /mcp
-just run-test-tcc fms                   # 文件服务（单次运行）
-just build-tcc iam                      # 编译核心服务到 backend/app
-SERVICE=platform just build-prod-c      # 生产编译平台服务
-just run-dev-tcc                        # 不带服务名 = 单体（all，全部路由）
+just run -d mcp                         # 基础资料服务：/base + /mcp
+just run-ownership_checking -d fms      # 文件服务（单次运行，ownership + autofree）
+just run -b amd64                       # amd64 watch 后端；默认使用 tcc
+just run -gc vgc                        # 使用 V 自带 GC
+just run-ownership_checking -d mcp -gc vgc
+just build -d iam                        # 非 prod，tcc 编译到 backend/app
+just build -b amd64 -gc vgc              # 额外 V 参数直接透传
+just build-ownership_checking -d iam     # ownership/autofree + gc none
+just build-prod -d platform              # 生产编译平台服务
+just build-prod -d platform -b amd64
+just build-prod-ownership_checking -d platform
+just run                                # 不带服务名 = 单体（all，全部路由）
 ```
 
 可选服务名：`all fms iam job mcms pay tenant platform mcp db`。
