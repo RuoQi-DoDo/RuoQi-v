@@ -17,23 +17,23 @@ run *args:
 
 # 单次运行开发配置；默认 tcc + GC=none，后面的 GC/后端参数可覆盖默认值
 run-ownership_checking *args:
-    cd backend && v -ownership -autofree -gc none {{ args }} -no-prealloc -stats -no-retry-compilation -d trace_orm run ./main -f etc/config_dev.toml
+    cd backend && v -ownership -autofree -gc none {{ args }} -stats -no-retry-compilation -d trace_orm run ./main -f etc/config_dev.toml
 
 # 非 prod 编译到 backend/app；默认 tcc，额外参数原样传给 V
 build *args:
-    cd backend && time v {{ args }} -no-prealloc -stats -no-retry-compilation -o app ./main
+    cd backend && time v {{ args }} -stats -no-retry-compilation -o app ./main
 
 # 非 prod ownership checking 编译到 backend/app；默认 tcc + ownership/autofree + GC=none
 build-ownership_checking *args:
-    cd backend && time v -ownership -autofree -gc none {{ args }} -no-prealloc -stats -no-retry-compilation -o app ./main
+    cd backend && time v -ownership -autofree -gc none {{ args }} -stats -no-retry-compilation -o app ./main
 
-# 生产编译到 backend/app；默认 C 后端 + ownership + prod，额外参数原样传给 V
+# 生产编译到 backend/app；与 build 参数一致，额外启用 prod
 build-prod *args:
-    cd backend && time v {{ args }} -ownership -prod -stats -o app ./main
+    cd backend && time v -prod {{ args }} -stats -no-retry-compilation -o app ./main
 
 # 生产 ownership checking 编译到 backend/app；默认 C 后端 + ownership/autofree + GC=none + prod
 build-prod-ownership_checking *args:
-    cd backend && time v -ownership -autofree -gc none -prod -stats {{ args }} -o app ./main
+    cd backend && time v -prod -ownership -autofree -gc none -stats -no-retry-compilation {{ args }} -o app ./main
 
 # ─── 前端 ──────────────────────────────────────────
 get-frontend:
@@ -56,9 +56,10 @@ run-business target="web" port="51002":
     cd frontend/apps/business-pc && flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port } else { "" } }}
 
 # 不传 target 时交给 Flutter 选择设备；传 web 仍启动 Web。
+
 # 构建模式可直接传：just run-app --release / --profile / --debug
 run-app target="" port="51003":
-    cd frontend/apps/app-miniapp && flutter run{{ if target == "--release" { " --release" } else if target == "--profile" { " --profile" } else if target == "--debug" { " --debug" } else if target == "web" { " -d web-server --web-port " + port } else { if target != "" { " -d " + target } else { "" } } }}
+    cd frontend/apps/app-miniapp && flutter run{{ if target == "--release" { " --release" } else { if target == "--profile" { " --profile" } else { if target == "--debug" { " --debug" } else { if target == "web" { " -d web-server --web-port " + port } else { if target != "" { " -d " + target } else { "" } } } } } }}
 
 # 一条命令并行拉起全部 3 个原型 + 静态入口页（51090）。
 # 打开 http://localhost:51090 一页点进所有端；Ctrl-C 全部停止。
