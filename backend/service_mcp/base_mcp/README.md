@@ -43,7 +43,7 @@ MCP 路由按服务条件挂载（见 `backend/route/route_cfg.v`）：
 
 ```bash
 just run -d mcp           # 开发模式（只含基础资料 API + MCP）
-just run-safe -d mcp      # 或使用 ownership + autofree 跑一次
+just run-ownership_checking -d mcp      # 或使用 ownership + autofree 跑一次
 just run                  # 不带服务名 = 单体，全部路由
 ```
 

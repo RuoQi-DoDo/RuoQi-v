@@ -16,23 +16,23 @@ run *args:
     cd backend && env V3_PARALLEL_MONOMORPHIZE=1 v {{ args }} -no-retry-compilation -d trace_orm -d veb_livereload watch run ./main -f etc/config_dev.toml
 
 # 单次运行开发配置；默认 tcc + GC=none，后面的 GC/后端参数可覆盖默认值
-run-safe *args:
+run-ownership_checking *args:
     cd backend && v -ownership -autofree -gc none {{ args }} -no-prealloc -stats -no-retry-compilation -d trace_orm run ./main -f etc/config_dev.toml
 
 # 非 prod 编译到 backend/app；默认 tcc，额外参数原样传给 V
 build *args:
     cd backend && time v {{ args }} -no-prealloc -stats -no-retry-compilation -o app ./main
 
-# 非 prod safe 编译到 backend/app；默认 tcc + ownership/autofree + GC=none
-build-safe *args:
+# 非 prod ownership checking 编译到 backend/app；默认 tcc + ownership/autofree + GC=none
+build-ownership_checking *args:
     cd backend && time v -ownership -autofree -gc none {{ args }} -no-prealloc -stats -no-retry-compilation -o app ./main
 
 # 生产编译到 backend/app；默认 C 后端 + ownership + prod，额外参数原样传给 V
 build-prod *args:
     cd backend && time v {{ args }} -ownership -prod -stats -o app ./main
 
-# 生产 safe 编译到 backend/app；默认 C 后端 + ownership/autofree + GC=none + prod
-build-prod-safe *args:
+# 生产 ownership checking 编译到 backend/app；默认 C 后端 + ownership/autofree + GC=none + prod
+build-prod-ownership_checking *args:
     cd backend && time v -ownership -autofree -gc none -prod -stats {{ args }} -o app ./main
 
 # ─── 前端 ──────────────────────────────────────────

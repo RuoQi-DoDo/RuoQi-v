@@ -89,16 +89,16 @@ pass the service compile flag directly with `-d`:
 
 ```bash
 just run -d mcp                         # base master-data service: /base + /mcp
-just run-safe -d fms                    # file service (run once, ownership + autofree)
+just run-ownership_checking -d fms      # file service (run once, ownership + autofree)
 just run -b amd64                       # amd64 watch backend; tcc is the default
 just run -gc vgc                        # use V's built-in GC
-just run-safe -d mcp -gc vgc             # safe run with VGC
+just run-ownership_checking -d mcp -gc vgc
 just build -d iam                        # non-prod tcc build into backend/app
 just build -b amd64 -gc vgc              # pass V flags through to the build
-just build-safe -d iam                   # ownership/autofree with gc none
+just build-ownership_checking -d iam     # ownership/autofree with gc none
 just build-prod -d platform              # production build of the platform service
 just build-prod -d platform -b amd64
-just build-prod-safe -d platform         # production ownership/autofree with gc none
+just build-prod-ownership_checking -d platform
 just run                                # no service name = monolith (all routes)
 ```
 

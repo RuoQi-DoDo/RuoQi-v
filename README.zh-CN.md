@@ -68,16 +68,16 @@ v -d autofree -prod -o app ./main
 
 ```bash
 just run -d mcp                         # 基础资料服务：/base + /mcp
-just run-safe -d fms                    # 文件服务（单次运行，ownership + autofree）
+just run-ownership_checking -d fms      # 文件服务（单次运行，ownership + autofree）
 just run -b amd64                       # amd64 watch 后端；默认使用 tcc
 just run -gc vgc                        # 使用 V 自带 GC
-just run-safe -d mcp -gc vgc             # safe 模式使用 VGC
+just run-ownership_checking -d mcp -gc vgc
 just build -d iam                        # 非 prod，tcc 编译到 backend/app
 just build -b amd64 -gc vgc              # 额外 V 参数直接透传
-just build-safe -d iam                   # ownership/autofree + gc none
+just build-ownership_checking -d iam     # ownership/autofree + gc none
 just build-prod -d platform              # 生产编译平台服务
 just build-prod -d platform -b amd64
-just build-prod-safe -d platform         # 生产 ownership/autofree + gc none
+just build-prod-ownership_checking -d platform
 just run                                # 不带服务名 = 单体（all，全部路由）
 ```
 
