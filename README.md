@@ -85,14 +85,21 @@ v -d autofree -prod -o app ./main
 #### Run a Single Service
 
 Routes are selected by compile flags (see the table in `backend/route/route_cfg.v`);
-the justfile wraps them behind a service variable:
+pass the service compile flag directly with `-d`:
 
 ```bash
-just run-dev-tcc mcp                    # base master-data service: /base + /mcp
-just run-test-tcc fms                   # file service (run once)
-just build-tcc iam                      # build the core service into backend/app
-SERVICE=platform just build-prod-c      # production build of the platform service
-just run-dev-tcc                        # no service name = monolith (all routes)
+just run -d mcp                         # base master-data service: /base + /mcp
+just run-safe -d fms                    # file service (run once, ownership + autofree)
+just run -b amd64                       # amd64 watch backend; tcc is the default
+just run -gc vgc                        # use V's built-in GC
+just run-safe -d mcp -gc vgc             # safe run with VGC
+just build -d iam                        # non-prod tcc build into backend/app
+just build -b amd64 -gc vgc              # pass V flags through to the build
+just build-safe -d iam                   # ownership/autofree with gc none
+just build-prod -d platform              # production build of the platform service
+just build-prod -d platform -b amd64
+just build-prod-safe -d platform         # production ownership/autofree with gc none
+just run                                # no service name = monolith (all routes)
 ```
 
 Available services: `all fms iam job mcms pay tenant platform mcp db`.
