@@ -13,19 +13,19 @@ set shell := ["bash", "-uc"]
 
 # 带 watch 的开发模式；默认 tcc，额外参数原样传给 V，如 -b amd64、-gc vgc
 run *args:
-    cd backend && env V3_PARALLEL_MONOMORPHIZE=1 v -cc tcc {{ args }} -no-retry-compilation -d trace_orm -d veb_livereload watch run ./main -f etc/config_dev.toml
+    cd backend && env V3_PARALLEL_MONOMORPHIZE=1 v {{ args }} -no-retry-compilation -d trace_orm -d veb_livereload watch run ./main -f etc/config_dev.toml
 
 # 单次运行开发配置；默认 tcc + GC=none，后面的 GC/后端参数可覆盖默认值
 run-safe *args:
-    cd backend && v -cc tcc -ownership -autofree -gc none {{ args }} -no-prealloc -stats -no-retry-compilation -d trace_orm run ./main -f etc/config_dev.toml
+    cd backend && v -ownership -autofree -gc none {{ args }} -no-prealloc -stats -no-retry-compilation -d trace_orm run ./main -f etc/config_dev.toml
 
 # 非 prod 编译到 backend/app；默认 tcc，额外参数原样传给 V
 build *args:
-    cd backend && time v -cc tcc {{ args }} -no-prealloc -stats -no-retry-compilation -o app ./main
+    cd backend && time v {{ args }} -no-prealloc -stats -no-retry-compilation -o app ./main
 
 # 非 prod safe 编译到 backend/app；默认 tcc + ownership/autofree + GC=none
 build-safe *args:
-    cd backend && time v -cc tcc -ownership -autofree -gc none {{ args }} -no-prealloc -stats -no-retry-compilation -o app ./main
+    cd backend && time v -ownership -autofree -gc none {{ args }} -no-prealloc -stats -no-retry-compilation -o app ./main
 
 # 生产编译到 backend/app；默认 C 后端 + ownership + prod，额外参数原样传给 V
 build-prod *args:
