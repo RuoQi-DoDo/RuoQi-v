@@ -4,34 +4,34 @@
 #   all 单体 / fms 文件 / iam 核心（身份+工作空间）/ job 任务 / mcms 消息 /
 #   pay 支付 / tenant 租户 / platform 平台 / mcp 基础资料（/base + /mcp）/
 #   db 数据库初始化（/database）
-# 用法：just run -d mcp -gc vgc、just build -d fms -b amd64、just build-prod -d platform
+# 用法：just run -d mcp -gc vgc；just build -b amd64；just build-prod -d platform
 # 用 bash 执行 recipe：time 是 bash 保留字，默认的 sh(dash) 里不存在
 
 set shell := ["bash", "-uc"]
 
 # ─── 后端 ───────────────────────────────────────────
 
-# 带 watch 的开发模式；默认 tcc，额外参数原样传给 V，如 -b amd64、-gc vgc
+# 开发热加载（watch）；额外参数原样传给 V，如 -b amd64、-gc vgc、-d mcp
 run *args:
     cd backend && env V3_PARALLEL_MONOMORPHIZE=1 v {{ args }} -no-retry-compilation -d trace_orm -d veb_livereload watch run ./main -f etc/config_dev.toml
 
-# 单次运行开发配置；默认 tcc + GC=none，后面的 GC/后端参数可覆盖默认值
+# 开发热加载 + ownership checking；默认 -gc none，额外参数可覆盖默认值
 run-ownership_checking *args:
-    cd backend && v -ownership -autofree -gc none {{ args }} -stats -no-retry-compilation -d trace_orm run ./main -f etc/config_dev.toml
+    cd backend && v -ownership -autofree -gc none {{ args }} -stats -no-retry-compilation -d trace_orm -d veb_livereload watch run ./main -f etc/config_dev.toml
 
-# 非 prod 编译到 backend/app；默认 tcc，额外参数原样传给 V
+# 非 prod 编译到 backend/app；额外参数原样传给 V
 build *args:
     cd backend && time v {{ args }} -stats -no-retry-compilation -o app ./main
 
-# 非 prod ownership checking 编译到 backend/app；默认 tcc + ownership/autofree + GC=none
+# 非 prod ownership checking 编译；默认启用 ownership/autofree 和 -gc none
 build-ownership_checking *args:
     cd backend && time v -ownership -autofree -gc none {{ args }} -stats -no-retry-compilation -o app ./main
 
-# 生产编译到 backend/app；与 build 参数一致，额外启用 prod
+# prod 编译到 backend/app；相比 build 额外启用 -prod
 build-prod *args:
     cd backend && time v -prod {{ args }} -stats -no-retry-compilation -o app ./main
 
-# 生产 ownership checking 编译到 backend/app；默认 C 后端 + ownership/autofree + GC=none + prod
+# prod + ownership checking；默认启用 ownership/autofree 和 -gc none
 build-prod-ownership_checking *args:
     cd backend && time v -prod -ownership -autofree -gc none -stats -no-retry-compilation {{ args }} -o app ./main
 
