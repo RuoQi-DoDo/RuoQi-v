@@ -59,6 +59,58 @@ body {
     color: #667eea;
 }
 
+.nav-dropdown {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.nav-dropdown-toggle {
+    list-style: none;
+    cursor: pointer;
+    padding: 4px;
+    color: #667eea;
+    font-size: 0.7rem;
+    line-height: 1;
+}
+
+.nav-dropdown-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.nav-dropdown-toggle::after {
+    content: "▾";
+    display: inline-block;
+    transition: transform 0.2s;
+}
+
+.nav-dropdown-details[open] .nav-dropdown-toggle::after {
+    transform: rotate(180deg);
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: calc(100% + 0.65rem);
+    right: 0;
+    z-index: 100;
+    min-width: 132px;
+    padding: 0.4rem 0;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(51, 65, 85, 0.18);
+}
+
+.nav-links .dropdown-menu a {
+    display: block;
+    padding: 0.45rem 0.9rem;
+    white-space: nowrap;
+}
+
+.nav-links .dropdown-menu a:hover {
+    background: #f1f2ff;
+}
+
 .hero {
     flex: 1;
     display: flex;

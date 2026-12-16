@@ -21,10 +21,31 @@
                             >后台</a
                         >
                     </li>
-                    <li><a href="/static/rapidoc" title="RapiDoc 交互式 API 文档">RapiDoc</a></li>
-                    <li><a href="/static/redoc" title="Redoc API 文档">Redoc</a></li>
-                    <li><a href="/static/sleapidoc" title="Stoplight Elements API 文档">Stoplight</a></li>
-                    <li><a href="/static/scalar" title="Scalar API 文档">Scalar</a></li>
+                    <li class="nav-dropdown">
+                        <a class="nav-dropdown-title" href="/static/scalar?surface=business">商户 API</a>
+                        <details class="nav-dropdown-details">
+                            <summary class="nav-dropdown-toggle" aria-label="选择商户 API 查看器" title="选择查看器"></summary>
+                            <div class="dropdown-menu">
+                                <a href="/static/scalar?surface=business" role="menuitem">Scalar</a>
+                                <a href="/static/rapidoc?surface=business" role="menuitem">RapiDoc</a>
+                                <a href="/static/redoc?surface=business" role="menuitem">Redoc</a>
+                                <a href="/static/sleapidoc?surface=business" role="menuitem">Stoplight</a>
+                            </div>
+                        </details>
+                    </li>
+                    <li class="nav-dropdown">
+                        <a class="nav-dropdown-title" href="/static/scalar?surface=platform">平台 API</a>
+                        <details class="nav-dropdown-details">
+                            <summary class="nav-dropdown-toggle" aria-label="选择平台 API 查看器" title="选择查看器"></summary>
+                            <div class="dropdown-menu">
+                                <a href="/static/scalar?surface=platform" role="menuitem">Scalar</a>
+                                <a href="/static/rapidoc?surface=platform" role="menuitem">RapiDoc</a>
+                                <a href="/static/redoc?surface=platform" role="menuitem">Redoc</a>
+                                <a href="/static/sleapidoc?surface=platform" role="menuitem">Stoplight</a>
+                            </div>
+                        </details>
+                    </li>
+                    <li><a href="/static/scalar" title="完整 API 文档">完整文档</a></li>
                 </ul>
             </nav>
         </div>

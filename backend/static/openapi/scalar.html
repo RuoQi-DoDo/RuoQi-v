@@ -228,7 +228,7 @@
 			</a>
 			<nav class="topnav">
 				<a href="/index" title="首页">Home</a>
-				<a href="/static/scalar" class="active" title="API 文档">Docs</a>
+				<a href="/static/scalar" class="active" title="API 文档" id="rqDocsLink">Docs</a>
 			</nav>
 		</div>
 		<button class="cs-toggle" id="rqThemeToggle" type="button" role="switch"
@@ -255,9 +255,26 @@
 
 	<!-- Initialize the Scalar API Reference -->
 	<script>
+		const surfaces = {
+			all: { url: "/static/openapi.json", label: "完整文档" },
+			business: { url: "/static/openapi/business.json", label: "商户端" },
+			shared: { url: "/static/openapi/shared.json", label: "共享能力" },
+			platform: { url: "/static/openapi/platform.json", label: "平台端" },
+			internal: { url: "/static/openapi/internal.json", label: "内部能力" },
+		};
+		const requested = new URLSearchParams(window.location.search).get("surface") || "all";
+		const surfaceKey = Object.prototype.hasOwnProperty.call(surfaces, requested) ? requested : "all";
+		const surface = surfaces[surfaceKey];
+		const docsLink = document.getElementById("rqDocsLink");
+		docsLink.href = surfaceKey === "all" ? "/static/scalar" : `/static/scalar?surface=${surfaceKey}`;
+		docsLink.textContent = surfaceKey === "all" ? "Docs" : `Docs · ${surface.label}`;
+		document.title = surfaceKey === "all"
+			? "RuoQi-v API 文档 - Scalar"
+			: `RuoQi-v API 文档 · ${surface.label} - Scalar`;
+
 		Scalar.createApiReference('#app', {
 			// The URL of the OpenAPI/Swagger document
-			url: '/static/openapi.json',
+			url: surface.url,
 			// 与其它查看器保持一致的暗色主题
 			theme: 'moon',
 			// 默认暗色

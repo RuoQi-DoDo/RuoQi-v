@@ -2,6 +2,7 @@ module route
 
 import json2
 import net.http
+import os
 import veb
 import model { Context }
 import route.runtime { AliasApp, setup_openapi_document }
@@ -189,11 +190,23 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert documented_requests == 215
 
 	for viewer_url in ['/static/rapidoc', '/static/redoc', '/static/sleapidoc', '/static/scalar'] {
-		viewer_response := veb.render_request[AliasApp, Context](mut app, http.Request{
-			url: viewer_url
-		})!
-		assert viewer_response.return_type == .file
+		for surface in ['all', 'business', 'shared', 'platform', 'internal'] {
+			query := if surface == 'all' { '' } else { '?surface=${surface}' }
+			viewer_response := veb.render_request[AliasApp, Context](mut app, http.Request{
+				url: '${viewer_url}${query}'
+			})!
+			assert viewer_response.return_type == .file
+		}
 	}
+	for viewer_file in ['rapidoc.html', 'redoc.html', 'stoplight_elements.html', 'scalar.html'] {
+		viewer_html := os.read_file(os.join_path('static', 'openapi', viewer_file))!
+		assert viewer_html.contains('/static/openapi/business.json')
+	}
+	index_html := os.read_file(os.join_path('static', 'index.html'))!
+	assert index_html.contains('/static/scalar?surface=business')
+	assert index_html.contains('/static/scalar?surface=platform')
+	assert index_html.contains('/static/rapidoc?surface=business')
+	assert index_html.contains('/static/rapidoc?surface=platform')
 	response := veb.render_request[AliasApp, Context](mut app, http.Request{
 		url: '/static/openapi.json'
 	})!

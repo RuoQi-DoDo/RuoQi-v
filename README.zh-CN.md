@@ -28,10 +28,37 @@ example/    # 后端示例
 | `http://localhost:9009/static/scalar`       | Scalar             | 现代化 UI、内置 API 测试、代码示例    |
 | `http://localhost:9009/static/openapi.json` | OpenAPI 3.2 JSON | veb 从已注册路由实时生成的规范数据     |
 
+### 路由平面分面
+
+四种查看器都支持 `?surface=` 参数；不传时显示完整文档。分面参数通过白名单映射到对应的
+OpenAPI JSON：
+
+| `surface` | 规范地址 | 内容 |
+| --- | --- | --- |
+| `all` | `/static/openapi.json` | 当前进程注册的完整路由，默认值 |
+| `business` | `/static/openapi/business.json` | 商户工作台路由 + 共享的 `base`/`iam`/`fms`/`msg`/`pay` 路由；不包含 `platform` 和内部路由 |
+| `shared` | `/static/openapi/shared.json` | 仅共享运行时路由 |
+| `platform` | `/static/openapi/platform.json` | 仅平台端和任务路由 |
+| `internal` | `/static/openapi/internal.json` | 仅内部数据库和 MCP 路由 |
+
+对外提供商户端 API 文档时，可以直接分享：
+
+```text
+http://localhost:9009/static/rapidoc?surface=business
+http://localhost:9009/static/redoc?surface=business
+http://localhost:9009/static/sleapidoc?surface=business
+http://localhost:9009/static/scalar?surface=business
+```
+
+首页导航将“商户 API”和“平台 API”拆成两个菜单。菜单标题直接打开对应分面的 Scalar
+文档，下拉菜单中 Scalar 排在第一位，同时保留 RapiDoc、Redoc、Stoplight，打开时自动
+带上对应的 `surface` 参数。
+
 ### 运行时 OpenAPI 规范
 
 服务启动时会把当前条件编译分支实际注册的路由构造成 `veb.OpenApiDocument`，
-因此 `/static/openapi.json` 不需要提前生成，增删路由会自动同步。四个查看器共用该端点。
+因此 `/static/openapi.json` 不需要提前生成，增删路由会自动同步。四个查看器默认使用
+该端点，也可以通过 `?surface=` 切换到预筛选的路由平面文档。
 
 公开 API 层级和 JWT/AK-SK 安全方案通过 `backend/route/runtime/openapi.v` 中的强类型
 `veb.OpenApiDocument` API 配置。父级标签在对应路由域旁声明，控制器标签写在控制器旁，
