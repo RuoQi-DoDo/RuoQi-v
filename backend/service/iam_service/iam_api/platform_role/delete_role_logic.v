@@ -10,7 +10,8 @@ import model.schema_iam { IamPlatformRole }
 import common.api
 
 @[description: '删除平台角色。']
-@['/delete_role'; post]
+@[veb.OpenApiSummary('删除平台角色')]
+@['/delete_role'; post; veb.OpenApi('delete_role_metadata')]
 pub fn (app &PlatformRole) delete_role_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -39,4 +40,9 @@ pub fn (app &PlatformRole) delete_role_handler(mut ctx Context) veb.Result {
 		update IamPlatformRole set del_flag = -1, deleted_at = time.now() where id == req.id
 	} or { return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}')) }
 	return ctx.json(api.json_success(data: dto.MsgResp{ msg: 'Platform role deleted' }))
+}
+
+fn (app &PlatformRole) delete_role_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }

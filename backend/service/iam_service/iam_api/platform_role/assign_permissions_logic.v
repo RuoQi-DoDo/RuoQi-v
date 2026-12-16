@@ -9,7 +9,8 @@ import model.schema_iam { IamPlatformRole, IamPlatformRoleApi, IamPlatformRoleMe
 import common.api
 
 @[description: '设置平台角色的 API 和菜单权限。']
-@['/assign_permissions'; post]
+@[veb.OpenApiSummary('设置平台角色的 API 和菜单权限')]
+@['/assign_permissions'; post; veb.OpenApi('assign_permissions_metadata')]
 pub fn (app &PlatformRole) assign_permissions_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[AssignPlatformPermissionsReq](ctx.req.data) or {
@@ -90,6 +91,11 @@ pub fn (app &PlatformRole) assign_permissions_handler(mut ctx Context) veb.Resul
 		))
 	}
 	return ctx.json(api.json_success(data: dto.MsgResp{ msg: 'Platform role permissions updated' }))
+}
+
+fn (app &PlatformRole) assign_permissions_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[AssignPlatformPermissionsReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 pub struct AssignPlatformPermissionsReq {

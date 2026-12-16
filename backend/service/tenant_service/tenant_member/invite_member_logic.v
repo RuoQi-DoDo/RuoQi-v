@@ -12,7 +12,8 @@ import service.iam_service.iam_api.tenant
 
 // ═══ Handler ═══
 @[description: '邀请租户成员。']
-@['/invite_member'; post]
+@[veb.OpenApiSummary('邀请租户成员')]
+@['/invite_member'; post; veb.OpenApi('invite_member_metadata')]
 pub fn (app &TenantMember) invite_member_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[InviteMemberReq](ctx.req.data) or {
@@ -25,6 +26,11 @@ pub fn (app &TenantMember) invite_member_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantMember) invite_member_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[InviteMemberReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

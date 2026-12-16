@@ -9,7 +9,8 @@ import common.api
 import model.schema_iam { IamApiKey }
 
 @[description: '删除 API Key。']
-@['/delete'; post]
+@[veb.OpenApiSummary('删除 API Key')]
+@['/delete'; post; veb.OpenApi('delete_apikey_metadata')]
 pub fn (app &ApiKey) delete_apikey_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -19,6 +20,11 @@ pub fn (app &ApiKey) delete_apikey_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &ApiKey) delete_apikey_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[map[string]string](envelope: 'data')!
 }
 
 fn delete_apikey_usecase(mut ctx Context, req dto.IdReq) !map[string]string {

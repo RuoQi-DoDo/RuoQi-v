@@ -9,7 +9,8 @@ import model.schema_iam { IamPlatformUserRole, IamUser }
 import common.api
 
 @[description: '设置平台运营账号的角色。']
-@['/assign_user_roles'; post]
+@[veb.OpenApiSummary('设置平台运营账号的角色')]
+@['/assign_user_roles'; post; veb.OpenApi('assign_user_roles_metadata')]
 pub fn (app &PlatformRole) assign_user_roles_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[AssignPlatformUserRolesReq](ctx.req.data) or {
@@ -69,6 +70,11 @@ pub fn (app &PlatformRole) assign_user_roles_handler(mut ctx Context) veb.Result
 		))
 	}
 	return ctx.json(api.json_success(data: dto.MsgResp{ msg: 'Platform user roles updated' }))
+}
+
+fn (app &PlatformRole) assign_user_roles_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[AssignPlatformUserRolesReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 pub struct AssignPlatformUserRolesReq {

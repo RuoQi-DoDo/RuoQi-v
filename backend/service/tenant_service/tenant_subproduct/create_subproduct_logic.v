@@ -12,7 +12,8 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '创建租户产品订阅。']
-@['/create_subproduct'; post]
+@[veb.OpenApiSummary('创建租户产品订阅')]
+@['/create_subproduct'; post; veb.OpenApi('create_subproduct_metadata')]
 pub fn (app &TenantSubProduct) create_subproduct_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[CreateSubProductReq](ctx.req.data) or {
@@ -25,6 +26,11 @@ pub fn (app &TenantSubProduct) create_subproduct_handler(mut ctx Context) veb.Re
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantSubProduct) create_subproduct_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateSubProductReq](query: false)!
+	operation.response[CreateSubProductResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

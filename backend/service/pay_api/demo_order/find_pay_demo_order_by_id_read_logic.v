@@ -6,9 +6,11 @@ import log
 import json2 as json
 import model { Context }
 import common.api
+import model.schema_pay { PayDemoOrder }
 
 @[description: '只读查询示例订单详情。']
-@['/by_id'; post]
+@[veb.OpenApiSummary('只读查询示例订单详情')]
+@['/by_id'; post; veb.OpenApi('find_pay_demo_order_by_id_read_metadata')]
 pub fn (app &DemoOrderRead) find_pay_demo_order_by_id_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -18,4 +20,9 @@ pub fn (app &DemoOrderRead) find_pay_demo_order_by_id_read_handler(mut ctx Conte
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &DemoOrderRead) find_pay_demo_order_by_id_read_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[PayDemoOrder](envelope: 'data')!
 }

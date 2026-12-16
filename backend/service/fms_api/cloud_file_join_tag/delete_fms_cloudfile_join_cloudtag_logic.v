@@ -9,7 +9,8 @@ import common.api
 import model { Context }
 
 @[description: '删除云文件标签关联。']
-@['/delete'; post]
+@[veb.OpenApiSummary('删除云文件标签关联')]
+@['/delete'; post; veb.OpenApi('delete_fms_cloudfile_join_cloudtag_metadata')]
 pub fn (app &CloudFileJoinTag) delete_fms_cloudfile_join_cloudtag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[DeleteFmsCloudFileCloudFileTagReq](ctx.req.data) or {
@@ -22,6 +23,11 @@ pub fn (app &CloudFileJoinTag) delete_fms_cloudfile_join_cloudtag_handler(mut ct
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFileJoinTag) delete_fms_cloudfile_join_cloudtag_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[DeleteFmsCloudFileCloudFileTagReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 pub fn delete_fms_cloudfile_join_cloudtag_usecase(mut ctx Context, req DeleteFmsCloudFileCloudFileTagReq) !dto.MsgResp {

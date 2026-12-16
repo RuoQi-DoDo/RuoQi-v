@@ -10,13 +10,18 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询当前外部账号的商户和团队上下文。']
-@['/contexts'; get]
+@[veb.OpenApiSummary('查询当前外部账号的商户和团队上下文')]
+@['/contexts'; get; veb.OpenApi('find_contexts_metadata')]
 pub fn (app &TenantPortal) find_contexts_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	result := find_contexts_usecase(mut ctx) or {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TenantPortal) find_contexts_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[TenantContextsResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

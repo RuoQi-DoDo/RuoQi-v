@@ -6,14 +6,15 @@ import time
 import rand
 import json2 as json
 import model { Context }
-import service.iam_service.iam_api.token
+import service.iam_service.iam_api.iam_token
 import model.schema_iam { IamToken, IamUser }
 import common.api
 import common.encrypt
 
 // ═══ Handler ═══
 @[description: '使用账号密码登录。']
-@['/login_by_account'; post]
+@[veb.OpenApiSummary('使用账号密码登录')]
+@['/login_by_account'; post; veb.OpenApi('login_by_account_metadata')]
 pub fn (app &Authentication) login_by_account_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[LoginByAccountReq](ctx.req.data) or {
@@ -26,6 +27,11 @@ pub fn (app &Authentication) login_by_account_handler(mut ctx Context) veb.Resul
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Authentication) login_by_account_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[LoginByAccountReq](query: false)!
+	operation.response[LoginByAccountResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══
@@ -83,7 +89,7 @@ fn login_by_account_repo(mut ctx Context, req LoginByAccountReq) !LoginByAccount
 		return error('UserName or Password error')
 	}
 	expired_at := time.now().add_days(30)
-	token_jwt := token.generate_iam_token(mut ctx, user_info[0].id, req.username, req.login_ip or {
+	token_jwt := iam_token.generate_iam_token(mut ctx, user_info[0].id, req.username, req.login_ip or {
 		''
 	}, req.device_id or { '' }, user_info[0].realm) or { return error('Failed to generate token') }
 	t := IamToken{

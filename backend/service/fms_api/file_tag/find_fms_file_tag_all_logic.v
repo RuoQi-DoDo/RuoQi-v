@@ -10,7 +10,8 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '查询文件标签列表。']
-@['/all'; get]
+@[veb.OpenApiSummary('查询文件标签列表')]
+@['/all'; get; veb.OpenApi('find_fms_file_tag_all_metadata')]
 pub fn (app &FileTag) find_fms_file_tag_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -26,6 +27,11 @@ pub fn (app &FileTag) find_fms_file_tag_all_handler(mut ctx Context) veb.Result 
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &FileTag) find_fms_file_tag_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FmsFileTagListReq](query: false)!
+	operation.response[FmsFileTagListResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

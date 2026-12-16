@@ -7,7 +7,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '获取图形验证码。']
-@['/captcha'; get; post]
+@[veb.OpenApiSummary('获取图形验证码')]
+@['/captcha'; get; post; veb.OpenApi('find_image_captcha_metadata')]
 pub fn (app &Authentication) find_image_captcha_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	mut verification_service := ctx.verification_service() or {
@@ -29,6 +30,10 @@ pub fn (app &Authentication) find_image_captcha_handler(mut ctx Context) veb.Res
 		}
 		msg:  'captcha generated'
 	))
+}
+
+fn (app &Authentication) find_image_captcha_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[GetCaptchaResp](envelope: 'data')!
 }
 
 // ═══ DTO ═══

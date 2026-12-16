@@ -9,7 +9,8 @@ import model { Context }
 import json2 as json
 
 @[description: '查询存储提供商列表。']
-@['/all'; get]
+@[veb.OpenApiSummary('查询存储提供商列表')]
+@['/all'; get; veb.OpenApi('find_fms_storage_provider_all_metadata')]
 pub fn (app &StorageProvider) find_fms_storage_provider_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[FmsStorageProviderListReq](ctx.req.data) or {
@@ -22,6 +23,11 @@ pub fn (app &StorageProvider) find_fms_storage_provider_all_handler(mut ctx Cont
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &StorageProvider) find_fms_storage_provider_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FmsStorageProviderListReq](query: false)!
+	operation.response[FmsStorageProviderListResp](envelope: 'data')!
 }
 
 pub fn find_fms_storage_provider_all_usecase(mut ctx Context, req FmsStorageProviderListReq) !FmsStorageProviderListResp {

@@ -30,7 +30,7 @@
 		<a class="rq-brand" href="/index" title="RuoQi-v 首页">RuoQi-v</a>
 		<nav class="rq-nav">
 			<a href="/index">Home</a>
-			<a href="/static/rapidoc" class="active">Docs</a>
+			<a href="/static/rapidoc" class="active" id="rqDocsLink">Docs</a>
 		</nav>
 	</header>
 	<rapi-doc
@@ -49,5 +49,31 @@
 		heading-text="RuoQi-v API"
 	>
 	</rapi-doc>
+	<script>
+		(() => {
+			const surfaces = {
+				all: { url: "/static/openapi.json", label: "完整文档" },
+				business: { url: "/static/openapi/business.json", label: "商户端" },
+				shared: { url: "/static/openapi/shared.json", label: "共享能力" },
+				platform: { url: "/static/openapi/platform.json", label: "平台端" },
+				internal: { url: "/static/openapi/internal.json", label: "内部能力" },
+			};
+			const requested = new URLSearchParams(window.location.search).get("surface") || "all";
+			const surfaceKey = Object.prototype.hasOwnProperty.call(surfaces, requested) ? requested : "all";
+			const surface = surfaces[surfaceKey];
+			const docsLink = document.getElementById("rqDocsLink");
+			docsLink.href = surfaceKey === "all" ? "/static/rapidoc" : `/static/rapidoc?surface=${surfaceKey}`;
+			docsLink.textContent = surfaceKey === "all" ? "Docs" : `Docs · ${surface.label}`;
+			document.title = surfaceKey === "all"
+				? "RuoQi-v API 文档"
+				: `RuoQi-v API 文档 · ${surface.label}`;
+			const viewer = document.querySelector("rapi-doc");
+			viewer.setAttribute("spec-url", surface.url);
+			viewer.setAttribute(
+				"heading-text",
+				surfaceKey === "all" ? "RuoQi-v API" : `RuoQi-v API · ${surface.label}`,
+			);
+		})();
+	</script>
 </body>
 </html>

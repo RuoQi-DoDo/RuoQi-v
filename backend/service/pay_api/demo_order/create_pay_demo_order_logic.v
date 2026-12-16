@@ -12,7 +12,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建示例订单。']
-@['/create'; post]
+@[veb.OpenApiSummary('创建示例订单')]
+@['/create'; post; veb.OpenApi('create_pay_demo_order_metadata')]
 pub fn (app &DemoOrder) create_pay_demo_order_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +29,11 @@ pub fn (app &DemoOrder) create_pay_demo_order_handler(mut ctx Context) veb.Resul
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &DemoOrder) create_pay_demo_order_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreatePayDemoOrderReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

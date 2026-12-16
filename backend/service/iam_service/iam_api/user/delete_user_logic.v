@@ -11,7 +11,8 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除用户账号。']
-@['/delete_user'; post]
+@[veb.OpenApiSummary('删除用户账号')]
+@['/delete_user'; post; veb.OpenApi('delete_user_metadata')]
 pub fn (app &User) delete_user_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -24,6 +25,11 @@ pub fn (app &User) delete_user_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &User) delete_user_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

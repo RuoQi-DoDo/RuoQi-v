@@ -10,7 +10,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建文件标签关联。']
-@['/create'; post]
+@[veb.OpenApiSummary('创建文件标签关联')]
+@['/create'; post; veb.OpenApi('create_fms_file_join_tag_metadata')]
 pub fn (app &FileJoinTag) create_fms_file_join_tag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -26,6 +27,11 @@ pub fn (app &FileJoinTag) create_fms_file_join_tag_handler(mut ctx Context) veb.
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &FileJoinTag) create_fms_file_join_tag_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateFmsFileJoinTagReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

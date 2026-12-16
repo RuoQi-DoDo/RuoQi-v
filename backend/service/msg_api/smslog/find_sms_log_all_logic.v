@@ -10,7 +10,8 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '查询短信日志列表。']
-@['/all'; get]
+@[veb.OpenApiSummary('查询短信日志列表')]
+@['/all'; get; veb.OpenApi('find_sms_log_all_metadata')]
 pub fn (app &SmsLog) find_sms_log_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -26,6 +27,11 @@ pub fn (app &SmsLog) find_sms_log_all_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &SmsLog) find_sms_log_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[SmsLogListReq](query: false)!
+	operation.response[SmsLogListResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

@@ -10,7 +10,8 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '添加团队成员。']
-@['/add_member'; post]
+@[veb.OpenApiSummary('添加团队成员')]
+@['/add_member'; post; veb.OpenApi('add_member_metadata')]
 pub fn (app &TeamCore) add_member_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[AddMemberReq](ctx.req.data) or {
@@ -23,6 +24,11 @@ pub fn (app &TeamCore) add_member_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TeamCore) add_member_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[AddMemberReq](query: false)!
+	operation.response[AddMemberResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

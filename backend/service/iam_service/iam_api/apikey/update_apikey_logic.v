@@ -17,7 +17,8 @@ pub struct UpdateApiKeyReq {
 }
 
 @[description: '更新 API Key。']
-@['/update'; post]
+@[veb.OpenApiSummary('更新 API Key')]
+@['/update'; post; veb.OpenApi('update_apikey_metadata')]
 pub fn (app &ApiKey) update_apikey_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateApiKeyReq](ctx.req.data) or {
@@ -27,6 +28,11 @@ pub fn (app &ApiKey) update_apikey_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &ApiKey) update_apikey_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateApiKeyReq](query: false)!
+	operation.response[map[string]string](envelope: 'data')!
 }
 
 fn update_apikey_usecase(mut ctx Context, req UpdateApiKeyReq) !map[string]string {

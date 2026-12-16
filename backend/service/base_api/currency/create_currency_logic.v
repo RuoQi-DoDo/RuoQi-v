@@ -12,7 +12,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建基础货币，写入 ISO 代码、名称、汇率和启用状态。']
-@['/create'; post]
+@[veb.OpenApiSummary('创建基础货币，写入 ISO 代码、名称、汇率和启用状态')]
+@['/create'; post; veb.OpenApi('create_currency_metadata')]
 pub fn (app &Currency) create_currency_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +29,11 @@ pub fn (app &Currency) create_currency_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Currency) create_currency_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateCurrencyReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

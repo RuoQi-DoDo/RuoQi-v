@@ -38,7 +38,8 @@ fn (app &Database) init_platform_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化平台服务数据库表。']
-@['/init/init_platform'; get]
+@[veb.OpenApiSummary('初始化平台服务数据库表')]
+@['/init/init_platform'; get; veb.OpenApi('init_platform_metadata')]
 pub fn (app &Database) init_platform(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	app.init_platform_tables(mut ctx.dbpool) or {
@@ -48,4 +49,8 @@ pub fn (app &Database) init_platform(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: 'Platform database init Successfull'))
+}
+
+fn (app &Database) init_platform_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[string](envelope: 'data')!
 }

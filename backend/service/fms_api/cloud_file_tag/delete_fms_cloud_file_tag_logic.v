@@ -10,7 +10,8 @@ import common.api
 import model { Context }
 
 @[description: '删除云文件标签。']
-@['/delete'; post]
+@[veb.OpenApiSummary('删除云文件标签')]
+@['/delete'; post; veb.OpenApi('delete_fms_cloud_file_tag_metadata')]
 pub fn (app &CloudFileTag) delete_fms_cloud_file_tag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.DeleteIdsReq](ctx.req.data) or {
@@ -23,6 +24,11 @@ pub fn (app &CloudFileTag) delete_fms_cloud_file_tag_handler(mut ctx Context) ve
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFileTag) delete_fms_cloud_file_tag_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.DeleteIdsReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 pub fn delete_fms_cloud_file_tag_usecase(mut ctx Context, req dto.DeleteIdsReq) !dto.MsgResp {

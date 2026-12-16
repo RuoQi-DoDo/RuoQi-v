@@ -33,11 +33,16 @@ fn (app &Database) init_base_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化基础数据数据库表。']
-@['/init/init_base'; get]
+@[veb.OpenApiSummary('初始化基础数据数据库表')]
+@['/init/init_base'; get; veb.OpenApi('init_base_metadata')]
 pub fn (app &Database) init_base(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	app.init_base_tables(mut ctx.dbpool) or {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: 'init_base failed: ${err}'))
 	}
 	return ctx.json(api.json_success(data: 'base database init Successfull'))
+}
+
+fn (app &Database) init_base_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[string](envelope: 'data')!
 }

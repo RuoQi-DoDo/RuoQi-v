@@ -8,11 +8,12 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamToken, IamUser }
 import common.api
-import service.iam_service.iam_api.token
+import service.iam_service.iam_api.iam_token
 
 // ═══ Handler ═══
 @[description: '使用短信验证码登录。']
-@['/login_by_sms'; post]
+@[veb.OpenApiSummary('使用短信验证码登录')]
+@['/login_by_sms'; post; veb.OpenApi('login_by_sms_metadata')]
 pub fn (app &Authentication) login_by_sms_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[LoginBySmsReq](ctx.req.data) or {
@@ -25,6 +26,11 @@ pub fn (app &Authentication) login_by_sms_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Authentication) login_by_sms_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[LoginBySmsReq](query: false)!
+	operation.response[LoginBySmsResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══
@@ -75,7 +81,7 @@ fn login_by_sms_repo(mut ctx Context, req LoginBySmsReq) !LoginBySmsResp {
 		return error('mobile not exist')
 	}
 	expired_at := time.now().add_days(30)
-	token_jwt := token.generate_iam_token(mut ctx, user_info[0].id, user_info[0].username, req.login_ip, req.device_id, user_info[0].realm) or { return error('Failed to generate token') }
+	token_jwt := iam_token.generate_iam_token(mut ctx, user_info[0].id, user_info[0].username, req.login_ip, req.device_id, user_info[0].realm) or { return error('Failed to generate token') }
 	t := IamToken{
 		id:         rand.uuid_v7()
 		status:     req.status

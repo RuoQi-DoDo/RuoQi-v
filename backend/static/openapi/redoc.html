@@ -75,7 +75,7 @@
             <a class="rq-brand" href="/index" title="RuoQi-v 首页">RuoQi-v</a>
             <nav class="rq-nav">
                 <a href="/index">Home</a>
-                <a href="/static/redoc" class="active">Docs</a>
+                <a href="/static/redoc" class="active" id="rqDocsLink">Docs</a>
             </nav>
         </header>
         <div id="redoc-container">
@@ -84,6 +84,30 @@
         <script>
             const container = document.getElementById("redoc-container");
             const loading = document.getElementById("redoc-loading");
+            const surfaces = {
+                all: { url: "/static/openapi.json", label: "完整文档" },
+                business: { url: "/static/openapi/business.json", label: "商户端" },
+                shared: { url: "/static/openapi/shared.json", label: "共享能力" },
+                platform: { url: "/static/openapi/platform.json", label: "平台端" },
+                internal: { url: "/static/openapi/internal.json", label: "内部能力" },
+            };
+            const requested =
+                new URLSearchParams(window.location.search).get("surface") || "all";
+            const surfaceKey = Object.prototype.hasOwnProperty.call(surfaces, requested)
+                ? requested
+                : "all";
+            const surface = surfaces[surfaceKey];
+            const docsLink = document.getElementById("rqDocsLink");
+            docsLink.href =
+                surfaceKey === "all"
+                    ? "/static/redoc"
+                    : `/static/redoc?surface=${surfaceKey}`;
+            docsLink.textContent =
+                surfaceKey === "all" ? "Docs" : `Docs · ${surface.label}`;
+            document.title =
+                surfaceKey === "all"
+                    ? "RuoQi-v API 文档 - Redoc"
+                    : `RuoQi-v API 文档 · ${surface.label} - Redoc`;
             const options = {
                 scrollYOffset: 56,
                 hideHostname: false,
@@ -122,7 +146,7 @@
                     const redoc = await import(
                         "https://unpkg.com/redoc@3.0.1/bundles/redoc.standalone.js"
                     );
-                    const response = await fetch("/static/openapi.json", {
+                    const response = await fetch(surface.url, {
                         cache: "no-store",
                     });
                     if (!response.ok) {

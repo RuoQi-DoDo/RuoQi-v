@@ -1,6 +1,6 @@
 module system
 
-import route.runtime { AliasApp }
+import route.runtime { AliasApp, register_routes_platform }
 import log
 import veb
 import model { Context }
@@ -12,47 +12,19 @@ import service.msg_api.smsprovider { SmsProvider }
 // 平台消息配置、日志和模板管理入口。
 pub fn routes_platform_system_messaging(mut app AliasApp, mut ctx Context) {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
-	app.register_routes_platform[EmailLog](mut &EmailLog{},
+	register_platform_system_openapi_groups(mut app)
+	app.register_openapi_tag_group(veb.OpenApiTagGroup{
+		name:        'platform.system.messaging'
+		summary:     '消息配置与日志'
+		description: '平台维护邮件、短信提供商和发送日志。'
+		parent:      'platform.system'
+	})
+	register_routes_platform[EmailLog](mut app, mut &EmailLog{},
 		'/platform/system/messaging/email-logs', mut ctx)
-	app.register_routes_platform[EmailProvider](mut &EmailProvider{},
+	register_routes_platform[EmailProvider](mut app, mut &EmailProvider{},
 		'/platform/system/messaging/email-providers', mut ctx)
-	app.register_routes_platform[SmsLog](mut &SmsLog{}, '/platform/system/messaging/sms-logs',
+	register_routes_platform[SmsLog](mut app, mut &SmsLog{}, '/platform/system/messaging/sms-logs',
 		mut ctx)
-	app.register_routes_platform[SmsProvider](mut &SmsProvider{},
+	register_routes_platform[SmsProvider](mut app, mut &SmsProvider{},
 		'/platform/system/messaging/sms-providers', mut ctx)
-}
-
-pub fn openapi_tags_platform_system_messaging() []veb.OpenApiTagConfig {
-	return [
-		veb.OpenApiTagConfig{
-			name:        'platform.system.messaging'
-			summary:     '消息配置与日志'
-			description: '平台维护邮件、短信提供商和发送日志。'
-			parent:      'platform.system'
-		},
-		veb.OpenApiTagConfig{
-			name:        'platform.system.messaging.email_log'
-			summary:     '邮件日志'
-			parent:      'platform.system.messaging'
-			controllers: [typeof(EmailLog{}).name.trim_left('&')]
-		},
-		veb.OpenApiTagConfig{
-			name:        'platform.system.messaging.email_provider'
-			summary:     '邮件提供商'
-			parent:      'platform.system.messaging'
-			controllers: [typeof(EmailProvider{}).name.trim_left('&')]
-		},
-		veb.OpenApiTagConfig{
-			name:        'platform.system.messaging.sms_log'
-			summary:     '短信日志'
-			parent:      'platform.system.messaging'
-			controllers: [typeof(SmsLog{}).name.trim_left('&')]
-		},
-		veb.OpenApiTagConfig{
-			name:        'platform.system.messaging.sms_provider'
-			summary:     '短信提供商'
-			parent:      'platform.system.messaging'
-			controllers: [typeof(SmsProvider{}).name.trim_left('&')]
-		},
-	]
 }

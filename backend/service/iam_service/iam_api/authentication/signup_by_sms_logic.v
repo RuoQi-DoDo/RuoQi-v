@@ -12,7 +12,8 @@ import common.encrypt
 
 // ═══ Handler ═══
 @[description: '使用短信验证码注册。']
-@['/signup_by_sms'; post]
+@[veb.OpenApiSummary('使用短信验证码注册')]
+@['/signup_by_sms'; post; veb.OpenApi('signup_by_sms_metadata')]
 pub fn (app &Authentication) signup_by_sms_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[SignupBySmsReq](ctx.req.data) or {
@@ -25,6 +26,11 @@ pub fn (app &Authentication) signup_by_sms_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Authentication) signup_by_sms_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[SignupBySmsReq](query: false)!
+	operation.response[SignupBySmsResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

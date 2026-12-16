@@ -9,7 +9,8 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '按字典查询明细列表。']
-@['/find_detail_by_dict'; post]
+@[veb.OpenApiSummary('按字典查询明细列表')]
+@['/find_detail_by_dict'; post; veb.OpenApi('find_detail_by_dict_metadata')]
 pub fn (app &PlatformDictionary) find_detail_by_dict_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[FindDetailByDictReq](ctx.req.data) or {
@@ -19,6 +20,11 @@ pub fn (app &PlatformDictionary) find_detail_by_dict_handler(mut ctx Context) ve
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &PlatformDictionary) find_detail_by_dict_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FindDetailByDictReq](query: false)!
+	operation.response[[]PfDictionaryDetail](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

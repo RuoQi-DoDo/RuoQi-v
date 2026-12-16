@@ -30,7 +30,8 @@ pub struct ApiKeyListResp {
 }
 
 @[description: '查询 API Key 列表。']
-@['/list'; post]
+@[veb.OpenApiSummary('查询 API Key 列表')]
+@['/list'; post; veb.OpenApi('find_apikey_all_metadata')]
 pub fn (app &ApiKey) find_apikey_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	result := find_apikey_all_usecase(mut ctx) or {
@@ -40,6 +41,10 @@ pub fn (app &ApiKey) find_apikey_all_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &ApiKey) find_apikey_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[ApiKeyListResp](envelope: 'data')!
 }
 
 fn find_apikey_all_usecase(mut ctx Context) !ApiKeyListResp {
@@ -64,7 +69,8 @@ fn find_apikey_all_repo(mut ctx Context) ![]IamApiKey {
 }
 
 @[description: '查询 API Key 详情。']
-@['/detail'; post]
+@[veb.OpenApiSummary('查询 API Key 详情')]
+@['/detail'; post; veb.OpenApi('find_apikey_by_id_metadata')]
 pub fn (app &ApiKey) find_apikey_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -74,6 +80,11 @@ pub fn (app &ApiKey) find_apikey_by_id_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &ApiKey) find_apikey_by_id_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[ApiKeyItem](envelope: 'data')!
 }
 
 fn find_apikey_by_id_usecase(mut ctx Context, req dto.IdReq) !ApiKeyItem {

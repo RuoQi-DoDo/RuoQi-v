@@ -10,7 +10,8 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '查询订单扩展列表。']
-@['/all'; get]
+@[veb.OpenApiSummary('查询订单扩展列表')]
+@['/all'; get; veb.OpenApi('find_pay_order_extension_all_metadata')]
 pub fn (app &OrderExtension) find_pay_order_extension_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -26,6 +27,11 @@ pub fn (app &OrderExtension) find_pay_order_extension_all_handler(mut ctx Contex
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &OrderExtension) find_pay_order_extension_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[PayOrderExtensionListReq](query: false)!
+	operation.response[PayOrderExtensionListResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

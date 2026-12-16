@@ -11,7 +11,8 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新平台接口。']
-@['/update_api'; post]
+@[veb.OpenApiSummary('更新平台接口')]
+@['/update_api'; post; veb.OpenApi('update_api_metadata')]
 pub fn (app &PlatformApi) update_api_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateApiReq](ctx.req.data) or {
@@ -21,6 +22,11 @@ pub fn (app &PlatformApi) update_api_handler(mut ctx Context) veb.Result {
 		return ctx.json(capi.json_error(code: capi.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &PlatformApi) update_api_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateApiReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

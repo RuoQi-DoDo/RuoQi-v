@@ -10,7 +10,8 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '查询平台 API 详情。']
-@['/find_api_by_id'; post]
+@[veb.OpenApiSummary('查询平台 API 详情')]
+@['/find_api_by_id'; post; veb.OpenApi('find_api_by_id_metadata')]
 pub fn (app &PlatformApi) find_api_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -20,6 +21,11 @@ pub fn (app &PlatformApi) find_api_by_id_handler(mut ctx Context) veb.Result {
 		return ctx.json(capi.json_error(code: capi.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &PlatformApi) find_api_by_id_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[PfApi](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

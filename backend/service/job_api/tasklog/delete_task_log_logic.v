@@ -11,7 +11,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '删除任务日志。']
-@['/delete'; post]
+@[veb.OpenApiSummary('删除任务日志')]
+@['/delete'; post; veb.OpenApi('delete_task_log_metadata')]
 pub fn (app &TaskLog) delete_task_log_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +28,11 @@ pub fn (app &TaskLog) delete_task_log_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TaskLog) delete_task_log_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.DeleteIdsReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══
