@@ -13,7 +13,7 @@ pub struct ToggleApiKeyReq {
 }
 
 @[description: '启用或禁用 API Key。']
-@['/toggle'; post]
+@['/toggle'; post; veb.OpenApi('toggle_apikey_metadata')]
 pub fn (app &ApiKey) toggle_apikey_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[ToggleApiKeyReq](ctx.req.data) or {
@@ -23,6 +23,11 @@ pub fn (app &ApiKey) toggle_apikey_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &ApiKey) toggle_apikey_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[ToggleApiKeyReq](query: false)!
+	operation.response[map[string]string](envelope: 'data')!
 }
 
 fn toggle_apikey_usecase(mut ctx Context, req ToggleApiKeyReq) !map[string]string {

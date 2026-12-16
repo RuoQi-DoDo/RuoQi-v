@@ -9,7 +9,7 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '查询文件标签关联列表。']
-@['/all'; get]
+@['/all'; get; veb.OpenApi('find_fms_file_join_tag_all_metadata')]
 pub fn (app &FileJoinTag) find_fms_file_join_tag_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -25,6 +25,11 @@ pub fn (app &FileJoinTag) find_fms_file_join_tag_all_handler(mut ctx Context) ve
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &FileJoinTag) find_fms_file_join_tag_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FmsFileJoinTagListReq](query: false)!
+	operation.response[FmsFileJoinTagListResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

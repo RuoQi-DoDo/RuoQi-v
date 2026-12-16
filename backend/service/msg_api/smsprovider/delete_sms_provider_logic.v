@@ -11,7 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '删除短信提供商。']
-@['/delete'; post]
+@['/delete'; post; veb.OpenApi('delete_sms_provider_metadata')]
 pub fn (app &SmsProvider) delete_sms_provider_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +27,11 @@ pub fn (app &SmsProvider) delete_sms_provider_handler(mut ctx Context) veb.Resul
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &SmsProvider) delete_sms_provider_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.DeleteIdsReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

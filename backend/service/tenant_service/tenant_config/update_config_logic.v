@@ -12,7 +12,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '更新租户配置。']
-@['/update_config'; post]
+@['/update_config'; post; veb.OpenApi('update_config_metadata')]
 pub fn (app &TenantConfig) update_config_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateConfigReq](ctx.req.data) or {
@@ -25,6 +25,11 @@ pub fn (app &TenantConfig) update_config_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantConfig) update_config_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateConfigReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

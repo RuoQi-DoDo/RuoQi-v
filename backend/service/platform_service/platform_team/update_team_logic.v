@@ -6,9 +6,10 @@ import json2 as json
 import model { Context }
 import common.api
 import service.team_service.team_core { UpdateTmReq, update_team_usecase }
+import dto
 
 @[description: '更新平台团队。']
-@['/update_team'; post]
+@['/update_team'; post; veb.OpenApi('update_team_metadata')]
 pub fn (app &PlatformTeam) update_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateTmReq](ctx.req.data) or {
@@ -18,4 +19,9 @@ pub fn (app &PlatformTeam) update_team_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &PlatformTeam) update_team_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateTmReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }

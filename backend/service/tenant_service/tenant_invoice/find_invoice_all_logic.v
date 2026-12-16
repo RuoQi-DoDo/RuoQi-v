@@ -8,7 +8,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '查询租户账单列表。']
-@['/find_invoice_all'; get]
+@['/find_invoice_all'; get; veb.OpenApi('find_invoice_all_metadata')]
 pub fn (app &TenantInvoice) find_invoice_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	result := find_invoice_all_usecase(mut ctx) or {
@@ -18,6 +18,10 @@ pub fn (app &TenantInvoice) find_invoice_all_handler(mut ctx Context) veb.Result
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantInvoice) find_invoice_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[[]TnInvoice](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

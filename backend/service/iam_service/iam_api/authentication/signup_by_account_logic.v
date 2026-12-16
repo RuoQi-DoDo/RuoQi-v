@@ -12,7 +12,7 @@ import common.encrypt
 
 // ═══ Handler ═══
 @[description: '使用账号密码注册。']
-@['/signup_by_account'; post]
+@['/signup_by_account'; post; veb.OpenApi('signup_by_account_metadata')]
 pub fn (app &Authentication) signup_by_account_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[SignupByAccountReq](ctx.req.data) or {
@@ -25,6 +25,11 @@ pub fn (app &Authentication) signup_by_account_handler(mut ctx Context) veb.Resu
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Authentication) signup_by_account_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[SignupByAccountReq](query: false)!
+	operation.response[SignupByAccountResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

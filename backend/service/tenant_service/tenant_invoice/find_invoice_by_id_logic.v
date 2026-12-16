@@ -10,7 +10,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '查询租户账单详情。']
-@['/find_invoice_by_id'; post]
+@['/find_invoice_by_id'; post; veb.OpenApi('find_invoice_by_id_metadata')]
 pub fn (app &TenantInvoice) find_invoice_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -23,6 +23,11 @@ pub fn (app &TenantInvoice) find_invoice_by_id_handler(mut ctx Context) veb.Resu
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantInvoice) find_invoice_by_id_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[TnInvoice](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

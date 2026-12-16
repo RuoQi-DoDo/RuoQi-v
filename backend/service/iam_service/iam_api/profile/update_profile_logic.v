@@ -11,7 +11,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '更新个人资料。']
-@['/update_profile'; post]
+@['/update_profile'; post; veb.OpenApi('update_profile_metadata')]
 pub fn (app &Profile) update_profile_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateProfileReq](ctx.req.data) or {
@@ -21,6 +21,11 @@ pub fn (app &Profile) update_profile_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Profile) update_profile_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateProfileReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

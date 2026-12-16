@@ -9,7 +9,7 @@ fn openapi_business_surface() OpenApiSurface {
 	return OpenApiSurface{
 		name:   'business'
 		label:  '商户端'
-		groups: ['business', 'shared']
+		groups: ['business', 'base', 'iam', 'fms', 'msg', 'pay']
 	}
 }
 

@@ -34,11 +34,15 @@ fn (app &Database) init_mcms_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化消息服务数据库表。']
-@['/init/init_mcms'; get]
+@['/init/init_mcms'; get; veb.OpenApi('init_mcms_metadata')]
 pub fn (app &Database) init_mcms(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	app.init_mcms_tables(mut ctx.dbpool) or {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: 'init_mcms failed: ${err}'))
 	}
 	return ctx.json(api.json_success(data: 'mcms database init Successfull'))
+}
+
+fn (app &Database) init_mcms_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[string](envelope: 'data')!
 }

@@ -10,7 +10,7 @@ import model.schema_iam { IamPlatformRole }
 import common.api
 
 @[description: '更新平台角色。']
-@['/update_role'; post]
+@['/update_role'; post; veb.OpenApi('update_role_metadata')]
 pub fn (app &PlatformRole) update_role_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdatePlatformRoleReq](ctx.req.data) or {
@@ -49,6 +49,11 @@ pub fn (app &PlatformRole) update_role_handler(mut ctx Context) veb.Result {
 		dynamic update IamPlatformRole set up_expr where id == req.id
 	} or { return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}')) }
 	return ctx.json(api.json_success(data: dto.MsgResp{ msg: 'Platform role updated' }))
+}
+
+fn (app &PlatformRole) update_role_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdatePlatformRoleReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 pub struct UpdatePlatformRoleReq {

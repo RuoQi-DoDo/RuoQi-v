@@ -1,4 +1,4 @@
-module token
+module iam_token
 
 import time
 import veb
@@ -9,13 +9,17 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除指定用户的令牌。']
-@['/delete_token_by_user'; post]
+@['/delete_token_by_user'; post; veb.OpenApi('delete_token_by_user_metadata')]
 pub fn (app &Token) delete_token_by_user_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	result := delete_token_by_user_usecase(mut ctx) or {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Token) delete_token_by_user_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[map[string]string](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

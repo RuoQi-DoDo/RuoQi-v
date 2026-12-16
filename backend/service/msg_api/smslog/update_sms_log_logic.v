@@ -11,7 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新短信日志。']
-@['/update'; post]
+@['/update'; post; veb.OpenApi('update_sms_log_metadata')]
 pub fn (app &SmsLog) update_sms_log_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +27,11 @@ pub fn (app &SmsLog) update_sms_log_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &SmsLog) update_sms_log_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateSmsLogReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

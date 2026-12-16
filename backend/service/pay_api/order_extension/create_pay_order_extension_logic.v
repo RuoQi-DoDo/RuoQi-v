@@ -12,7 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建订单扩展。']
-@['/create'; post]
+@['/create'; post; veb.OpenApi('create_pay_order_extension_metadata')]
 pub fn (app &OrderExtension) create_pay_order_extension_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +28,11 @@ pub fn (app &OrderExtension) create_pay_order_extension_handler(mut ctx Context)
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &OrderExtension) create_pay_order_extension_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreatePayOrderExtensionReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

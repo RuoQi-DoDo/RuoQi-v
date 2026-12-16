@@ -9,7 +9,7 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '查询任务日志列表。']
-@['/all'; get]
+@['/all'; get; veb.OpenApi('find_task_log_all_metadata')]
 pub fn (app &TaskLog) find_task_log_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -25,6 +25,11 @@ pub fn (app &TaskLog) find_task_log_all_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TaskLog) find_task_log_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[TaskLogListReq](query: false)!
+	operation.response[TaskLogListResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

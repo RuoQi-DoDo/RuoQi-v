@@ -10,7 +10,7 @@ import common.api
 import model { Context }
 
 @[description: '按 ID 查询云文件标签详情。']
-@['/by_id'; post]
+@['/by_id'; post; veb.OpenApi('find_fms_cloud_file_tag_by_id_metadata')]
 pub fn (app &CloudFileTag) find_fms_cloud_file_tag_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -23,6 +23,11 @@ pub fn (app &CloudFileTag) find_fms_cloud_file_tag_by_id_handler(mut ctx Context
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFileTag) find_fms_cloud_file_tag_by_id_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[FmsCloudFileTagByIdResp](envelope: 'data')!
 }
 
 pub fn find_fms_cloud_file_tag_by_id_usecase(mut ctx Context, req dto.IdReq) !FmsCloudFileTagByIdResp {

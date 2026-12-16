@@ -7,7 +7,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '发送短信验证码。']
-@['/sms_otp'; post]
+@['/sms_otp'; post; veb.OpenApi('find_sms_otp_metadata')]
 pub fn (app &Authentication) find_sms_otp_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	mut verification_service := ctx.verification_service() or {
@@ -28,6 +28,10 @@ pub fn (app &Authentication) find_sms_otp_handler(mut ctx Context) veb.Result {
 		}
 		msg:  'sms OTP generated'
 	))
+}
+
+fn (app &Authentication) find_sms_otp_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[GetOtpResp](envelope: 'data')!
 }
 
 // ═══ DTO ═══

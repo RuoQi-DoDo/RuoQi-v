@@ -35,7 +35,7 @@ fn (app &Database) init_tenant_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化租户服务数据库表。']
-@['/init/init_tenant'; get]
+@['/init/init_tenant'; get; veb.OpenApi('init_tenant_metadata')]
 pub fn (app &Database) init_tenant(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	app.init_tenant_tables(mut ctx.dbpool) or {
@@ -45,4 +45,8 @@ pub fn (app &Database) init_tenant(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: 'Tenant database init Successfull'))
+}
+
+fn (app &Database) init_tenant_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[string](envelope: 'data')!
 }

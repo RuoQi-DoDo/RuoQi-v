@@ -12,7 +12,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '创建团队。']
-@['/create_team'; post]
+@['/create_team'; post; veb.OpenApi('create_team_metadata')]
 pub fn (app &TeamCore) create_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[CreateTmReq](ctx.req.data) or {
@@ -25,6 +25,11 @@ pub fn (app &TeamCore) create_team_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TeamCore) create_team_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateTmReq](query: false)!
+	operation.response[dto.CreatedResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

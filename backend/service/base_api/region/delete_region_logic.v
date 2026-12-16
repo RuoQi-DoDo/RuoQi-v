@@ -11,7 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 列表软删除国家或地区。']
-@['/delete'; post]
+@['/delete'; post; veb.OpenApi('delete_region_metadata')]
 pub fn (app &Region) delete_region_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +28,11 @@ pub fn (app &Region) delete_region_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Region) delete_region_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.DeleteIdsReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

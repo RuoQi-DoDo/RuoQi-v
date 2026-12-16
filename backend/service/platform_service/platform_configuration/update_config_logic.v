@@ -11,7 +11,7 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新平台系统配置。']
-@['/update_config'; post]
+@['/update_config'; post; veb.OpenApi('update_config_metadata')]
 pub fn (app &PlatformConfiguration) update_config_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateConfigReq](ctx.req.data) or {
@@ -21,6 +21,11 @@ pub fn (app &PlatformConfiguration) update_config_handler(mut ctx Context) veb.R
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &PlatformConfiguration) update_config_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateConfigReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

@@ -12,7 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建支付订单。']
-@['/create'; post]
+@['/create'; post; veb.OpenApi('create_pay_order_metadata')]
 pub fn (app &Order) create_pay_order_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +28,11 @@ pub fn (app &Order) create_pay_order_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Order) create_pay_order_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreatePayOrderReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

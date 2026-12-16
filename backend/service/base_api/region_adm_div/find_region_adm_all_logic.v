@@ -10,7 +10,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按国家地区和上级行政区划分页查询下级区划。']
-@['/all'; get]
+@['/all'; get; veb.OpenApi('find_region_adm_all_metadata')]
 pub fn (app &RegionAdmDiv) find_region_adm_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -26,6 +26,11 @@ pub fn (app &RegionAdmDiv) find_region_adm_all_handler(mut ctx Context) veb.Resu
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &RegionAdmDiv) find_region_adm_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[RegionAdmListReq](query: false)!
+	operation.response[RegionAdmListResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

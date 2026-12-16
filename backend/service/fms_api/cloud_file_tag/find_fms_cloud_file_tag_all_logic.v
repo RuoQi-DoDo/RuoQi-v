@@ -9,7 +9,7 @@ import model { Context }
 import json2 as json
 
 @[description: '查询云文件标签列表。']
-@['/all'; get]
+@['/all'; get; veb.OpenApi('find_fms_cloud_file_tag_all_metadata')]
 pub fn (app &CloudFileTag) find_fms_cloud_file_tag_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[FmsCloudFileTagListReq](ctx.req.data) or {
@@ -22,6 +22,11 @@ pub fn (app &CloudFileTag) find_fms_cloud_file_tag_all_handler(mut ctx Context) 
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFileTag) find_fms_cloud_file_tag_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FmsCloudFileTagListReq](query: false)!
+	operation.response[FmsCloudFileTagListResp](envelope: 'data')!
 }
 
 pub fn find_fms_cloud_file_tag_all_usecase(mut ctx Context, req FmsCloudFileTagListReq) !FmsCloudFileTagListResp {

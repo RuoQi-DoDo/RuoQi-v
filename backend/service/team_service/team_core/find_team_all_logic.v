@@ -8,7 +8,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询团队列表。']
-@['/find_team_all'; post]
+@['/find_team_all'; post; veb.OpenApi('find_team_all_metadata')]
 pub fn (app &TeamCore) find_team_all_handler(mut ctx Context) veb.Result {
 	result := find_team_all_usecase(mut ctx, 'tenant') or {
 		return ctx.json(api.json_error(
@@ -17,6 +17,10 @@ pub fn (app &TeamCore) find_team_all_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TeamCore) find_team_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[[]TmTeam](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

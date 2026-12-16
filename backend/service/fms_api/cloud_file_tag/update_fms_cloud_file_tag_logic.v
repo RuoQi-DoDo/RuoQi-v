@@ -10,7 +10,7 @@ import common.api
 import model { Context }
 
 @[description: '更新云文件标签。']
-@['/update'; post]
+@['/update'; post; veb.OpenApi('update_fms_cloud_file_tag_metadata')]
 pub fn (app &CloudFileTag) update_fms_cloud_file_tag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateFmsCloudFileTagReq](ctx.req.data) or {
@@ -23,6 +23,11 @@ pub fn (app &CloudFileTag) update_fms_cloud_file_tag_handler(mut ctx Context) ve
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFileTag) update_fms_cloud_file_tag_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateFmsCloudFileTagReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 pub fn update_fms_cloud_file_tag_usecase(mut ctx Context, req UpdateFmsCloudFileTagReq) !dto.MsgResp {

@@ -9,7 +9,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询角色已分配的菜单。']
-@['/find_role_menus'; post]
+@['/find_role_menus'; post; veb.OpenApi('find_role_menus_metadata')]
 pub fn (app &TeamCore) find_role_menus_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[FindRolePermReq](ctx.req.data) or {
@@ -22,6 +22,11 @@ pub fn (app &TeamCore) find_role_menus_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TeamCore) find_role_menus_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FindRolePermReq](query: false)!
+	operation.response[[]TmRoleMenu](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

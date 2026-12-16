@@ -12,7 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '发送邮件。']
-@['/send_email'; post]
+@['/send_email'; post; veb.OpenApi('send_email_metadata')]
 pub fn (app &MessageSender) send_email_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +28,11 @@ pub fn (app &MessageSender) send_email_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &MessageSender) send_email_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[SendEmailReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

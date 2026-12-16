@@ -36,18 +36,22 @@ were actually registered for the selected service. `/static/openapi.json` theref
 does not need a pre-generation step, and route changes are reflected
 automatically. All four viewers consume this endpoint.
 
-The public API hierarchy, shared business response contract and JWT/AK-SK
-security are configured in `backend/route/route_openapi.v`. Every registered
-operation has a handler-local description, and controllers are grouped under
-explicit public navigation tags rather than internal module names. Operations
-currently expose their real paths and the standard business response description;
-per-handler DTO metadata can be added after the OpenAPI metadata API is redesigned.
+The public API hierarchy and JWT/AK-SK security are configured through the
+typed `veb.OpenApiDocument` API in `backend/route/runtime/openapi.v`. Parent tag
+groups are declared beside their route domains, controller tags live with their
+controllers, and `veb` collects only the tags of routes actually registered in
+the current build. Every registered operation has a handler-local description,
+and controllers are grouped under explicit public navigation tags rather than
+internal module names. Operations currently expose their real paths and the
+standard business response description. Every business handler links to a typed
+OpenAPI metadata companion beside it with `@[veb.OpenApi(...)]`, keeping request
+and response DTO schemas next to the handler implementation.
 
 ## Quick Start
 
 ### Requirements
 
-- **V language**: 0.5.2+ (typed `veb.OpenApiDocument` support)
+- **V language**: 0.5.3+ (declarative `veb` OpenAPI metadata support)
 - **Database**: MySQL 8.0+ / PostgreSQL 18+
 - **Cache**: Redis 7.0+ (optional)
 

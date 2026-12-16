@@ -12,7 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建定时任务。']
-@['/create'; post]
+@['/create'; post; veb.OpenApi('create_task_metadata')]
 pub fn (app &Task) create_task_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +28,11 @@ pub fn (app &Task) create_task_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Task) create_task_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateTaskReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

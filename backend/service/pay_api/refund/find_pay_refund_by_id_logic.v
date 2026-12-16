@@ -10,7 +10,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 查询退款详情。']
-@['/by_id'; post]
+@['/by_id'; post; veb.OpenApi('find_pay_refund_by_id_metadata')]
 pub fn (app &Refund) find_pay_refund_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -26,6 +26,11 @@ pub fn (app &Refund) find_pay_refund_by_id_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Refund) find_pay_refund_by_id_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[PayRefund](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

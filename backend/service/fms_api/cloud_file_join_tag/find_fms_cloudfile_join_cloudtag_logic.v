@@ -8,7 +8,7 @@ import model { Context }
 import json2 as json
 
 @[description: '查询云文件标签关联列表。']
-@['/all'; get]
+@['/all'; get; veb.OpenApi('find_fms_cloudfile_join_cloudtag_all_metadata')]
 pub fn (app &CloudFileJoinTag) find_fms_cloudfile_join_cloudtag_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[FmsCloudFileCloudFileTagListReq](ctx.req.data) or {
@@ -21,6 +21,11 @@ pub fn (app &CloudFileJoinTag) find_fms_cloudfile_join_cloudtag_all_handler(mut 
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFileJoinTag) find_fms_cloudfile_join_cloudtag_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FmsCloudFileCloudFileTagListReq](query: false)!
+	operation.response[FmsCloudFileCloudFileTagListResp](envelope: 'data')!
 }
 
 pub fn find_fms_cloudfile_join_cloudtag_all_usecase(mut ctx Context, req FmsCloudFileCloudFileTagListReq) !FmsCloudFileCloudFileTagListResp {

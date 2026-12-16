@@ -8,7 +8,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '查询租户产品订阅列表。']
-@['/find_subproduct_all'; get]
+@['/find_subproduct_all'; get; veb.OpenApi('find_subproduct_all_metadata')]
 pub fn (app &TenantSubProduct) find_subproduct_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	result := find_subproduct_all_usecase(mut ctx) or {
@@ -18,6 +18,10 @@ pub fn (app &TenantSubProduct) find_subproduct_all_handler(mut ctx Context) veb.
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantSubProduct) find_subproduct_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[[]TnSubProduct](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

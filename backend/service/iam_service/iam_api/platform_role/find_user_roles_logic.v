@@ -8,7 +8,7 @@ import model.schema_iam { IamPlatformUserRole }
 import common.api
 
 @[description: '查询平台运营账号的角色。']
-@['/find_user_roles'; post]
+@['/find_user_roles'; post; veb.OpenApi('find_user_roles_metadata')]
 pub fn (app &PlatformRole) find_user_roles_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[FindPlatformUserRolesReq](ctx.req.data) or {
@@ -35,6 +35,11 @@ pub fn (app &PlatformRole) find_user_roles_handler(mut ctx Context) veb.Result {
 			role_ids: rows.map(it.role_id)
 		}
 	))
+}
+
+fn (app &PlatformRole) find_user_roles_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FindPlatformUserRolesReq](query: false)!
+	operation.response[PlatformUserRolesResp](envelope: 'data')!
 }
 
 pub struct FindPlatformUserRolesReq {

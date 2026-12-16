@@ -11,7 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新云文件。']
-@['/update'; post]
+@['/update'; post; veb.OpenApi('update_fms_cloud_file_metadata')]
 pub fn (app &CloudFile) update_fms_cloud_file_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +27,11 @@ pub fn (app &CloudFile) update_fms_cloud_file_handler(mut ctx Context) veb.Resul
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFile) update_fms_cloud_file_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateFmsCloudFileReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

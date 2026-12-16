@@ -20,13 +20,13 @@ OpenAPI 和根入口；各分组 module 只负责注册自己的 Controller。
 
 ```text
 route_cfg.v
-route_openapi_tags.v
 route_openapi_test.v
 
 runtime/
   app_struct.v
   register.v
   openapi.v
+  openapi_groups.v        运行时系统根标签
   index.v
 
 shared/
@@ -37,8 +37,10 @@ shared/
   payments.v              Pay 受权只读
 
 platform/
+  openapi_groups.v        Platform 根级标签
   team.v                  Platform Team
   system/
+    openapi_groups.v      平台系统父级标签
     users.v               平台用户
     permissions.v         平台角色、权限和 API Key
     menus.v               菜单
@@ -52,6 +54,7 @@ platform/
     payments.v            支付订单、退款与异常管理
 
 business/
+  openapi_groups.v        Business 共享根标签
   tenant.v                Business 工作台上下文和 Tenant 自服务
   team.v                  Tenant Team
 
@@ -59,6 +62,14 @@ internal/
   database.v
   mcp.v
 ```
+
+## OpenAPI 标签
+
+多个路由共用的父级标签放在本域 `openapi_groups.v` 中，由路由函数调用；
+单个路由独有的分组直接写在对应路由注册函数内；
+控制器叶子标签写在控制器旁，单标签使用 `OpenApiControllerTag`，需要保留标签描述或
+声明多个标签时使用 `OpenApiTagProvider`。`veb.OpenApiDocument.add_app()` 只遍历当前
+条件编译实际注册的路由，因此不会把未启用服务的标签写入文档。
 
 ## 边界
 

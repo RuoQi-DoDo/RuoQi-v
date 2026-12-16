@@ -11,7 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新支付订单。']
-@['/update'; post]
+@['/update'; post; veb.OpenApi('update_pay_order_metadata')]
 pub fn (app &Order) update_pay_order_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +27,11 @@ pub fn (app &Order) update_pay_order_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Order) update_pay_order_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdatePayOrderReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

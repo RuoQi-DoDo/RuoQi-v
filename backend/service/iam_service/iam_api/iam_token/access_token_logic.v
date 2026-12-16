@@ -1,4 +1,4 @@
-module token
+module iam_token
 
 import time
 import rand

@@ -11,7 +11,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '移除租户成员。']
-@['/remove_member'; post]
+@['/remove_member'; post; veb.OpenApi('remove_member_metadata')]
 pub fn (app &TenantMember) remove_member_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[RemoveMemberReq](ctx.req.data) or {
@@ -24,6 +24,11 @@ pub fn (app &TenantMember) remove_member_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantMember) remove_member_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[RemoveMemberReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

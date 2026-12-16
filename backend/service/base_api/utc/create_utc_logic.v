@@ -12,7 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建 UTC 时区偏移资料。']
-@['/create'; post]
+@['/create'; post; veb.OpenApi('create_utc_metadata')]
 pub fn (app &Utc) create_utc_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +28,11 @@ pub fn (app &Utc) create_utc_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Utc) create_utc_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateUtcReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

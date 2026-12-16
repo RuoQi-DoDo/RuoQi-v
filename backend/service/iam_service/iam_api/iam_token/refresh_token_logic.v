@@ -1,4 +1,4 @@
-module token
+module iam_token
 
 import veb
 import log
@@ -9,7 +9,7 @@ import model.schema_iam { IamToken }
 import common.api
 
 @[description: '刷新访问令牌。']
-@['/refresh_token'; post]
+@['/refresh_token'; post; veb.OpenApi('refresh_token_metadata')]
 pub fn (app &Token) refresh_token_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[RefreshTokenReq](ctx.req.data) or {
@@ -22,6 +22,11 @@ pub fn (app &Token) refresh_token_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Token) refresh_token_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[RefreshTokenReq](query: false)!
+	operation.response[RefreshTokenResp](envelope: 'data')!
 }
 
 fn refresh_token_usecase(mut ctx Context, req RefreshTokenReq) !RefreshTokenResp {

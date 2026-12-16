@@ -9,7 +9,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按排序号查询全部 UTC 时区偏移。']
-@['/all'; get]
+@['/all'; get; veb.OpenApi('find_utc_all_metadata')]
 pub fn (app &Utc) find_utc_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -21,6 +21,10 @@ pub fn (app &Utc) find_utc_all_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Utc) find_utc_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[UtcListResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

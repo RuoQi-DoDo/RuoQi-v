@@ -9,7 +9,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询当前用户可访问的租户。']
-@['/my_tenants'; get]
+@['/my_tenants'; get; veb.OpenApi('find_my_tenants_metadata')]
 pub fn (app &Tenant) find_my_tenants_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	result := find_my_tenants_usecase(mut ctx) or {
@@ -19,6 +19,10 @@ pub fn (app &Tenant) find_my_tenants_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Tenant) find_my_tenants_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[[]MyTenantPortals](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

@@ -9,7 +9,7 @@ import common.api
 import model { Context }
 
 @[description: '创建云文件标签关联。']
-@['/create'; post]
+@['/create'; post; veb.OpenApi('create_fms_cloudfile_join_cloudtag_metadata')]
 pub fn (app &CloudFileJoinTag) create_fms_cloudfile_join_cloudtag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[CreateFmsCloudFileCloudFileTagReq](ctx.req.data) or {
@@ -22,6 +22,11 @@ pub fn (app &CloudFileJoinTag) create_fms_cloudfile_join_cloudtag_handler(mut ct
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFileJoinTag) create_fms_cloudfile_join_cloudtag_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateFmsCloudFileCloudFileTagReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 pub fn create_fms_cloudfile_join_cloudtag_usecase(mut ctx Context, req CreateFmsCloudFileCloudFileTagReq) !dto.MsgResp {

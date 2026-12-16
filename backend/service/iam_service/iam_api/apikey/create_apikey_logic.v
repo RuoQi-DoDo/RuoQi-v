@@ -36,7 +36,7 @@ pub struct CreateApiKeyResp {
 }
 
 @[description: '创建 API Key。']
-@['/create'; post]
+@['/create'; post; veb.OpenApi('create_apikey_metadata')]
 pub fn (app &ApiKey) create_apikey_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[CreateApiKeyReq](ctx.req.data) or {
@@ -46,6 +46,11 @@ pub fn (app &ApiKey) create_apikey_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: &result))
+}
+
+fn (app &ApiKey) create_apikey_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateApiKeyReq](query: false)!
+	operation.response[CreateApiKeyResp](envelope: 'data')!
 }
 
 fn create_apikey_usecase(mut ctx Context, req CreateApiKeyReq) !CreateApiKeyResp {

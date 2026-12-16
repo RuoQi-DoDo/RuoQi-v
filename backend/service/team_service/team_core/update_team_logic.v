@@ -11,7 +11,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '更新团队。']
-@['/update_team'; post]
+@['/update_team'; post; veb.OpenApi('update_team_metadata')]
 pub fn (app &TeamCore) update_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateTmReq](ctx.req.data) or {
@@ -24,6 +24,11 @@ pub fn (app &TeamCore) update_team_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TeamCore) update_team_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateTmReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

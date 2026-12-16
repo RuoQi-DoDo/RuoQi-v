@@ -4,7 +4,8 @@ import json2
 import net.http
 import veb
 import model { Context }
-import route.runtime { AliasApp }
+import route.runtime { AliasApp, setup_openapi_document }
+import route.platform.system as platform_system_routes
 import service.fms_api.cloud_file { FmsCloudFileData }
 import service.pay_api.demo_order { PayDemoOrderData }
 
@@ -40,7 +41,7 @@ fn test_runtime_openapi_uses_registered_routes() {
 		locale: unsafe { nil }
 	}
 	setup_conditional_routes(mut app, mut ctx)
-	app.setup_openapi_document(openapi_tags())!
+	setup_openapi_document(mut app)!
 
 	raw := json2.decode[json2.Any](app.openapi_document.json(false)!)!
 	assert openapi_test_at(raw, 'openapi').str() == '3.2.0'
@@ -54,9 +55,35 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert openapi_test_at(currency_create, 'security').as_array().len == 2
 	assert openapi_test_at(currency_create, 'responses').as_map().keys() == ['200']
 	assert openapi_test_at(currency_create, 'responses', '200', 'description').str() == '业务响应。即使业务处理失败，状态码也为 200，并通过非零业务码表示错误。'
+	assert openapi_test_at(currency_create, 'requestBody', 'content', 'application/json',
+		'schema', '$ref').str() == '#/components/schemas/currency.CreateCurrencyReq'
+	assert openapi_test_at(currency_create, 'responses', '200', 'content',
+		'application/json', 'schema', 'properties', 'data', '$ref').str() == '#/components/schemas/dto.MsgResp'
 	shared_currency := openapi_test_at(raw, 'paths', '/base/currency/all', 'get')
 	assert openapi_test_at(shared_currency, 'tags').as_array().map(it.str()) == ['base.currency']
 	assert openapi_test_at(shared_currency, 'security').as_array().len == 0
+	assert openapi_test_at(shared_currency, 'requestBody', 'content', 'application/json',
+		'schema', '$ref').str() == '#/components/schemas/currency.CurrencyListReq'
+	assert openapi_test_at(shared_currency, 'responses', '200', 'content',
+		'application/json', 'schema', 'properties', 'data', '$ref').str() == '#/components/schemas/currency.CurrencyListResp'
+
+	email_log_delete := openapi_test_at(raw, 'paths',
+		'/platform/system/messaging/email-logs/delete', 'post')
+	assert openapi_test_at(email_log_delete, 'requestBody', 'content', 'application/json',
+		'schema', '$ref').str() == '#/components/schemas/dto.DeleteIdsReq'
+	assert openapi_test_at(email_log_delete, 'responses', '200', 'content',
+		'application/json', 'schema', 'properties', 'data', '$ref').str() == '#/components/schemas/dto.MsgResp'
+
+	platform_team_add := openapi_test_at(raw, 'paths', '/platform/teams/add_member', 'post')
+	assert openapi_test_at(platform_team_add, 'requestBody', 'content', 'application/json',
+		'schema', '$ref').str() == '#/components/schemas/team_core.AddMemberReq'
+	assert openapi_test_at(platform_team_add, 'responses', '200', 'content',
+		'application/json', 'schema', 'properties', 'data', '$ref').str() == '#/components/schemas/team_core.AddMemberResp'
+
+	utc_read := openapi_test_at(raw, 'paths', '/base/utc/all', 'get')
+	assert 'requestBody' !in utc_read.as_map()
+	assert openapi_test_at(utc_read, 'responses', '200', 'content', 'application/json',
+		'schema', 'properties', 'data', '$ref').str() == '#/components/schemas/utc.UtcListResp'
 
 	user_create := openapi_test_at(raw, 'paths', '/platform/system/users/create_user', 'post')
 	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['platform.system.users']
@@ -117,35 +144,49 @@ fn test_runtime_openapi_uses_registered_routes() {
 	currency_tag := tags.filter(openapi_test_at(it, 'name').str() == 'base.currency')[0]
 	assert openapi_test_at(currency_tag, 'parent').str() == 'base'
 	assert openapi_test_at(currency_tag, 'summary').str() == '货币'
+	assert openapi_test_at(currency_tag, 'description').str() == '基础货币资料查询。'
 	assert openapi_test_at(currency_tag, 'kind').str() == 'nav'
 	business_team_tag := tags.filter(openapi_test_at(it, 'name').str() == 'business.team')[0]
 	assert openapi_test_at(business_team_tag, 'parent').str() == 'business'
 	platform_team_tag := tags.filter(openapi_test_at(it, 'name').str() == 'platform.team')[0]
 	assert openapi_test_at(platform_team_tag, 'parent').str() == 'platform'
-
-	mut controller_tags := map[string][]string{}
-	for definition in openapi_tags() {
-		for controller in definition.controllers {
-			controller_tags[controller] << definition.name
-		}
-	}
+	system_docs_tag := tags.filter(openapi_test_at(it, 'name').str() == 'system.docs')[0]
+	assert openapi_test_at(system_docs_tag, 'description').str() == 'API 文档、健康入口和本地化辅助接口。'
 
 	// The /openapi.json endpoint is itself captured from the dispatcher.
 	assert '/static/openapi.json' in openapi_test_at(raw, 'paths').as_map()
 	assert openapi_test_at(raw, 'paths', '/static/openapi.json', 'get',
 		'tags').as_array().map(it.str()) == ['system.docs']
 
+	mut missing_tag_controllers := []string{}
+	mut service_operations := 0
+	mut documented_requests := 0
 	for route in veb.route_info[AliasApp, Context](app)! {
 		for method in route.methods {
 			operation := openapi_test_at(raw, 'paths', route.path, method.str().to_lower())
 			operation_tags := openapi_test_at(operation, 'tags').as_array()
 			assert operation_tags.len == 1
-			assert route.controller in controller_tags, 'missing OpenAPI tag for controller ${route.controller}'
-			assert operation_tags.map(it.str()) == controller_tags[route.controller]
+			if operation_tags[0].str() == route.controller && route.controller !in missing_tag_controllers {
+				missing_tag_controllers << route.controller
+			}
 			assert openapi_test_at(operation, 'description').str() != ''
 			assert openapi_test_at(operation, 'security').as_array().len in [0, 2]
+			if !route.controller.ends_with('AliasApp')
+				&& !route.controller.ends_with('BaseMcp') {
+				service_operations++
+				if 'requestBody' in operation.as_map() {
+					documented_requests++
+				}
+				response_200 := openapi_test_at(operation, 'responses', '200').as_map()
+				assert 'content' in response_200, 'missing response schema for ${route.controller}.${route.name} ${method}'
+				assert 'application/json' in openapi_test_at(operation, 'responses', '200',
+					'content').as_map()
+			}
 		}
 	}
+	assert missing_tag_controllers.len == 0, 'missing declarative OpenAPI tags for controllers: ${missing_tag_controllers}'
+	assert service_operations == 244
+	assert documented_requests == 215
 
 	for viewer_url in ['/static/rapidoc', '/static/redoc', '/static/sleapidoc', '/static/scalar'] {
 		viewer_response := veb.render_request[AliasApp, Context](mut app, http.Request{
@@ -235,4 +276,25 @@ fn test_runtime_openapi_uses_registered_routes() {
 		url: '/static/500'
 	})!
 	assert internal_error.res.status() == .internal_server_error
+}
+
+fn test_runtime_openapi_collects_tags_from_registered_routes_only() {
+	mut app := &AliasApp{}
+	mut ctx := &Context{
+		dbpool: unsafe { nil }
+		config: unsafe { nil }
+		locale: unsafe { nil }
+	}
+	platform_system_routes.routes_platform_system_jobs(mut app, mut ctx)
+	setup_openapi_document(mut app)!
+
+	raw := json2.decode[json2.Any](app.openapi_document.json(false)!)!
+	paths := openapi_test_at(raw, 'paths').as_map()
+	assert '/job/task/create' in paths
+	assert '/iam/auth/login_by_account' !in paths
+	assert '/platform/system/users/create_user' !in paths
+
+	mut tag_names := openapi_test_at(raw, 'tags').as_array().map(openapi_test_at(it, 'name').str())
+	tag_names.sort()
+	assert tag_names == ['job', 'job.task', 'job.task_log', 'system', 'system.docs']
 }

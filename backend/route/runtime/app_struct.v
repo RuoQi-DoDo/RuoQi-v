@@ -15,19 +15,28 @@ pub mut:
 	// Surface documents are filtered from the complete route document at startup.
 	// Keys are platform, business, shared and internal.
 	openapi_surface_json map[string]string
-	// Controller ownership is recorded at registration time, so surface
-	// documents do not depend on URL prefixes.
-	openapi_controller_groups map[string]string
 	// Passed directly to veb.OpenApiConfig.controller_security.
 	openapi_controller_security map[string][]map[string][]string = map[string][]map[string][]string{}
 }
 
+@[veb.OpenApiTagProvider]
+fn (app &AliasApp) openapi_tags() []veb.OpenApiTagConfig {
+	return [
+		veb.OpenApiTagConfig{
+			name:        'system.docs'
+			summary:     '文档与入口'
+			description: 'API 文档、健康入口和本地化辅助接口。'
+			parent:      'system'
+		},
+	]
+}
+
 // init_server stores the veb server handle for graceful shutdown.
-pub fn (mut app AliasApp) init_server(server &veb.Server) {
+pub fn init_server(mut app AliasApp, server &veb.Server) {
 	app.server = server
 }
 
 // request_shutdown notifies the main app lifecycle once without blocking.
-pub fn (app &AliasApp) request_shutdown() {
+pub fn request_shutdown(app &AliasApp) {
 	app.shutdown_signal.try_push(true)
 }

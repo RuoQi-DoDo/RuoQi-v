@@ -33,17 +33,19 @@ example/    # 后端示例
 服务启动时会把当前条件编译分支实际注册的路由构造成 `veb.OpenApiDocument`，
 因此 `/static/openapi.json` 不需要提前生成，增删路由会自动同步。四个查看器共用该端点。
 
-公开 API 层级、统一业务响应和 JWT/AK-SK 安全方案在
-`backend/route/route_openapi.v` 中集中配置。所有已注册接口都有说明，控制器会归入
+公开 API 层级和 JWT/AK-SK 安全方案通过 `backend/route/runtime/openapi.v` 中的强类型
+`veb.OpenApiDocument` API 配置。父级标签在对应路由域旁声明，控制器标签写在控制器旁，
+`veb` 只自动收集当前条件编译实际注册路由的标签。所有已注册接口都有说明，控制器会归入
 显式的公开导航标签，不再直接暴露内部模块名。接口说明由各路由处理器上的
 `@[description]` 提供，当前接口会生成真实路径和标准的业务响应说明；逐处理器的
-DTO 元数据将在 OpenAPI 元数据 API 调整后重新接入。
+请求/响应 DTO 元数据通过 `@[veb.OpenApi(...)]` 关联到同文件 companion 方法，
+与 Handler 实现放在一起维护。
 
 ## 快速开始
 
 ### 环境要求
 
-- **V 语言**: 0.5.2+（支持强类型 `veb.OpenApiDocument`）
+- **V 语言**: 0.5.3+（支持声明式 `veb` OpenAPI 元数据收集）
 - **数据库**: MySQL 8.0+ / PostgreSQL 18+
 - **缓存**: Redis 7.0+ (可选)
 

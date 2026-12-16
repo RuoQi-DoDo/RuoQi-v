@@ -6,7 +6,7 @@ import common.api
 import model { Context }
 
 @[description: '初始化全部数据库表。']
-@['/init/all_database'; get]
+@['/init/all_database'; get; veb.OpenApi('init_all_metadata')]
 pub fn (app &Database) init_all(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -40,4 +40,8 @@ pub fn (app &Database) init_all(mut ctx Context) veb.Result {
 
 	log.debug('Database init_all success')
 	return ctx.json(api.json_success(data: 'all database init Successfull'))
+}
+
+fn (app &Database) init_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[string](envelope: 'data')!
 }

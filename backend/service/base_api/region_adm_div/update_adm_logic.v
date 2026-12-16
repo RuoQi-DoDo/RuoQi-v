@@ -11,7 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 更新行政区划资料。']
-@['/update'; post]
+@['/update'; post; veb.OpenApi('update_adm_metadata')]
 pub fn (app &RegionAdmDiv) update_adm_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +27,11 @@ pub fn (app &RegionAdmDiv) update_adm_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &RegionAdmDiv) update_adm_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateAdmReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

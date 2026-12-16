@@ -5,13 +5,25 @@ import mcp
 import net.http
 import veb
 import model { App, Context }
-import route.runtime { AliasApp }
+import route.runtime { AliasApp, register_routes_no_auth }
 
 // BaseMcp — 基础资料 MCP 服务的 HTTP 控制器（Streamable HTTP，挂载在 /mcp）。
 pub struct BaseMcp {
 	App
 pub mut:
 	mcp_server &mcp.Server = unsafe { nil }
+}
+
+@[veb.OpenApiTagProvider]
+fn (app &BaseMcp) openapi_tags() []veb.OpenApiTagConfig {
+	return [
+		veb.OpenApiTagConfig{
+			name:        'system.mcp'
+			summary:     'MCP'
+			description: '基础资料 MCP Streamable HTTP 入口。'
+			parent:      'system'
+		},
+	]
 }
 
 // index — /mcp 上的 GET / POST / DELETE（MCP Streamable HTTP）。
@@ -58,17 +70,5 @@ pub fn routes_internal_mcp(mut app AliasApp, mut ctx Context) {
 	mut ctrl := &BaseMcp{
 		mcp_server: app.mcp_server
 	}
-	app.register_routes_no_auth[BaseMcp](mut ctrl, '/mcp', 'internal', mut ctx)
-}
-
-pub fn openapi_tags_internal_mcp() []veb.OpenApiTagConfig {
-	return [
-		veb.OpenApiTagConfig{
-			name:        'system.mcp'
-			summary:     'MCP'
-			description: '基础资料 MCP Streamable HTTP 入口。'
-			parent:      'system'
-			controllers: [typeof(BaseMcp{}).name.trim_left('&')]
-		},
-	]
+	register_routes_no_auth[BaseMcp](mut app, mut ctrl, '/mcp', mut ctx)
 }

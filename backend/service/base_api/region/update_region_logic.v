@@ -11,7 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 更新国家或地区资料。']
-@['/update'; post]
+@['/update'; post; veb.OpenApi('update_region_metadata')]
 pub fn (app &Region) update_region_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +27,11 @@ pub fn (app &Region) update_region_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Region) update_region_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateRegionReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

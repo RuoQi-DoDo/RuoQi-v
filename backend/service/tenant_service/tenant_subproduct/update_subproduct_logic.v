@@ -11,7 +11,7 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新租户产品订阅。']
-@['/update_subproduct'; post]
+@['/update_subproduct'; post; veb.OpenApi('update_subproduct_metadata')]
 pub fn (app &TenantSubProduct) update_subproduct_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateSubProductReq](ctx.req.data) or {
@@ -24,6 +24,11 @@ pub fn (app &TenantSubProduct) update_subproduct_handler(mut ctx Context) veb.Re
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantSubProduct) update_subproduct_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateSubProductReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

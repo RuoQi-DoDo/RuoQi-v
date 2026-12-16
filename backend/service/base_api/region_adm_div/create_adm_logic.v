@@ -12,7 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建国家或地区下级行政区划。']
-@['/create'; post]
+@['/create'; post; veb.OpenApi('create_adm_metadata')]
 pub fn (app &RegionAdmDiv) create_adm_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +28,11 @@ pub fn (app &RegionAdmDiv) create_adm_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &RegionAdmDiv) create_adm_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateAdmReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══
