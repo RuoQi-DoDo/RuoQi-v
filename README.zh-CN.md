@@ -28,6 +28,11 @@ example/    # 后端示例
 | `http://localhost:9009/static/scalar`       | Scalar             | 现代化 UI、内置 API 测试、代码示例    |
 | `http://localhost:9009/static/openapi.json` | OpenAPI 3.2 JSON | veb 从已注册路由实时生成的规范数据     |
 
+Scalar 的浏览器构建已内置在
+`backend/static/openapi/vendor/scalar-api-reference-1.88.1.js`，并通过
+`/static/openapi/vendor/scalar-api-reference-1.88.1.js` 提供。打开 Scalar
+不再需要从公共 CDN 下载 JavaScript。其余三个查看器仍使用各自的 CDN。
+
 ### 路由平面分面
 
 四种查看器都支持 `?surface=` 参数；不传时显示完整文档。分面参数通过白名单映射到对应的

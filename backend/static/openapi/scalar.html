@@ -251,7 +251,7 @@
 	<div id="app"></div>
 
 	<!-- Load the Scalar API Reference script -->
-	<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+	<script src="/static/openapi/vendor/scalar-api-reference-1.88.1.js"></script>
 
 	<!-- Initialize the Scalar API Reference -->
 	<script>
@@ -283,6 +283,8 @@
 			mcp: { disabled: true },
 			// 隐藏 "Open API Client" 按钮
 			hideClientButton: true,
+			// 文档页不发送遥测请求
+			telemetry: false,
 		})
 	</script>
 

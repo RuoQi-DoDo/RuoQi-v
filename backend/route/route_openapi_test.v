@@ -207,6 +207,14 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert index_html.contains('/static/scalar?surface=platform')
 	assert index_html.contains('/static/rapidoc?surface=business')
 	assert index_html.contains('/static/rapidoc?surface=platform')
+	scalar_html := os.read_file(os.join_path('static', 'openapi', 'scalar.html'))!
+	assert scalar_html.contains('/static/openapi/vendor/scalar-api-reference-1.88.1.js')
+	assert !scalar_html.contains('cdn.jsdelivr.net')
+	scalar_script := veb.render_request[AliasApp, Context](mut app, http.Request{
+		url: '/static/openapi/vendor/scalar-api-reference-1.88.1.js'
+	})!
+	assert scalar_script.return_type == .file
+	assert scalar_script.res.header.get(.cache_control) or { '' } == 'public, max-age=31536000, immutable'
 	response := veb.render_request[AliasApp, Context](mut app, http.Request{
 		url: '/static/openapi.json'
 	})!

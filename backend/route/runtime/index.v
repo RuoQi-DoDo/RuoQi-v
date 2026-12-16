@@ -89,6 +89,14 @@ fn (app &AliasApp) scalar(mut ctx Context) veb.Result {
 	return ctx.file(os.join_path(os.getwd(), 'static', 'openapi', 'scalar.html'))
 }
 
+@[description: '返回内置的 Scalar API Reference 浏览器脚本。']
+@['/static/openapi/vendor/scalar-api-reference-1.88.1.js'; get]
+fn (app &AliasApp) scalar_api_reference_js(mut ctx Context) veb.Result {
+	ctx.set_header(.cache_control, 'public, max-age=31536000, immutable')
+	return ctx.file(os.join_path(os.getwd(), 'static', 'openapi', 'vendor',
+		'scalar-api-reference-1.88.1.js'))
+}
+
 // curl -H "Accept-Language: zh" --compressed http://localhost:9009/locale/debug
 @[description: '返回完整的语言翻译调试数据。']
 @['/locale/debug'; get]
