@@ -12,6 +12,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '创建租户产品订阅。']
+@[veb.OpenApiSummary('创建租户产品订阅')]
 @['/create_subproduct'; post; veb.OpenApi('create_subproduct_metadata')]
 pub fn (app &TenantSubProduct) create_subproduct_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

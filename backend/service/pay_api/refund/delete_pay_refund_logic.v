@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '删除退款。']
+@[veb.OpenApiSummary('删除退款')]
 @['/delete'; post; veb.OpenApi('delete_pay_refund_metadata')]
 pub fn (app &Refund) delete_pay_refund_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

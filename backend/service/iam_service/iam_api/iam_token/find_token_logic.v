@@ -8,6 +8,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询令牌列表。']
+@[veb.OpenApiSummary('查询令牌列表')]
 @['/find_token_all'; post; veb.OpenApi('find_token_all_metadata')]
 pub fn (app &Token) find_token_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

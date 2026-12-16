@@ -9,6 +9,7 @@ import service.team_service.team_core { FindRolePermReq, find_role_menus_usecase
 import model.schema_team { TmRoleMenu }
 
 @[description: '查询平台团队角色已分配的菜单。']
+@[veb.OpenApiSummary('查询平台团队角色已分配的菜单')]
 @['/find_role_menus'; post; veb.OpenApi('find_role_menus_metadata')]
 pub fn (app &PlatformTeam) find_role_menus_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

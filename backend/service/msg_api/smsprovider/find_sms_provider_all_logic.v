@@ -10,6 +10,7 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '查询短信提供商列表。']
+@[veb.OpenApiSummary('查询短信提供商列表')]
 @['/all'; get; veb.OpenApi('find_sms_provider_all_metadata')]
 pub fn (app &SmsProvider) find_sms_provider_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

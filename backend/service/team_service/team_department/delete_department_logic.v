@@ -11,6 +11,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除团队部门。']
+@[veb.OpenApiSummary('删除团队部门')]
 @['/delete_department'; post; veb.OpenApi('delete_department_metadata')]
 pub fn (app &TeamDepartment) delete_department_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

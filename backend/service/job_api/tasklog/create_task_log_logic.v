@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建任务日志。']
+@[veb.OpenApiSummary('创建任务日志')]
 @['/create'; post; veb.OpenApi('create_task_log_metadata')]
 pub fn (app &TaskLog) create_task_log_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

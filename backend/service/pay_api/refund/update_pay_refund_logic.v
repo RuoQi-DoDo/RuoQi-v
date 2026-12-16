@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新退款。']
+@[veb.OpenApiSummary('更新退款')]
 @['/update'; post; veb.OpenApi('update_pay_refund_metadata')]
 pub fn (app &Refund) update_pay_refund_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

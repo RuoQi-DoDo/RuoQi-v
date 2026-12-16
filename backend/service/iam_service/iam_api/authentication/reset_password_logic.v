@@ -11,6 +11,7 @@ import common.encrypt
 
 // ═══ Handler ═══
 @[description: '重置用户密码。']
+@[veb.OpenApiSummary('重置用户密码')]
 @['/reset_password'; post; veb.OpenApi('reset_password_metadata')]
 pub fn (app &Authentication) reset_password_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

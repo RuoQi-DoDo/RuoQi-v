@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '添加团队成员。']
+@[veb.OpenApiSummary('添加团队成员')]
 @['/add_member'; post; veb.OpenApi('add_member_metadata')]
 pub fn (app &TeamCore) add_member_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

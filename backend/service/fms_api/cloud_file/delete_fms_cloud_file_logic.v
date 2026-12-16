@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '删除云文件。']
+@[veb.OpenApiSummary('删除云文件')]
 @['/delete'; post; veb.OpenApi('delete_fms_cloud_file_metadata')]
 pub fn (app &CloudFile) delete_fms_cloud_file_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

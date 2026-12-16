@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建系统支持的语言。']
+@[veb.OpenApiSummary('创建系统支持的语言')]
 @['/create'; post; veb.OpenApi('create_language_metadata')]
 pub fn (app &Language) create_language_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

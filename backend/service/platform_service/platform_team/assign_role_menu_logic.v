@@ -9,6 +9,7 @@ import service.team_service.team_core { AssignRoleMenuReq, assign_role_menu_usec
 import dto
 
 @[description: '为平台团队角色分配菜单。']
+@[veb.OpenApiSummary('为平台团队角色分配菜单')]
 @['/assign_role_menu'; post; veb.OpenApi('assign_role_menu_metadata')]
 pub fn (app &PlatformTeam) assign_role_menu_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

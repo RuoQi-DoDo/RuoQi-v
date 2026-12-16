@@ -10,6 +10,7 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '查询文件标签列表。']
+@[veb.OpenApiSummary('查询文件标签列表')]
 @['/all'; get; veb.OpenApi('find_fms_file_tag_all_metadata')]
 pub fn (app &FileTag) find_fms_file_tag_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

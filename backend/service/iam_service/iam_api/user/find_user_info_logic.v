@@ -8,6 +8,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询指定用户信息。']
+@[veb.OpenApiSummary('查询指定用户信息')]
 @['/find_user_info'; post; veb.OpenApi('find_user_info_metadata')]
 pub fn (app &User) find_user_info_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

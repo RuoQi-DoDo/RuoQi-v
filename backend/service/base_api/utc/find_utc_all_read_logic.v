@@ -6,6 +6,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询 UTC 时区偏移。']
+@[veb.OpenApiSummary('只读查询 UTC 时区偏移')]
 @['/all'; get; veb.OpenApi('find_utc_all_read_metadata')]
 pub fn (app &UtcRead) find_utc_all_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

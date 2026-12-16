@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除平台数据字典。']
+@[veb.OpenApiSummary('删除平台数据字典')]
 @['/delete_detail'; post; veb.OpenApi('delete_detail_metadata')]
 pub fn (app &PlatformDictionary) delete_detail_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

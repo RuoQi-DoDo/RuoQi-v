@@ -9,6 +9,7 @@ import service.team_service.team_position { FindPositionAllReq, find_position_al
 import model.schema_team { TmPosition }
 
 @[description: '查询平台团队岗位。']
+@[veb.OpenApiSummary('查询平台团队岗位')]
 @['/find_position_all'; post; veb.OpenApi('find_position_all_metadata')]
 pub fn (app &PlatformTeam) find_position_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

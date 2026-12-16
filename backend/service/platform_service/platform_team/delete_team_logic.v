@@ -9,6 +9,7 @@ import common.api
 import service.team_service.team_core { delete_team_usecase }
 
 @[description: '删除平台团队。']
+@[veb.OpenApiSummary('删除平台团队')]
 @['/delete_team'; post; veb.OpenApi('delete_team_metadata')]
 pub fn (app &PlatformTeam) delete_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

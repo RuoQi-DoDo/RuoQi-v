@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建短信提供商。']
+@[veb.OpenApiSummary('创建短信提供商')]
 @['/create'; post; veb.OpenApi('create_sms_provider_metadata')]
 pub fn (app &SmsProvider) create_sms_provider_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

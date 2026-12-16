@@ -7,6 +7,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询本地文件列表。']
+@[veb.OpenApiSummary('只读查询本地文件列表')]
 @['/all'; get; veb.OpenApi('find_fms_file_all_read_metadata')]
 pub fn (app &FileRead) find_fms_file_all_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

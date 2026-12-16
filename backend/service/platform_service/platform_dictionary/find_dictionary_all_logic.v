@@ -8,6 +8,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询字典列表。']
+@[veb.OpenApiSummary('查询字典列表')]
 @['/find_dictionary_all'; post; veb.OpenApi('find_dictionary_all_metadata')]
 pub fn (app &PlatformDictionary) find_dictionary_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

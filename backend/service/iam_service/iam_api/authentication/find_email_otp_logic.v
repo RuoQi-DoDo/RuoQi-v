@@ -7,6 +7,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '发送邮箱验证码。']
+@[veb.OpenApiSummary('发送邮箱验证码')]
 @['/email_otp'; post; veb.OpenApi('find_email_otp_metadata')]
 pub fn (app &Authentication) find_email_otp_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

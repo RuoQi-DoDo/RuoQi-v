@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新File。']
+@[veb.OpenApiSummary('更新File')]
 @['/update'; post; veb.OpenApi('update_fms_file_metadata')]
 pub fn (app &File) update_fms_file_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

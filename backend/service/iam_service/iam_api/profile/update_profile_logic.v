@@ -11,6 +11,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '更新个人资料。']
+@[veb.OpenApiSummary('更新个人资料')]
 @['/update_profile'; post; veb.OpenApi('update_profile_metadata')]
 pub fn (app &Profile) update_profile_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

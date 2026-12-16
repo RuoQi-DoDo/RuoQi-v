@@ -10,6 +10,7 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '查询定时任务列表。']
+@[veb.OpenApiSummary('查询定时任务列表')]
 @['/all'; get; veb.OpenApi('find_task_all_metadata')]
 pub fn (app &Task) find_task_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

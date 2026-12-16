@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新短信日志。']
+@[veb.OpenApiSummary('更新短信日志')]
 @['/update'; post; veb.OpenApi('update_sms_log_metadata')]
 pub fn (app &SmsLog) update_sms_log_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

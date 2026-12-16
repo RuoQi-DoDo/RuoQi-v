@@ -8,6 +8,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '查询平台 API 列表。']
+@[veb.OpenApiSummary('查询平台 API 列表')]
 @['/find_api_all'; post; veb.OpenApi('find_api_all_metadata')]
 pub fn (app &PlatformApi) find_api_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

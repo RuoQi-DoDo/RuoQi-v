@@ -12,6 +12,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '创建平台菜单。']
+@[veb.OpenApiSummary('创建平台菜单')]
 @['/create_menu'; post; veb.OpenApi('create_menu_metadata')]
 pub fn (app &PlatformMenu) create_menu_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -11,6 +11,7 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新团队岗位。']
+@[veb.OpenApiSummary('更新团队岗位')]
 @['/update_position'; post; veb.OpenApi('update_position_metadata')]
 pub fn (app &TeamPosition) update_position_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -12,6 +12,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '创建平台系统配置。']
+@[veb.OpenApiSummary('创建平台系统配置')]
 @['/create_config'; post; veb.OpenApi('create_config_metadata')]
 pub fn (app &PlatformConfiguration) create_config_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -10,6 +10,7 @@ import common.api
 import model { Context }
 
 @[description: '删除云文件标签。']
+@[veb.OpenApiSummary('删除云文件标签')]
 @['/delete'; post; veb.OpenApi('delete_fms_cloud_file_tag_metadata')]
 pub fn (app &CloudFileTag) delete_fms_cloud_file_tag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

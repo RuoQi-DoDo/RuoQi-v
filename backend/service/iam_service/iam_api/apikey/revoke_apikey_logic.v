@@ -9,6 +9,7 @@ import common.api
 import model.schema_iam { IamApiKey }
 
 @[description: '撤销 API Key。']
+@[veb.OpenApiSummary('撤销 API Key')]
 @['/revoke'; post; veb.OpenApi('revoke_apikey_metadata')]
 pub fn (app &ApiKey) revoke_apikey_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

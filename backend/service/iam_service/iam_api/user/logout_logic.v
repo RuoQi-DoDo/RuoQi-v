@@ -9,6 +9,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '退出当前登录会话。']
+@[veb.OpenApiSummary('退出当前登录会话')]
 @['/logout'; get; post; veb.OpenApi('logout_metadata')]
 pub fn (app &User) logout_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

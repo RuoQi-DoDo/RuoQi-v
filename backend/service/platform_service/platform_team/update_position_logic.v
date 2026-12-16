@@ -9,6 +9,7 @@ import service.team_service.team_position { UpdatePositionReq, update_position_u
 import dto
 
 @[description: '更新平台团队岗位。']
+@[veb.OpenApiSummary('更新平台团队岗位')]
 @['/update_position'; post; veb.OpenApi('update_position_metadata')]
 pub fn (app &PlatformTeam) update_position_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

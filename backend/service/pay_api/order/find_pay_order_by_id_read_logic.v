@@ -9,6 +9,7 @@ import common.api
 import model.schema_pay { PayOrder }
 
 @[description: '只读查询支付订单详情。']
+@[veb.OpenApiSummary('只读查询支付订单详情')]
 @['/by_id'; post; veb.OpenApi('find_pay_order_by_id_read_metadata')]
 pub fn (app &OrderRead) find_pay_order_by_id_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

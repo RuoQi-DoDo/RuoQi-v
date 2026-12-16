@@ -7,6 +7,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询退款。']
+@[veb.OpenApiSummary('只读查询退款')]
 @['/all'; get; veb.OpenApi('find_pay_refund_all_read_metadata')]
 pub fn (app &RefundRead) find_pay_refund_all_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

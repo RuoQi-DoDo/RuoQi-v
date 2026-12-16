@@ -52,6 +52,7 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert openapi_test_at(currency_create, 'tags').as_array().map(it.str()) == [
 		'platform.system.base.currency',
 	]
+	assert openapi_test_at(currency_create, 'summary').str() == '创建基础货币，写入 ISO 代码、名称、汇率和启用状态'
 	assert openapi_test_at(currency_create, 'description').str() == '创建基础货币，写入 ISO 代码、名称、汇率和启用状态。'
 	assert openapi_test_at(currency_create, 'security').as_array().len == 2
 	assert openapi_test_at(currency_create, 'responses').as_map().keys() == ['200']
@@ -85,6 +86,9 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert 'requestBody' !in utc_read.as_map()
 	assert openapi_test_at(utc_read, 'responses', '200', 'content', 'application/json',
 		'schema', 'properties', 'data', '$ref').str() == '#/components/schemas/utc.UtcListResp'
+
+	menu_list := openapi_test_at(raw, 'paths', '/platform/system/menus/find_menu_all', 'post')
+	assert openapi_test_at(menu_list, 'summary').str() == '查询菜单列表'
 
 	user_create := openapi_test_at(raw, 'paths', '/platform/system/users/create_user', 'post')
 	assert openapi_test_at(user_create, 'tags').as_array().map(it.str()) == ['platform.system.users']
@@ -170,6 +174,9 @@ fn test_runtime_openapi_uses_registered_routes() {
 			if operation_tags[0].str() == route.controller && route.controller !in missing_tag_controllers {
 				missing_tag_controllers << route.controller
 			}
+			summary := openapi_test_at(operation, 'summary').str()
+			assert summary != '', 'missing OpenAPI summary for ${route.controller}.${route.name} ${method}'
+			assert !summary.contains('_handler'), 'OpenAPI summary exposes handler name: ${summary}'
 			assert openapi_test_at(operation, 'description').str() != ''
 			assert openapi_test_at(operation, 'security').as_array().len in [0, 2]
 			if !route.controller.ends_with('AliasApp')

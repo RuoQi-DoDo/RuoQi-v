@@ -7,6 +7,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询系统语言。']
+@[veb.OpenApiSummary('只读查询系统语言')]
 @['/all'; get; veb.OpenApi('find_language_all_read_metadata')]
 pub fn (app &LanguageRead) find_language_all_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

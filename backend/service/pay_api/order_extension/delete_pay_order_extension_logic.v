@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '删除订单扩展。']
+@[veb.OpenApiSummary('删除订单扩展')]
 @['/delete'; post; veb.OpenApi('delete_pay_order_extension_metadata')]
 pub fn (app &OrderExtension) delete_pay_order_extension_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

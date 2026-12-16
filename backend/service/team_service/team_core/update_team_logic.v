@@ -11,6 +11,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '更新团队。']
+@[veb.OpenApiSummary('更新团队')]
 @['/update_team'; post; veb.OpenApi('update_team_metadata')]
 pub fn (app &TeamCore) update_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

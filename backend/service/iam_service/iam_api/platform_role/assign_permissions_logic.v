@@ -9,6 +9,7 @@ import model.schema_iam { IamPlatformRole, IamPlatformRoleApi, IamPlatformRoleMe
 import common.api
 
 @[description: '设置平台角色的 API 和菜单权限。']
+@[veb.OpenApiSummary('设置平台角色的 API 和菜单权限')]
 @['/assign_permissions'; post; veb.OpenApi('assign_permissions_metadata')]
 pub fn (app &PlatformRole) assign_permissions_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

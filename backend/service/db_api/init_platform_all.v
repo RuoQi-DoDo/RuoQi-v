@@ -38,6 +38,7 @@ fn (app &Database) init_platform_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化平台服务数据库表。']
+@[veb.OpenApiSummary('初始化平台服务数据库表')]
 @['/init/init_platform'; get; veb.OpenApi('init_platform_metadata')]
 pub fn (app &Database) init_platform(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

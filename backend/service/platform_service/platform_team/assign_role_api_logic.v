@@ -9,6 +9,7 @@ import service.team_service.team_core { AssignRoleApiReq, assign_role_api_usecas
 import dto
 
 @[description: '为平台团队角色分配 API。']
+@[veb.OpenApiSummary('为平台团队角色分配 API')]
 @['/assign_role_api'; post; veb.OpenApi('assign_role_api_metadata')]
 pub fn (app &PlatformTeam) assign_role_api_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

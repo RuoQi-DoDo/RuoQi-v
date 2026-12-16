@@ -39,6 +39,7 @@ fn (app &Database) init_iam_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化身份服务数据库表。']
+@[veb.OpenApiSummary('初始化身份服务数据库表')]
 @['/init/init_iam'; get; veb.OpenApi('init_iam_metadata')]
 pub fn (app &Database) init_iam(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

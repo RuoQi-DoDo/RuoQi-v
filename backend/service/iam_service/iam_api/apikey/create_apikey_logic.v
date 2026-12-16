@@ -36,6 +36,7 @@ pub struct CreateApiKeyResp {
 }
 
 @[description: '创建 API Key。']
+@[veb.OpenApiSummary('创建 API Key')]
 @['/create'; post; veb.OpenApi('create_apikey_metadata')]
 pub fn (app &ApiKey) create_apikey_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

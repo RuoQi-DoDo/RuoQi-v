@@ -9,6 +9,7 @@ import service.team_service.team_core { UpdateTmReq, update_team_usecase }
 import dto
 
 @[description: '更新平台团队。']
+@[veb.OpenApiSummary('更新平台团队')]
 @['/update_team'; post; veb.OpenApi('update_team_metadata')]
 pub fn (app &PlatformTeam) update_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

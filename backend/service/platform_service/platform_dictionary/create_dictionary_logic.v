@@ -12,6 +12,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '创建平台数据字典。']
+@[veb.OpenApiSummary('创建平台数据字典')]
 @['/create_dictionary'; post; veb.OpenApi('create_dictionary_metadata')]
 pub fn (app &PlatformDictionary) create_dictionary_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

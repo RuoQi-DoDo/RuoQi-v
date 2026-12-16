@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建邮件提供商。']
+@[veb.OpenApiSummary('创建邮件提供商')]
 @['/create'; post; veb.OpenApi('create_email_provider_metadata')]
 pub fn (app &EmailProvider) create_email_provider_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

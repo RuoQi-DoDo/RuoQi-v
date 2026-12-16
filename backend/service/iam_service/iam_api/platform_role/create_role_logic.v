@@ -11,6 +11,7 @@ import model.schema_iam { IamPlatformRole }
 import common.api
 
 @[description: '创建平台角色。']
+@[veb.OpenApiSummary('创建平台角色')]
 @['/create_role'; post; veb.OpenApi('create_role_metadata')]
 pub fn (app &PlatformRole) create_role_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

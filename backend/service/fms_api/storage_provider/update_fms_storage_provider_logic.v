@@ -10,6 +10,7 @@ import common.api
 import model { Context }
 
 @[description: '更新存储提供商。']
+@[veb.OpenApiSummary('更新存储提供商')]
 @['/update'; post; veb.OpenApi('update_fms_storage_provider_metadata')]
 pub fn (app &StorageProvider) update_fms_storage_provider_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

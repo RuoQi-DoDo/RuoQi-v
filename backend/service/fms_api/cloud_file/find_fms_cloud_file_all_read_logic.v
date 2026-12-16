@@ -7,6 +7,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询云文件列表。']
+@[veb.OpenApiSummary('只读查询云文件列表')]
 @['/all'; get; veb.OpenApi('find_fms_cloud_file_all_read_metadata')]
 pub fn (app &CloudFileRead) find_fms_cloud_file_all_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -11,6 +11,7 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新平台数据字典。']
+@[veb.OpenApiSummary('更新平台数据字典')]
 @['/update_detail'; post; veb.OpenApi('update_detail_metadata')]
 pub fn (app &PlatformDictionary) update_detail_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

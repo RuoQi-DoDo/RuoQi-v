@@ -8,6 +8,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询云文件标签详情。']
+@[veb.OpenApiSummary('只读查询云文件标签详情')]
 @['/by_id'; post; veb.OpenApi('find_fms_cloud_file_tag_by_id_read_metadata')]
 pub fn (app &CloudFileTagRead) find_fms_cloud_file_tag_by_id_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

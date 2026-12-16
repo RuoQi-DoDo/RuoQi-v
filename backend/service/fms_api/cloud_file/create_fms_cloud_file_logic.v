@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建云文件。']
+@[veb.OpenApiSummary('创建云文件')]
 @['/create'; post; veb.OpenApi('create_fms_cloud_file_metadata')]
 pub fn (app &CloudFile) create_fms_cloud_file_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

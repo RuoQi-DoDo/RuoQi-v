@@ -8,6 +8,7 @@ import service.team_service.team_core { find_team_all_usecase }
 import model.schema_team { TmTeam }
 
 @[description: '查询平台团队列表。']
+@[veb.OpenApiSummary('查询平台团队列表')]
 @['/find_team_all'; post; veb.OpenApi('find_team_all_metadata')]
 pub fn (app &PlatformTeam) find_team_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

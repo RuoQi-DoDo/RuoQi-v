@@ -13,6 +13,7 @@ import common.encrypt
 
 // ═══ Handler ═══
 @[description: '创建用户账号。']
+@[veb.OpenApiSummary('创建用户账号')]
 @['/create_user'; post; veb.OpenApi('create_user_metadata')]
 pub fn (app &User) create_user_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

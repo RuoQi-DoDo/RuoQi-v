@@ -9,6 +9,7 @@ import service.team_service.team_core { CreateTmReq, create_team_usecase }
 import dto
 
 @[description: '创建平台团队。']
+@[veb.OpenApiSummary('创建平台团队')]
 @['/create_team'; post; veb.OpenApi('create_team_metadata')]
 pub fn (app &PlatformTeam) create_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

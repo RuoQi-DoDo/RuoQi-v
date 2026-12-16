@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除平台菜单。']
+@[veb.OpenApiSummary('删除平台菜单')]
 @['/delete_menu'; post; veb.OpenApi('delete_menu_metadata')]
 pub fn (app &PlatformMenu) delete_menu_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

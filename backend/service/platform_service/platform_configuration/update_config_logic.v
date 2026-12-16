@@ -11,6 +11,7 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新平台系统配置。']
+@[veb.OpenApiSummary('更新平台系统配置')]
 @['/update_config'; post; veb.OpenApi('update_config_metadata')]
 pub fn (app &PlatformConfiguration) update_config_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

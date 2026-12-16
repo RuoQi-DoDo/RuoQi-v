@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建短信日志。']
+@[veb.OpenApiSummary('创建短信日志')]
 @['/create'; post; veb.OpenApi('create_sms_log_metadata')]
 pub fn (app &SmsLog) create_sms_log_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

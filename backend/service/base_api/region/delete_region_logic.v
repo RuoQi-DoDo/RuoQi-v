@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 列表软删除国家或地区。']
+@[veb.OpenApiSummary('按 ID 列表软删除国家或地区')]
 @['/delete'; post; veb.OpenApi('delete_region_metadata')]
 pub fn (app &Region) delete_region_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

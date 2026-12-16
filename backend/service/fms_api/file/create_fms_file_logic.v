@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建File。']
+@[veb.OpenApiSummary('创建File')]
 @['/create'; post; veb.OpenApi('create_fms_file_metadata')]
 pub fn (app &File) create_fms_file_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

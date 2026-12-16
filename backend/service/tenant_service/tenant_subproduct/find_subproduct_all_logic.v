@@ -8,6 +8,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '查询租户产品订阅列表。']
+@[veb.OpenApiSummary('查询租户产品订阅列表')]
 @['/find_subproduct_all'; get; veb.OpenApi('find_subproduct_all_metadata')]
 pub fn (app &TenantSubProduct) find_subproduct_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

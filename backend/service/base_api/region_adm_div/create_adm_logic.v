@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建国家或地区下级行政区划。']
+@[veb.OpenApiSummary('创建国家或地区下级行政区划')]
 @['/create'; post; veb.OpenApi('create_adm_metadata')]
 pub fn (app &RegionAdmDiv) create_adm_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

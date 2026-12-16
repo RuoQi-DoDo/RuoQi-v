@@ -216,6 +216,7 @@ fn build_openapi_surface_json(full_json string, surfaces []OpenApiSurface) !map[
 
 // http://localhost:9009/static/openapi.json 获取由 veb 路由元数据实时生成的 OpenAPI 文档
 @[description: '返回当前进程实时生成的 OpenAPI 3.2 文档。']
+@[veb.OpenApiSummary('返回当前进程实时生成的 OpenAPI 3.2 文档')]
 @['/static/openapi.json'; get]
 fn (app &AliasApp) openapi_json(mut ctx Context) veb.Result {
 	if !app.openapi_ready {
@@ -257,18 +258,21 @@ fn (app &AliasApp) openapi_surface_json_response(mut ctx Context, surface string
 }
 
 @[description: '返回平台端路由平面的 OpenAPI 3.2 文档。']
+@[veb.OpenApiSummary('返回平台端路由平面的 OpenAPI 3.2 文档')]
 @['/static/openapi/platform.json'; get]
 fn (app &AliasApp) openapi_platform_json(mut ctx Context) veb.Result {
 	return app.openapi_surface_json_response(mut ctx, 'platform')
 }
 
 @[description: '返回共享能力路由平面的 OpenAPI 3.2 文档。']
+@[veb.OpenApiSummary('返回共享能力路由平面的 OpenAPI 3.2 文档')]
 @['/static/openapi/shared.json'; get]
 fn (app &AliasApp) openapi_shared_json(mut ctx Context) veb.Result {
 	return app.openapi_surface_json_response(mut ctx, 'shared')
 }
 
 @[description: '返回内部能力路由平面的 OpenAPI 3.2 文档。']
+@[veb.OpenApiSummary('返回内部能力路由平面的 OpenAPI 3.2 文档')]
 @['/static/openapi/internal.json'; get]
 fn (app &AliasApp) openapi_internal_json(mut ctx Context) veb.Result {
 	return app.openapi_surface_json_response(mut ctx, 'internal')

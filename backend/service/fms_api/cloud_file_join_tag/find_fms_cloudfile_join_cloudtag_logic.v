@@ -8,6 +8,7 @@ import model { Context }
 import json2 as json
 
 @[description: '查询云文件标签关联列表。']
+@[veb.OpenApiSummary('查询云文件标签关联列表')]
 @['/all'; get; veb.OpenApi('find_fms_cloudfile_join_cloudtag_all_metadata')]
 pub fn (app &CloudFileJoinTag) find_fms_cloudfile_join_cloudtag_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

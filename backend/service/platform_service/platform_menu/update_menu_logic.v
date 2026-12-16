@@ -11,6 +11,7 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新平台菜单。']
+@[veb.OpenApiSummary('更新平台菜单')]
 @['/update_menu'; post; veb.OpenApi('update_menu_metadata')]
 pub fn (app &PlatformMenu) update_menu_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

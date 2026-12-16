@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除平台系统配置。']
+@[veb.OpenApiSummary('删除平台系统配置')]
 @['/delete_config'; post; veb.OpenApi('delete_config_metadata')]
 pub fn (app &PlatformConfiguration) delete_config_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

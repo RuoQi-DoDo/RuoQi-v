@@ -8,6 +8,7 @@ import common.api
 import service.team_service.team_core { AddMemberReq, AddMemberResp, add_member_usecase }
 
 @[description: '添加平台团队成员。']
+@[veb.OpenApiSummary('添加平台团队成员')]
 @['/add_member'; post; veb.OpenApi('add_member_metadata')]
 pub fn (app &PlatformTeam) add_member_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

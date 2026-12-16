@@ -9,6 +9,7 @@ import model.schema_iam { IamPlatformUserRole, IamUser }
 import common.api
 
 @[description: '设置平台运营账号的角色。']
+@[veb.OpenApiSummary('设置平台运营账号的角色')]
 @['/assign_user_roles'; post; veb.OpenApi('assign_user_roles_metadata')]
 pub fn (app &PlatformRole) assign_user_roles_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -11,6 +11,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '移除租户成员。']
+@[veb.OpenApiSummary('移除租户成员')]
 @['/remove_member'; post; veb.OpenApi('remove_member_metadata')]
 pub fn (app &TenantMember) remove_member_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

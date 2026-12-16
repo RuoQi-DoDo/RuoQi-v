@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '为角色分配菜单。']
+@[veb.OpenApiSummary('为角色分配菜单')]
 @['/assign_role_menu'; post; veb.OpenApi('assign_role_menu_metadata')]
 pub fn (app &TeamCore) assign_role_menu_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建邮件日志。']
+@[veb.OpenApiSummary('创建邮件日志')]
 @['/create'; post; veb.OpenApi('create_email_log_metadata')]
 pub fn (app &EmailLog) create_email_log_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

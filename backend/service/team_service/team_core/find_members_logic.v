@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询团队成员。']
+@[veb.OpenApiSummary('查询团队成员')]
 @['/find_members'; post; veb.OpenApi('find_members_metadata')]
 pub fn (app &TeamCore) find_members_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

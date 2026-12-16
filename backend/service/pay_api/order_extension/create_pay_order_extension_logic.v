@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建订单扩展。']
+@[veb.OpenApiSummary('创建订单扩展')]
 @['/create'; post; veb.OpenApi('create_pay_order_extension_metadata')]
 pub fn (app &OrderExtension) create_pay_order_extension_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

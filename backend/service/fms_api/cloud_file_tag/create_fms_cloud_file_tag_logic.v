@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建云文件标签。']
+@[veb.OpenApiSummary('创建云文件标签')]
 @['/create'; post; veb.OpenApi('create_fms_cloud_file_tag_metadata')]
 pub fn (app &CloudFileTag) create_fms_cloud_file_tag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -10,6 +10,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 查询订单扩展详情。']
+@[veb.OpenApiSummary('按 ID 查询订单扩展详情')]
 @['/by_id'; post; veb.OpenApi('find_pay_order_extension_by_id_metadata')]
 pub fn (app &OrderExtension) find_pay_order_extension_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

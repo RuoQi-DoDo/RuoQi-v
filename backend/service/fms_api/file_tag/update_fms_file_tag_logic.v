@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新文件标签。']
+@[veb.OpenApiSummary('更新文件标签')]
 @['/update'; post; veb.OpenApi('update_fms_file_tag_metadata')]
 pub fn (app &FileTag) update_fms_file_tag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

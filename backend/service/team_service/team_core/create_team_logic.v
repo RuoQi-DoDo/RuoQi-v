@@ -12,6 +12,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '创建团队。']
+@[veb.OpenApiSummary('创建团队')]
 @['/create_team'; post; veb.OpenApi('create_team_metadata')]
 pub fn (app &TeamCore) create_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

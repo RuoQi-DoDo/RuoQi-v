@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 更新基础货币资料，未提供的字段保持原值。']
+@[veb.OpenApiSummary('按 ID 更新基础货币资料，未提供的字段保持原值')]
 @['/update'; post; veb.OpenApi('update_currency_metadata')]
 pub fn (app &Currency) update_currency_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

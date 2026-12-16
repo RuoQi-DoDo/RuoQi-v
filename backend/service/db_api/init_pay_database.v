@@ -31,6 +31,7 @@ fn (app &Database) init_pay_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化支付服务数据库表。']
+@[veb.OpenApiSummary('初始化支付服务数据库表')]
 @['/init/init_pay'; get; veb.OpenApi('init_pay_metadata')]
 pub fn (app &Database) init_pay(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

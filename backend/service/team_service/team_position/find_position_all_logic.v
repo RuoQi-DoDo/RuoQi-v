@@ -9,6 +9,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询岗位列表。']
+@[veb.OpenApiSummary('查询岗位列表')]
 @['/find_position_all'; post; veb.OpenApi('find_position_all_metadata')]
 pub fn (app &TeamPosition) find_position_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

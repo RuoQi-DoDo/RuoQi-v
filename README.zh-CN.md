@@ -69,9 +69,10 @@ http://localhost:9009/static/scalar?surface=business
 `veb.OpenApiDocument` API 配置。父级标签在对应路由域旁声明，控制器标签写在控制器旁，
 `veb` 只自动收集当前条件编译实际注册路由的标签。所有已注册接口都有说明，控制器会归入
 显式的公开导航标签，不再直接暴露内部模块名。接口说明由各路由处理器上的
-`@[description]` 提供，当前接口会生成真实路径和标准的业务响应说明；逐处理器的
-请求/响应 DTO 元数据通过 `@[veb.OpenApi(...)]` 关联到同文件 companion 方法，
-与 Handler 实现放在一起维护。
+`@[description]` 提供，并通过 `@[veb.OpenApiSummary(...)]` 声明中文操作标题，
+不会把内部 handler 函数名显示到文档中。当前接口会生成真实路径和标准的业务响应说明；
+逐处理器的请求/响应 DTO 元数据通过 `@[veb.OpenApi(...)]` 关联到同文件 companion
+方法，与 Handler 实现放在一起维护。
 
 ## 快速开始
 

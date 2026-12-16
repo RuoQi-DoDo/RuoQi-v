@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '为角色分配 API。']
+@[veb.OpenApiSummary('为角色分配 API')]
 @['/assign_role_api'; post; veb.OpenApi('assign_role_api_metadata')]
 pub fn (app &TeamCore) assign_role_api_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

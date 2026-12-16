@@ -8,6 +8,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '查询租户账单列表。']
+@[veb.OpenApiSummary('查询租户账单列表')]
 @['/find_invoice_all'; get; veb.OpenApi('find_invoice_all_metadata')]
 pub fn (app &TenantInvoice) find_invoice_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

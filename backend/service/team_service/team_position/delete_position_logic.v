@@ -11,6 +11,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除团队岗位。']
+@[veb.OpenApiSummary('删除团队岗位')]
 @['/delete_position'; post; veb.OpenApi('delete_position_metadata')]
 pub fn (app &TeamPosition) delete_position_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

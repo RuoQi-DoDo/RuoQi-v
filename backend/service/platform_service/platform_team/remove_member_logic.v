@@ -9,6 +9,7 @@ import service.team_service.team_core { RemoveMemberReq, remove_member_usecase }
 import dto
 
 @[description: '移除平台团队成员。']
+@[veb.OpenApiSummary('移除平台团队成员')]
 @['/remove_member'; post; veb.OpenApi('remove_member_metadata')]
 pub fn (app &PlatformTeam) remove_member_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

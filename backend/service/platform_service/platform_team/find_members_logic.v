@@ -8,6 +8,7 @@ import common.api
 import service.team_service.team_core { FindMembersReq, FindMembersResp, find_members_usecase }
 
 @[description: '查询平台团队成员。']
+@[veb.OpenApiSummary('查询平台团队成员')]
 @['/find_members'; post; veb.OpenApi('find_members_metadata')]
 pub fn (app &PlatformTeam) find_members_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

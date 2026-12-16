@@ -7,6 +7,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询示例订单。']
+@[veb.OpenApiSummary('只读查询示例订单')]
 @['/all'; get; veb.OpenApi('find_pay_demo_order_all_read_metadata')]
 pub fn (app &DemoOrderRead) find_pay_demo_order_all_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -10,6 +10,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '删除文件标签关联。']
+@[veb.OpenApiSummary('删除文件标签关联')]
 @['/delete'; post; veb.OpenApi('delete_fms_file_join_tag_metadata')]
 pub fn (app &FileJoinTag) delete_fms_file_join_tag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

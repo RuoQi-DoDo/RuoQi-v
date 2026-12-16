@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 更新系统语言资料。']
+@[veb.OpenApiSummary('按 ID 更新系统语言资料')]
 @['/update'; post; veb.OpenApi('update_language_metadata')]
 pub fn (app &Language) update_language_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

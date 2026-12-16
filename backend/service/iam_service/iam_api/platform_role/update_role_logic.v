@@ -10,6 +10,7 @@ import model.schema_iam { IamPlatformRole }
 import common.api
 
 @[description: '更新平台角色。']
+@[veb.OpenApiSummary('更新平台角色')]
 @['/update_role'; post; veb.OpenApi('update_role_metadata')]
 pub fn (app &PlatformRole) update_role_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

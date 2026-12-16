@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新示例订单。']
+@[veb.OpenApiSummary('更新示例订单')]
 @['/update'; post; veb.OpenApi('update_pay_demo_order_metadata')]
 pub fn (app &DemoOrder) update_pay_demo_order_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

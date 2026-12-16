@@ -7,6 +7,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询基础货币。']
+@[veb.OpenApiSummary('只读查询基础货币')]
 @['/all'; get; veb.OpenApi('find_currency_all_read_metadata')]
 pub fn (app &CurrencyRead) find_currency_all_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

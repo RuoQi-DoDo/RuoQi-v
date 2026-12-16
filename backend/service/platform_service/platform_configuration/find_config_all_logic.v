@@ -8,6 +8,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询配置列表。']
+@[veb.OpenApiSummary('查询配置列表')]
 @['/find_config_all'; post; veb.OpenApi('find_config_all_metadata')]
 pub fn (app &PlatformConfiguration) find_config_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

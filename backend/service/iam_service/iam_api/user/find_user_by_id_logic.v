@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '按 ID 查询用户详情。']
+@[veb.OpenApiSummary('按 ID 查询用户详情')]
 @['/find_user_by_id'; post; veb.OpenApi('find_user_by_id_metadata')]
 pub fn (app &User) find_user_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

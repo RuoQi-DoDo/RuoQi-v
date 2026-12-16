@@ -10,6 +10,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '查询租户账单详情。']
+@[veb.OpenApiSummary('查询租户账单详情')]
 @['/find_invoice_by_id'; post; veb.OpenApi('find_invoice_by_id_metadata')]
 pub fn (app &TenantInvoice) find_invoice_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

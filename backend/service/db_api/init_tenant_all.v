@@ -35,6 +35,7 @@ fn (app &Database) init_tenant_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化租户服务数据库表。']
+@[veb.OpenApiSummary('初始化租户服务数据库表')]
 @['/init/init_tenant'; get; veb.OpenApi('init_tenant_metadata')]
 pub fn (app &Database) init_tenant(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

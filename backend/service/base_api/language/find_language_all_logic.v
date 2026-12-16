@@ -10,6 +10,7 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '分页查询系统语言。']
+@[veb.OpenApiSummary('分页查询系统语言')]
 @['/all'; get; veb.OpenApi('find_language_all_metadata')]
 pub fn (app &Language) find_language_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -9,6 +9,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询角色已分配的 API。']
+@[veb.OpenApiSummary('查询角色已分配的 API')]
 @['/find_role_apis'; post; veb.OpenApi('find_role_apis_metadata')]
 pub fn (app &TeamCore) find_role_apis_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

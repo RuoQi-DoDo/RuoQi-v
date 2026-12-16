@@ -9,6 +9,7 @@ import service.team_service.team_department { CreateDepartmentReq, create_depart
 import dto
 
 @[description: '创建平台团队部门。']
+@[veb.OpenApiSummary('创建平台团队部门')]
 @['/create_department'; post; veb.OpenApi('create_department_metadata')]
 pub fn (app &PlatformTeam) create_department_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

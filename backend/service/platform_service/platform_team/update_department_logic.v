@@ -9,6 +9,7 @@ import service.team_service.team_department { UpdateDepartmentReq, update_depart
 import dto
 
 @[description: '更新平台团队部门。']
+@[veb.OpenApiSummary('更新平台团队部门')]
 @['/update_department'; post; veb.OpenApi('update_department_metadata')]
 pub fn (app &PlatformTeam) update_department_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

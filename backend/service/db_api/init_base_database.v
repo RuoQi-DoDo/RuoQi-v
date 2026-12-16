@@ -33,6 +33,7 @@ fn (app &Database) init_base_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化基础数据数据库表。']
+@[veb.OpenApiSummary('初始化基础数据数据库表')]
 @['/init/init_base'; get; veb.OpenApi('init_base_metadata')]
 pub fn (app &Database) init_base(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

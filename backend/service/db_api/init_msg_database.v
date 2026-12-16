@@ -34,6 +34,7 @@ fn (app &Database) init_mcms_tables(mut pool dbpool.DatabasePoolable) ! {
 }
 
 @[description: '初始化消息服务数据库表。']
+@[veb.OpenApiSummary('初始化消息服务数据库表')]
 @['/init/init_mcms'; get; veb.OpenApi('init_mcms_metadata')]
 pub fn (app &Database) init_mcms(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

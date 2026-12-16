@@ -11,6 +11,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除团队。']
+@[veb.OpenApiSummary('删除团队')]
 @['/delete_team'; post; veb.OpenApi('delete_team_metadata')]
 pub fn (app &TeamCore) delete_team_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

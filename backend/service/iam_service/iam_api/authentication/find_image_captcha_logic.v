@@ -7,6 +7,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '获取图形验证码。']
+@[veb.OpenApiSummary('获取图形验证码')]
 @['/captcha'; get; post; veb.OpenApi('find_image_captcha_metadata')]
 pub fn (app &Authentication) find_image_captcha_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

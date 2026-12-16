@@ -12,6 +12,7 @@ import service.iam_service.iam_api.iam_token
 
 // ═══ Handler ═══
 @[description: '使用短信验证码登录。']
+@[veb.OpenApiSummary('使用短信验证码登录')]
 @['/login_by_sms'; post; veb.OpenApi('login_by_sms_metadata')]
 pub fn (app &Authentication) login_by_sms_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -9,6 +9,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询部门列表。']
+@[veb.OpenApiSummary('查询部门列表')]
 @['/find_department_all'; post; veb.OpenApi('find_department_all_metadata')]
 pub fn (app &TeamDepartment) find_department_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

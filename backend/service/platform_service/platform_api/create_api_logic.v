@@ -12,6 +12,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '创建平台接口。']
+@[veb.OpenApiSummary('创建平台接口')]
 @['/create_api'; post; veb.OpenApi('create_api_metadata')]
 pub fn (app &PlatformApi) create_api_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

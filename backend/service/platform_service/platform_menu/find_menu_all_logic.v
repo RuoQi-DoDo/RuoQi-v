@@ -8,6 +8,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询菜单列表。']
+@[veb.OpenApiSummary('查询菜单列表')]
 @['/find_menu_all'; post; veb.OpenApi('find_menu_all_metadata')]
 pub fn (app &PlatformMenu) find_menu_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

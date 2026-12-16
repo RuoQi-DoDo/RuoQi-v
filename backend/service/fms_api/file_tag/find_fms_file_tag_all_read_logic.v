@@ -7,6 +7,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询文件标签。']
+@[veb.OpenApiSummary('只读查询文件标签')]
 @['/all'; get; veb.OpenApi('find_fms_file_tag_all_read_metadata')]
 pub fn (app &FileTagRead) find_fms_file_tag_all_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

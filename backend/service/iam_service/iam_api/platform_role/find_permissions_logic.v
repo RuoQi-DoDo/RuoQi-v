@@ -8,6 +8,7 @@ import model.schema_iam { IamPlatformRoleApi, IamPlatformRoleMenu }
 import common.api
 
 @[description: '查询平台角色的 API 和菜单权限。']
+@[veb.OpenApiSummary('查询平台角色的 API 和菜单权限')]
 @['/find_permissions'; post; veb.OpenApi('find_permissions_metadata')]
 pub fn (app &PlatformRole) find_permissions_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

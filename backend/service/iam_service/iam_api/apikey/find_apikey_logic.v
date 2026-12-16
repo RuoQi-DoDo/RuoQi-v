@@ -30,6 +30,7 @@ pub struct ApiKeyListResp {
 }
 
 @[description: '查询 API Key 列表。']
+@[veb.OpenApiSummary('查询 API Key 列表')]
 @['/list'; post; veb.OpenApi('find_apikey_all_metadata')]
 pub fn (app &ApiKey) find_apikey_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
@@ -68,6 +69,7 @@ fn find_apikey_all_repo(mut ctx Context) ![]IamApiKey {
 }
 
 @[description: '查询 API Key 详情。']
+@[veb.OpenApiSummary('查询 API Key 详情')]
 @['/detail'; post; veb.OpenApi('find_apikey_by_id_metadata')]
 pub fn (app &ApiKey) find_apikey_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

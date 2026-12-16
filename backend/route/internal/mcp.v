@@ -28,6 +28,7 @@ fn (app &BaseMcp) openapi_tags() []veb.OpenApiTagConfig {
 
 // index — /mcp 上的 GET / POST / DELETE（MCP Streamable HTTP）。
 @[description: 'MCP Streamable HTTP 入口。']
+@[veb.OpenApiSummary('MCP Streamable HTTP 入口')]
 @['/'; post; get; delete]
 fn (c &BaseMcp) index(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

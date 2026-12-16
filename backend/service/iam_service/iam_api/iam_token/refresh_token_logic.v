@@ -9,6 +9,7 @@ import model.schema_iam { IamToken }
 import common.api
 
 @[description: '刷新访问令牌。']
+@[veb.OpenApiSummary('刷新访问令牌')]
 @['/refresh_token'; post; veb.OpenApi('refresh_token_metadata')]
 pub fn (app &Token) refresh_token_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

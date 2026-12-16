@@ -71,6 +71,10 @@ internal/
 声明多个标签时使用 `OpenApiTagProvider`。`veb.OpenApiDocument.add_app()` 只遍历当前
 条件编译实际注册的路由，因此不会把未启用服务的标签写入文档。
 
+每个路由处理器同时使用 `@[description]` 提供详细说明，使用
+`@[veb.OpenApiSummary]` 提供公开操作标题，避免 OpenAPI 文档直接显示内部 handler
+函数名。
+
 ## 边界
 
 ```text

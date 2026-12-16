@@ -9,6 +9,7 @@ import service.team_service.team_position { CreatePositionReq, create_position_u
 import dto
 
 @[description: '创建平台团队岗位。']
+@[veb.OpenApiSummary('创建平台团队岗位')]
 @['/create_position'; post; veb.OpenApi('create_position_metadata')]
 pub fn (app &PlatformTeam) create_position_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

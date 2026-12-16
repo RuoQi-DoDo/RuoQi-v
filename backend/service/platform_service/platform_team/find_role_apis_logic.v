@@ -9,6 +9,7 @@ import service.team_service.team_core { FindRolePermReq, find_role_apis_usecase 
 import model.schema_team { TmRoleApi }
 
 @[description: '查询平台团队角色已分配的 API。']
+@[veb.OpenApiSummary('查询平台团队角色已分配的 API')]
 @['/find_role_apis'; post; veb.OpenApi('find_role_apis_metadata')]
 pub fn (app &PlatformTeam) find_role_apis_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

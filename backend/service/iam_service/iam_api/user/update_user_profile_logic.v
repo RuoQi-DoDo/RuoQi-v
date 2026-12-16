@@ -11,6 +11,7 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新当前用户资料。']
+@[veb.OpenApiSummary('更新当前用户资料')]
 @['/update_user_profile'; post; veb.OpenApi('update_user_profile_metadata')]
 pub fn (app &User) update_user_profile_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 列表软删除系统语言。']
+@[veb.OpenApiSummary('按 ID 列表软删除系统语言')]
 @['/delete'; post; veb.OpenApi('delete_language_metadata')]
 pub fn (app &Language) delete_language_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

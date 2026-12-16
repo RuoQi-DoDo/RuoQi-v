@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 列表软删除 UTC 时区偏移。']
+@[veb.OpenApiSummary('按 ID 列表软删除 UTC 时区偏移')]
 @['/delete'; post; veb.OpenApi('delete_utc_metadata')]
 pub fn (app &Utc) delete_utc_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

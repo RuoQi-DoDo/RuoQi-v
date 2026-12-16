@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建 UTC 时区偏移资料。']
+@[veb.OpenApiSummary('创建 UTC 时区偏移资料')]
 @['/create'; post; veb.OpenApi('create_utc_metadata')]
 pub fn (app &Utc) create_utc_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

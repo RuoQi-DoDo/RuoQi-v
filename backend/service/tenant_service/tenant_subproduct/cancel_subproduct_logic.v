@@ -11,6 +11,7 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '取消租户产品订阅。']
+@[veb.OpenApiSummary('取消租户产品订阅')]
 @['/cancel_subproduct'; post; veb.OpenApi('cancel_subproduct_metadata')]
 pub fn (app &TenantSubProduct) cancel_subproduct_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

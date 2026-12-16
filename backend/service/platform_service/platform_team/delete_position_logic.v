@@ -9,6 +9,7 @@ import common.api
 import service.team_service.team_position { delete_position_usecase }
 
 @[description: '删除平台团队岗位。']
+@[veb.OpenApiSummary('删除平台团队岗位')]
 @['/delete_position'; post; veb.OpenApi('delete_position_metadata')]
 pub fn (app &PlatformTeam) delete_position_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

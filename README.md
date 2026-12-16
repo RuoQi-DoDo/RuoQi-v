@@ -75,12 +75,14 @@ The public API hierarchy and JWT/AK-SK security are configured through the
 typed `veb.OpenApiDocument` API in `backend/route/runtime/openapi.v`. Parent tag
 groups are declared beside their route domains, controller tags live with their
 controllers, and `veb` collects only the tags of routes actually registered in
-the current build. Every registered operation has a handler-local description,
-and controllers are grouped under explicit public navigation tags rather than
-internal module names. Operations currently expose their real paths and the
-standard business response description. Every business handler links to a typed
-OpenAPI metadata companion beside it with `@[veb.OpenApi(...)]`, keeping request
-and response DTO schemas next to the handler implementation.
+the current build. Every registered operation declares a Chinese
+`@[veb.OpenApiSummary(...)]` title and a handler-local `description`, so public
+documentation does not expose internal handler function names. Controllers are
+grouped under explicit public navigation tags rather than internal module
+names. Operations currently expose their real paths and the standard business
+response description. Every business handler links to a typed OpenAPI metadata
+companion beside it with `@[veb.OpenApi(...)]`, keeping request and response DTO
+schemas next to the handler implementation.
 
 ## Quick Start
 

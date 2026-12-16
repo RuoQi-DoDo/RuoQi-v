@@ -11,6 +11,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除指定令牌。']
+@[veb.OpenApiSummary('删除指定令牌')]
 @['/delete_token'; post; veb.OpenApi('delete_token_metadata')]
 pub fn (app &Token) delete_token_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

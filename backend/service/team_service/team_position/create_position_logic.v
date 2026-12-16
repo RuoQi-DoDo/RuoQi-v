@@ -12,6 +12,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '创建团队岗位。']
+@[veb.OpenApiSummary('创建团队岗位')]
 @['/create_position'; post; veb.OpenApi('create_position_metadata')]
 pub fn (app &TeamPosition) create_position_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -10,6 +10,7 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询当前外部账号的商户和团队上下文。']
+@[veb.OpenApiSummary('查询当前外部账号的商户和团队上下文')]
 @['/contexts'; get; veb.OpenApi('find_contexts_metadata')]
 pub fn (app &TenantPortal) find_contexts_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

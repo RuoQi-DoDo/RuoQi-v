@@ -22,6 +22,7 @@ fn (app &Iam) openapi_tags() []veb.OpenApiTagConfig {
 }
 
 @[description: 'IAM 服务入口。']
+@[veb.OpenApiSummary('IAM 服务入口')]
 @['/'; get; post; veb.OpenApi('index_metadata')]
 fn (app &Iam) index(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

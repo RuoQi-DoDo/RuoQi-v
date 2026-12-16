@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 更新国家或地区资料。']
+@[veb.OpenApiSummary('按 ID 更新国家或地区资料')]
 @['/update'; post; veb.OpenApi('update_region_metadata')]
 pub fn (app &Region) update_region_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

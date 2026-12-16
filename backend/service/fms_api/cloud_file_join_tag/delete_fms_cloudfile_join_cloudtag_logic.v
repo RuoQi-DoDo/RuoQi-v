@@ -9,6 +9,7 @@ import common.api
 import model { Context }
 
 @[description: '删除云文件标签关联。']
+@[veb.OpenApiSummary('删除云文件标签关联')]
 @['/delete'; post; veb.OpenApi('delete_fms_cloudfile_join_cloudtag_metadata')]
 pub fn (app &CloudFileJoinTag) delete_fms_cloudfile_join_cloudtag_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

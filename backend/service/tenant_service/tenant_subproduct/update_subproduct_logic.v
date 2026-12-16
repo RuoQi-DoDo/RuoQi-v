@@ -11,6 +11,7 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新租户产品订阅。']
+@[veb.OpenApiSummary('更新租户产品订阅')]
 @['/update_subproduct'; post; veb.OpenApi('update_subproduct_metadata')]
 pub fn (app &TenantSubProduct) update_subproduct_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

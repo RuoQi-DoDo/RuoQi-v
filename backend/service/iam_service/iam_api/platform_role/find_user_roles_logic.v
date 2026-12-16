@@ -8,6 +8,7 @@ import model.schema_iam { IamPlatformUserRole }
 import common.api
 
 @[description: '查询平台运营账号的角色。']
+@[veb.OpenApiSummary('查询平台运营账号的角色')]
 @['/find_user_roles'; post; veb.OpenApi('find_user_roles_metadata')]
 pub fn (app &PlatformRole) find_user_roles_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

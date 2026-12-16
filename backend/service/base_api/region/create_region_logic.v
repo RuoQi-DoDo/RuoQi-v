@@ -12,6 +12,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建国家或地区主数据。']
+@[veb.OpenApiSummary('创建国家或地区主数据')]
 @['/create'; post; veb.OpenApi('create_region_metadata')]
 pub fn (app &Region) create_region_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -9,6 +9,7 @@ import service.team_service.team_department { FindDepartmentAllReq, find_departm
 import model.schema_team { TmDepartment }
 
 @[description: '查询平台团队部门。']
+@[veb.OpenApiSummary('查询平台团队部门')]
 @['/find_department_all'; post; veb.OpenApi('find_department_all_metadata')]
 pub fn (app &PlatformTeam) find_department_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

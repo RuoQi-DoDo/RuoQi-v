@@ -11,6 +11,7 @@ import common.api
 import model { Context }
 
 @[description: '创建存储提供商。']
+@[veb.OpenApiSummary('创建存储提供商')]
 @['/create'; post; veb.OpenApi('create_fms_storage_provider_metadata')]
 pub fn (app &StorageProvider) create_fms_storage_provider_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

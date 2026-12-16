@@ -7,6 +7,7 @@ import model { Context }
 import common.api
 
 @[description: '只读查询本地文件标签关联。']
+@[veb.OpenApiSummary('只读查询本地文件标签关联')]
 @['/all'; get; veb.OpenApi('find_fms_file_join_tag_read_metadata')]
 pub fn (app &FileJoinTagRead) find_fms_file_join_tag_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

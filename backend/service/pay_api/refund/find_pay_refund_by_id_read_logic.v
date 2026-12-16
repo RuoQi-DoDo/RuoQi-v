@@ -9,6 +9,7 @@ import common.api
 import model.schema_pay { PayRefund }
 
 @[description: '只读查询退款详情。']
+@[veb.OpenApiSummary('只读查询退款详情')]
 @['/by_id'; post; veb.OpenApi('find_pay_refund_by_id_read_metadata')]
 pub fn (app &RefundRead) find_pay_refund_by_id_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 列表软删除基础货币。']
+@[veb.OpenApiSummary('按 ID 列表软删除基础货币')]
 @['/delete'; post; veb.OpenApi('delete_currency_metadata')]
 pub fn (app &Currency) delete_currency_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')

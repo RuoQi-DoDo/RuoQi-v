@@ -11,6 +11,7 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '更新定时任务。']
+@[veb.OpenApiSummary('更新定时任务')]
 @['/update'; post; veb.OpenApi('update_task_metadata')]
 pub fn (app &Task) update_task_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
