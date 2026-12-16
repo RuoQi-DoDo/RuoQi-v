@@ -10,7 +10,8 @@ import json2 as json
 
 // ═══ Handler ═══
 @[description: '按名称、ISO 代码和状态分页查询基础货币。']
-@['/all'; get]
+@[veb.OpenApiSummary('按名称、ISO 代码和状态分页查询基础货币')]
+@['/all'; get; veb.OpenApi('find_currency_all_metadata')]
 pub fn (app &Currency) find_currency_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -26,6 +27,11 @@ pub fn (app &Currency) find_currency_all_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Currency) find_currency_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CurrencyListReq](query: false)!
+	operation.response[CurrencyListResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

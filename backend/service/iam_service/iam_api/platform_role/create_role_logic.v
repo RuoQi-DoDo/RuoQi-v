@@ -11,7 +11,8 @@ import model.schema_iam { IamPlatformRole }
 import common.api
 
 @[description: '创建平台角色。']
-@['/create_role'; post]
+@[veb.OpenApiSummary('创建平台角色')]
+@['/create_role'; post; veb.OpenApi('create_role_metadata')]
 pub fn (app &PlatformRole) create_role_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[CreatePlatformRoleReq](ctx.req.data) or {
@@ -58,6 +59,11 @@ pub fn (app &PlatformRole) create_role_handler(mut ctx Context) veb.Result {
 			msg: 'Platform role created'
 		}
 	))
+}
+
+fn (app &PlatformRole) create_role_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreatePlatformRoleReq](query: false)!
+	operation.response[dto.CreatedResp](envelope: 'data')!
 }
 
 pub struct CreatePlatformRoleReq {

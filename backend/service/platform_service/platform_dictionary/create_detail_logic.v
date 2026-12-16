@@ -12,7 +12,8 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '创建平台数据字典。']
-@['/create_detail'; post]
+@[veb.OpenApiSummary('创建平台数据字典')]
+@['/create_detail'; post; veb.OpenApi('create_detail_metadata')]
 pub fn (app &PlatformDictionary) create_detail_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[CreateDetailReq](ctx.req.data) or {
@@ -22,6 +23,11 @@ pub fn (app &PlatformDictionary) create_detail_handler(mut ctx Context) veb.Resu
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &PlatformDictionary) create_detail_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateDetailReq](query: false)!
+	operation.response[dto.CreatedResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

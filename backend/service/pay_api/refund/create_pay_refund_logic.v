@@ -12,7 +12,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建退款。']
-@['/create'; post]
+@[veb.OpenApiSummary('创建退款')]
+@['/create'; post; veb.OpenApi('create_pay_refund_metadata')]
 pub fn (app &Refund) create_pay_refund_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +29,11 @@ pub fn (app &Refund) create_pay_refund_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Refund) create_pay_refund_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreatePayRefundReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

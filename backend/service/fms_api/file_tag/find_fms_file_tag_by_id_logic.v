@@ -11,7 +11,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '按 ID 查询文件标签详情。']
-@['/by_id'; post]
+@[veb.OpenApiSummary('按 ID 查询文件标签详情')]
+@['/by_id'; post; veb.OpenApi('find_fms_file_tag_by_id_metadata')]
 pub fn (app &FileTag) find_fms_file_tag_by_id_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +28,11 @@ pub fn (app &FileTag) find_fms_file_tag_by_id_handler(mut ctx Context) veb.Resul
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &FileTag) find_fms_file_tag_by_id_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[FmsFileTagByIdResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

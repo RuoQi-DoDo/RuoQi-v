@@ -11,7 +11,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '删除订单扩展。']
-@['/delete'; post]
+@[veb.OpenApiSummary('删除订单扩展')]
+@['/delete'; post; veb.OpenApi('delete_pay_order_extension_metadata')]
 pub fn (app &OrderExtension) delete_pay_order_extension_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +28,11 @@ pub fn (app &OrderExtension) delete_pay_order_extension_handler(mut ctx Context)
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &OrderExtension) delete_pay_order_extension_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.DeleteIdsReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

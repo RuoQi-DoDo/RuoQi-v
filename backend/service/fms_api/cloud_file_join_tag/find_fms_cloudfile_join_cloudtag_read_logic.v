@@ -7,7 +7,8 @@ import model { Context }
 import common.api
 
 @[description: '只读查询云文件标签关联。']
-@['/all'; get]
+@[veb.OpenApiSummary('只读查询云文件标签关联')]
+@['/all'; get; veb.OpenApi('find_fms_cloudfile_join_cloudtag_read_metadata')]
 pub fn (app &CloudFileJoinTagRead) find_fms_cloudfile_join_cloudtag_read_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[FmsCloudFileCloudFileTagListReq](ctx.req.data) or {
@@ -17,4 +18,9 @@ pub fn (app &CloudFileJoinTagRead) find_fms_cloudfile_join_cloudtag_read_handler
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFileJoinTagRead) find_fms_cloudfile_join_cloudtag_read_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FmsCloudFileCloudFileTagListReq](query: false)!
+	operation.response[FmsCloudFileCloudFileTagListResp](envelope: 'data')!
 }

@@ -12,7 +12,7 @@ import common.auth.access_token
 import common.reqid
 import common.auth.verification
 import route
-import route.runtime { AliasApp }
+import route.runtime { AliasApp, request_shutdown, setup_openapi_document }
 
 fn serve_http(mut app AliasApp, port int, request_timeout int) {
 	veb.run_at[AliasApp, Context](mut app,
@@ -103,10 +103,10 @@ pub fn new_app(registry &reqid.Registry) {
 		mcp_server:      mcp_server
 	}
 	os.signal_opt(.int, fn [app] (_ os.Signal) {
-		app.request_shutdown()
+		request_shutdown(app)
 	}) or { panic(err) }
 	os.signal_opt(.term, fn [app] (_ os.Signal) {
-		app.request_shutdown()
+		request_shutdown(app)
 	}) or { panic(err) }
 
 	// 6. 构造全局请求上下文，供中间件和路由共享基础依赖。
@@ -126,7 +126,7 @@ pub fn new_app(registry &reqid.Registry) {
 	route.setup_conditional_routes(mut app, mut ctx)
 
 	// 9. 从刚刚注册的真实路由表构建 OpenAPI，避免文档和 dispatcher 漂移。
-	app.setup_openapi_document(route.openapi_tags()) or {
+	setup_openapi_document(mut app) or {
 		panic('Failed to build OpenAPI document: ${err}')
 	}
 

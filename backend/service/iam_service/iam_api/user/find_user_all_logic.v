@@ -8,13 +8,18 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询用户列表。']
-@['/find_user_all'; post]
+@[veb.OpenApiSummary('查询用户列表')]
+@['/find_user_all'; post; veb.OpenApi('find_user_all_metadata')]
 pub fn (app &User) find_user_all_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	result := find_user_all_usecase(mut ctx) or {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &User) find_user_all_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.response[[]IamUser](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

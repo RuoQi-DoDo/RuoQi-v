@@ -1,4 +1,4 @@
-module token
+module iam_token
 
 import dto
 import time
@@ -11,7 +11,8 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '删除指定令牌。']
-@['/delete_token'; post]
+@[veb.OpenApiSummary('删除指定令牌')]
+@['/delete_token'; post; veb.OpenApi('delete_token_metadata')]
 pub fn (app &Token) delete_token_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -21,6 +22,11 @@ pub fn (app &Token) delete_token_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Token) delete_token_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[map[string]string](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

@@ -8,8 +8,10 @@ import model { Context }
 // OpenApiSurface describes one independently published view of the complete
 // route document.
 struct OpenApiSurface {
-	name   string
-	label  string
+	name  string
+	label string
+	// groups are tag prefixes owned by this surface. Parent groups are
+	// declared while their route domains are registered.
 	groups []string
 }
 
@@ -18,7 +20,7 @@ struct OpenApiSurface {
 const api_version = '0.5.0'
 
 // build_openapi_document builds the OpenAPI document from registered routes.
-pub fn (app &AliasApp) build_openapi_document(tag_definitions []veb.OpenApiTagConfig) !veb.OpenApiDocument {
+pub fn build_openapi_document(app &AliasApp) !veb.OpenApiDocument {
 	mut doc := veb.new_openapi(
 		title:                 'RuoQi-v API'
 		description:           '本服务后端接口。路径由当前运行的路由表实时生成；业务失败时仍返回状态码 200，并通过非零业务码表示错误。'
@@ -27,7 +29,6 @@ pub fn (app &AliasApp) build_openapi_document(tag_definitions []veb.OpenApiTagCo
 		default_errors:        false
 		security_errors:       false
 		controller_security:   build_openapi_controller_security(app)
-		tag_definitions:       tag_definitions
 		response_descriptions: {
 			'200': '业务响应。即使业务处理失败，状态码也为 200，并通过非零业务码表示错误。'
 		}
@@ -99,18 +100,18 @@ fn openapi_surfaces() []OpenApiSurface {
 		OpenApiSurface{
 			name:   'platform'
 			label:  '平台端'
-			groups: ['platform']
+			groups: ['platform', 'job']
 		},
 		openapi_business_surface(),
 		OpenApiSurface{
 			name:   'shared'
 			label:  '共享能力'
-			groups: ['shared']
+			groups: ['base', 'iam', 'fms', 'msg', 'pay']
 		},
 		OpenApiSurface{
 			name:   'internal'
 			label:  '内部能力'
-			groups: ['internal']
+			groups: ['system.database', 'system.mcp']
 		},
 	]
 }
@@ -139,18 +140,16 @@ fn openapi_string_value(values &map[string]string, key string) string {
 	return ''
 }
 
-fn openapi_tag_groups(tag_definitions []veb.OpenApiTagConfig, controller_groups map[string]string) map[string]string {
-	mut tag_groups := map[string]string{}
-	for definition in tag_definitions {
-		for controller in definition.controllers {
-			group := controller_groups[controller] or { continue }
-			tag_groups[definition.name] = group
+fn openapi_tag_in_groups(tag string, groups []string) bool {
+	for group in groups {
+		if tag == group || tag.starts_with('${group}.') {
+			return true
 		}
 	}
-	return tag_groups
+	return false
 }
 
-fn openapi_surface_document_json(root map[string]json2.Any, surface OpenApiSurface, tag_groups map[string]string) string {
+fn openapi_surface_document_json(root map[string]json2.Any, surface OpenApiSurface) string {
 	mut paths := map[string]json2.Any{}
 	mut used_tags := map[string]bool{}
 
@@ -163,8 +162,7 @@ fn openapi_surface_document_json(root map[string]json2.Any, surface OpenApiSurfa
 			operation_map := operation.as_map()
 			for tag in openapi_value(&operation_map, 'tags').as_array() {
 				path_tags << tag.str()
-				group := openapi_string_value(&tag_groups, tag.str())
-				if group in surface.groups {
+				if openapi_tag_in_groups(tag.str(), surface.groups) {
 					belongs_to_surface = true
 				}
 			}
@@ -225,7 +223,7 @@ fn openapi_surface_document_json(root map[string]json2.Any, surface OpenApiSurfa
 	return document.str()
 }
 
-fn build_openapi_surface_json(full_json string, surfaces []OpenApiSurface, tag_groups map[string]string) !map[string]string {
+fn build_openapi_surface_json(full_json string, surfaces []OpenApiSurface) !map[string]string {
 	decoded_root := json2.decode[json2.Any](full_json)!
 	if decoded_root !is map[string]json2.Any {
 		return error('OpenAPI root must be a JSON object')
@@ -236,13 +234,14 @@ fn build_openapi_surface_json(full_json string, surfaces []OpenApiSurface, tag_g
 		if surface_root !is map[string]json2.Any {
 			return error('OpenAPI root must be a JSON object')
 		}
-		documents[surface.name] = openapi_surface_document_json(surface_root, surface, tag_groups)
+		documents[surface.name] = openapi_surface_document_json(surface_root, surface)
 	}
 	return documents
 }
 
 // http://localhost:9009/static/openapi.json 获取由 veb 路由元数据实时生成的 OpenAPI 文档
 @[description: '返回当前进程实时生成的 OpenAPI 3.2 文档。']
+@[veb.OpenApiSummary('返回当前进程实时生成的 OpenAPI 3.2 文档')]
 @['/static/openapi.json'; get]
 fn (app &AliasApp) openapi_json(mut ctx Context) veb.Result {
 	if !app.openapi_ready {
@@ -284,18 +283,21 @@ fn (app &AliasApp) openapi_surface_json_response(mut ctx Context, surface string
 }
 
 @[description: '返回平台端路由平面的 OpenAPI 3.2 文档。']
+@[veb.OpenApiSummary('返回平台端路由平面的 OpenAPI 3.2 文档')]
 @['/static/openapi/platform.json'; get]
 fn (app &AliasApp) openapi_platform_json(mut ctx Context) veb.Result {
 	return app.openapi_surface_json_response(mut ctx, 'platform')
 }
 
 @[description: '返回共享能力路由平面的 OpenAPI 3.2 文档。']
+@[veb.OpenApiSummary('返回共享能力路由平面的 OpenAPI 3.2 文档')]
 @['/static/openapi/shared.json'; get]
 fn (app &AliasApp) openapi_shared_json(mut ctx Context) veb.Result {
 	return app.openapi_surface_json_response(mut ctx, 'shared')
 }
 
 @[description: '返回内部能力路由平面的 OpenAPI 3.2 文档。']
+@[veb.OpenApiSummary('返回内部能力路由平面的 OpenAPI 3.2 文档')]
 @['/static/openapi/internal.json'; get]
 fn (app &AliasApp) openapi_internal_json(mut ctx Context) veb.Result {
 	return app.openapi_surface_json_response(mut ctx, 'internal')
@@ -303,9 +305,10 @@ fn (app &AliasApp) openapi_internal_json(mut ctx Context) veb.Result {
 
 // setup_openapi_document builds and pins the document after conditional routes
 // have been registered by the application composition root.
-pub fn (mut app AliasApp) setup_openapi_document(tag_definitions []veb.OpenApiTagConfig) ! {
-	app.openapi_document = app.build_openapi_document(tag_definitions)!
+pub fn setup_openapi_document(mut app AliasApp) ! {
+	register_system_openapi_group(mut app)
+	app.openapi_document = build_openapi_document(app)!
 	app.openapi_surface_json = build_openapi_surface_json(app.openapi_document.json(false)!,
-		openapi_surfaces(), openapi_tag_groups(tag_definitions, app.openapi_controller_groups))!
+		openapi_surfaces())!
 	app.openapi_ready = true
 }

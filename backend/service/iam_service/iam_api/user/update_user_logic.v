@@ -12,7 +12,8 @@ import time
 
 // ═══ Handler ═══
 @[description: '更新用户账号。']
-@['/update_user'; post]
+@[veb.OpenApiSummary('更新用户账号')]
+@['/update_user'; post; veb.OpenApi('update_user_metadata')]
 pub fn (app &User) update_user_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[UpdateUserReq](ctx.req.data) or {
@@ -22,6 +23,11 @@ pub fn (app &User) update_user_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: err.msg()))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &User) update_user_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateUserReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

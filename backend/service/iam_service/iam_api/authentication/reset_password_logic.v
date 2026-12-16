@@ -11,7 +11,8 @@ import common.encrypt
 
 // ═══ Handler ═══
 @[description: '重置用户密码。']
-@['/reset_password'; post]
+@[veb.OpenApiSummary('重置用户密码')]
+@['/reset_password'; post; veb.OpenApi('reset_password_metadata')]
 pub fn (app &Authentication) reset_password_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[ResetPasswordReq](ctx.req.data) or {
@@ -24,6 +25,11 @@ pub fn (app &Authentication) reset_password_handler(mut ctx Context) veb.Result 
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Authentication) reset_password_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[ResetPasswordReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

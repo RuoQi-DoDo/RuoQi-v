@@ -10,7 +10,8 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '查询团队成员。']
-@['/find_members'; post]
+@[veb.OpenApiSummary('查询团队成员')]
+@['/find_members'; post; veb.OpenApi('find_members_metadata')]
 pub fn (app &TeamCore) find_members_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[FindMembersReq](ctx.req.data) or {
@@ -23,6 +24,11 @@ pub fn (app &TeamCore) find_members_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &TeamCore) find_members_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[FindMembersReq](query: false)!
+	operation.response[FindMembersResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

@@ -11,7 +11,8 @@ import common.api as capi
 
 // ═══ Handler ═══
 @[description: '取消租户产品订阅。']
-@['/cancel_subproduct'; post]
+@[veb.OpenApiSummary('取消租户产品订阅')]
+@['/cancel_subproduct'; post; veb.OpenApi('cancel_subproduct_metadata')]
 pub fn (app &TenantSubProduct) cancel_subproduct_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -24,6 +25,11 @@ pub fn (app &TenantSubProduct) cancel_subproduct_handler(mut ctx Context) veb.Re
 		))
 	}
 	return ctx.json(capi.json_success(data: result))
+}
+
+fn (app &TenantSubProduct) cancel_subproduct_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

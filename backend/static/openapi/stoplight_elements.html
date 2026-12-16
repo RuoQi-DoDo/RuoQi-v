@@ -30,15 +30,35 @@
 		<a class="rq-brand" href="/index" title="RuoQi-v 首页">RuoQi-v</a>
 		<nav class="rq-nav">
 			<a href="/index">Home</a>
-			<a href="/static/sleapidoc" class="active">Docs</a>
+			<a href="/static/sleapidoc" class="active" id="rqDocsLink">Docs</a>
 		</nav>
 	</header>
 	<elements-api
-		apiDescriptionUrl="/static/openapi.json"
 		layout="sidebar"
 		router="hash"
 		hideInternal="false"
 	/>
+	<script>
+		(() => {
+			const surfaces = {
+				all: { url: "/static/openapi.json", label: "完整文档" },
+				business: { url: "/static/openapi/business.json", label: "商户端" },
+				shared: { url: "/static/openapi/shared.json", label: "共享能力" },
+				platform: { url: "/static/openapi/platform.json", label: "平台端" },
+				internal: { url: "/static/openapi/internal.json", label: "内部能力" },
+			};
+			const requested = new URLSearchParams(window.location.search).get("surface") || "all";
+			const surfaceKey = Object.prototype.hasOwnProperty.call(surfaces, requested) ? requested : "all";
+			const surface = surfaces[surfaceKey];
+			const docsLink = document.getElementById("rqDocsLink");
+			docsLink.href = surfaceKey === "all" ? "/static/sleapidoc" : `/static/sleapidoc?surface=${surfaceKey}`;
+			docsLink.textContent = surfaceKey === "all" ? "Docs" : `Docs · ${surface.label}`;
+			document.title = surfaceKey === "all"
+				? "RuoQi-v API 文档 - Stoplight Elements"
+				: `RuoQi-v API 文档 · ${surface.label} - Stoplight Elements`;
+			document.querySelector("elements-api").setAttribute("apiDescriptionUrl", surface.url);
+		})();
+	</script>
 	<script src="https://unpkg.com/@stoplight/elements/web-components.min.js"></script>
 </body>
 </html>

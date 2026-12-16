@@ -12,7 +12,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '创建云文件。']
-@['/create'; post]
+@[veb.OpenApiSummary('创建云文件')]
+@['/create'; post; veb.OpenApi('create_fms_cloud_file_metadata')]
 pub fn (app &CloudFile) create_fms_cloud_file_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -28,6 +29,11 @@ pub fn (app &CloudFile) create_fms_cloud_file_handler(mut ctx Context) veb.Resul
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &CloudFile) create_fms_cloud_file_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateFmsCloudFileReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

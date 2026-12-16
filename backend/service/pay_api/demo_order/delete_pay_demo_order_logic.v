@@ -11,7 +11,8 @@ import model { Context }
 
 // ═══ Handler ═══
 @[description: '删除示例订单。']
-@['/delete'; post]
+@[veb.OpenApiSummary('删除示例订单')]
+@['/delete'; post; veb.OpenApi('delete_pay_demo_order_metadata')]
 pub fn (app &DemoOrder) delete_pay_demo_order_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +28,11 @@ pub fn (app &DemoOrder) delete_pay_demo_order_handler(mut ctx Context) veb.Resul
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &DemoOrder) delete_pay_demo_order_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.DeleteIdsReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

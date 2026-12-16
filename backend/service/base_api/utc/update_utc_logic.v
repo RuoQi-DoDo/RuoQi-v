@@ -11,7 +11,8 @@ import time
 
 // ═══ Handler ═══
 @[description: '按 ID 更新 UTC 时区偏移资料。']
-@['/update'; post]
+@[veb.OpenApiSummary('按 ID 更新 UTC 时区偏移资料')]
+@['/update'; post; veb.OpenApi('update_utc_metadata')]
 pub fn (app &Utc) update_utc_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 
@@ -27,6 +28,11 @@ pub fn (app &Utc) update_utc_handler(mut ctx Context) veb.Result {
 	}
 
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &Utc) update_utc_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[UpdateUtcReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══

@@ -9,7 +9,8 @@ import common.api
 import service.team_service.team_position { delete_position_usecase }
 
 @[description: '删除平台团队岗位。']
-@['/delete_position'; post]
+@[veb.OpenApiSummary('删除平台团队岗位')]
+@['/delete_position'; post; veb.OpenApi('delete_position_metadata')]
 pub fn (app &PlatformTeam) delete_position_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[dto.IdReq](ctx.req.data) or {
@@ -19,4 +20,9 @@ pub fn (app &PlatformTeam) delete_position_handler(mut ctx Context) veb.Result {
 		return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}'))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &PlatformTeam) delete_position_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[dto.IdReq](query: false)!
+	operation.response[dto.MsgResp](envelope: 'data')!
 }

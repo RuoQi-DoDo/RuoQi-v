@@ -12,7 +12,8 @@ import common.api
 
 // ═══ Handler ═══
 @[description: '创建平台菜单。']
-@['/create_menu'; post]
+@[veb.OpenApiSummary('创建平台菜单')]
+@['/create_menu'; post; veb.OpenApi('create_menu_metadata')]
 pub fn (app &PlatformMenu) create_menu_handler(mut ctx Context) veb.Result {
 	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
 	req := json.decode[CreateMenuReq](ctx.req.data) or {
@@ -25,6 +26,11 @@ pub fn (app &PlatformMenu) create_menu_handler(mut ctx Context) veb.Result {
 		))
 	}
 	return ctx.json(api.json_success(data: result))
+}
+
+fn (app &PlatformMenu) create_menu_metadata(mut operation veb.OpenApiHandler) ! {
+	operation.request[CreateMenuReq](query: false)!
+	operation.response[dto.CreatedResp](envelope: 'data')!
 }
 
 // ═══ Use Case ═══
