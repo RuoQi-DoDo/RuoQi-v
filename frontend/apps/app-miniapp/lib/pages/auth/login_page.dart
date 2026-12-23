@@ -47,9 +47,8 @@ class _LoginPageState extends State<LoginPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            AppLocalizations.of(
-              context,
-            ).text('登录功能待接入后端', 'Login backend integration is pending'),
+            AppLocalizations.of(context)
+                .text('登录功能待接入后端', 'Login backend integration is pending'),
           ),
         ),
       );

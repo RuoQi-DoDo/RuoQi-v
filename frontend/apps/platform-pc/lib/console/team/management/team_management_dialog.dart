@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import '../../../bootstrap/data_source.dart';
 import 'team_management_page.dart';
 
 class TeamManagementDialog {
@@ -52,7 +53,12 @@ class _TeamManagementDialogViewState extends State<_TeamManagementDialogView> {
             },
             onExit: () => Navigator.of(context).pop(),
           ),
-          const Expanded(child: TeamManagementPage()),
+          Expanded(
+            child: RuoQiDataSourceGate(
+              domainId: PlatformDataDomain.console.id,
+              child: const TeamManagementPage(),
+            ),
+          ),
         ],
       ),
     );

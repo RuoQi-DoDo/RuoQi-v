@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import 'appearance.dart';
+import 'bootstrap/data_source.dart';
 import 'console/catalog/data/console_catalog.dart';
 import 'console/catalog/models/console_entry.dart';
 import 'console/catalog/widgets/console_app_dialog.dart';
@@ -17,10 +18,21 @@ void main() {
 }
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, this.initialLocation});
+  const BusinessApp({
+    super.key,
+    this.initialLocation,
+    this.initialDataSource,
+    this.enableDataSourceSwitcher,
+  });
 
   /// 供深链接和路由测试指定初始位置。
   final String? initialLocation;
+
+  /// 测试可显式指定初始数据源；默认读取 `--dart-define`。
+  final RuoQiDataSourceSelection? initialDataSource;
+
+  /// 为空时在 Debug 构建显示；Release / Profile 始终隐藏。
+  final bool? enableDataSourceSwitcher;
 
   @override
   State<BusinessApp> createState() => _BusinessAppState();
@@ -30,25 +42,39 @@ class _BusinessAppState extends State<BusinessApp> {
   ThemeMode _themeMode = ThemeMode.light;
   Color _accent = defaultAccentColor;
   late final ValueNotifier<(ThemeMode, Color)> _appearance;
-  late final GoRouter _router;
+  late GoRouter _router;
+  late RuoQiDataSourceSelection _dataSource;
+  final _retiredRouters = <GoRouter>[];
+  var _routerGeneration = 0;
 
   @override
   void initState() {
     super.initState();
     _appearance = ValueNotifier((_themeMode, _accent));
+    _dataSource =
+        widget.initialDataSource ?? businessDataSourceFromEnvironment();
     _router = _createRouter();
   }
 
   @override
   void dispose() {
     _router.dispose();
+    for (final router in _retiredRouters) {
+      router.dispose();
+    }
     _appearance.dispose();
     super.dispose();
   }
 
-  GoRouter _createRouter() {
+  bool get _showDataSourceSwitcher {
+    return RuoQiDataSourceEnvironment.switchEnabled &&
+        (widget.enableDataSourceSwitcher ?? true);
+  }
+
+  GoRouter _createRouter({String? initialLocation}) {
     return GoRouter(
-      initialLocation: widget.initialLocation ?? '/business/workbench',
+      initialLocation:
+          initialLocation ?? widget.initialLocation ?? '/business/workbench',
       redirect: (_, state) =>
           state.uri.path == '/' ? '/business/workbench' : null,
       routes: [
@@ -159,6 +185,25 @@ class _BusinessAppState extends State<BusinessApp> {
     );
   }
 
+  void _applyDataSource(RuoQiDataSourceSelection next, {bool force = false}) {
+    if (!force && next == _dataSource) return;
+    final currentLocation = _router.routerDelegate.currentConfiguration.uri
+        .toString();
+    final nextRouter = _createRouter(
+      initialLocation: currentLocation.isEmpty ? null : currentLocation,
+    );
+    setState(() {
+      _dataSource = next;
+      _retiredRouters.add(_router);
+      _router = nextRouter;
+      _routerGeneration++;
+    });
+  }
+
+  void _resetMockState() {
+    _applyDataSource(_dataSource, force: true);
+  }
+
   Widget _buildHome(BuildContext context, BusinessConsoleSection section) {
     return ValueListenableBuilder<(ThemeMode, Color)>(
       valueListenable: _appearance,
@@ -196,16 +241,24 @@ class _BusinessAppState extends State<BusinessApp> {
 
   @override
   Widget build(BuildContext context) {
-    return RuoQiPlatformScope(
-      platform: RuoQiPlatform.pc,
-      child: MaterialApp.router(
-        title: 'RuoQi B',
-        debugShowCheckedModeBanner: false,
-        builder: ruoQiSelectionBuilder,
-        theme: ruoQiTheme(accent: _accent),
-        darkTheme: ruoQiTheme(brightness: Brightness.dark, accent: _accent),
-        themeMode: _themeMode,
-        routerConfig: _router,
+    return RuoQiDataSourceScope(
+      selection: _dataSource,
+      domains: businessDataSourceDomains,
+      showSwitcher: _showDataSourceSwitcher,
+      onChanged: _applyDataSource,
+      onResetMock: _resetMockState,
+      child: RuoQiPlatformScope(
+        platform: RuoQiPlatform.pc,
+        child: MaterialApp.router(
+          key: ValueKey('business-app-$_routerGeneration'),
+          title: 'RuoQi B',
+          debugShowCheckedModeBanner: false,
+          builder: ruoQiSelectionBuilder,
+          theme: ruoQiTheme(accent: _accent),
+          darkTheme: ruoQiTheme(brightness: Brightness.dark, accent: _accent),
+          themeMode: _themeMode,
+          routerConfig: _router,
+        ),
       ),
     );
   }

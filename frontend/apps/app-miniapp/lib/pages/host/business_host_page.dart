@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:common/common.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 
 import '../../app_theme.dart';
+import '../../bootstrap/data_source.dart';
 import '../../miniapp/ats/ats_miniapp.dart';
 import '../../miniapp/common/miniapp_pin.dart';
 import '../../miniapp/launcher/launcher.dart';
@@ -460,9 +462,12 @@ class _BusinessHostPageState extends State<BusinessHostPage>
             ),
           ),
           if (_subview == _HostSubview.ats)
-            AtsMiniProgram(
-              key: const ValueKey('ats-mini-program'),
-              onExit: _exitAtsMiniProgram,
+            RuoQiDataSourceGate(
+              domainId: AppMiniProgramDataDomain.ats.id,
+              child: AtsMiniProgram(
+                key: const ValueKey('ats-mini-program'),
+                onExit: _exitAtsMiniProgram,
+              ),
             ),
         ],
       ),
@@ -609,26 +614,35 @@ class _BusinessHostPageState extends State<BusinessHostPage>
               children: [
                 _withPullGesture(
                   key: const Key('chat-home-pull-listener'),
-                  child: ScrollConfiguration(
-                    behavior: const _NoOverscrollGlowBehavior(),
-                    child: Builder(
-                      builder: (context) => widget.homeBuilder(
-                        context,
-                        _hostScrollController,
-                        _openAi,
+                  child: RuoQiDataSourceGate(
+                    domainId: AppMiniProgramDataDomain.customer.id,
+                    child: ScrollConfiguration(
+                      behavior: const _NoOverscrollGlowBehavior(),
+                      child: Builder(
+                        builder: (context) => widget.homeBuilder(
+                          context,
+                          _hostScrollController,
+                          _openAi,
+                        ),
                       ),
                     ),
                   ),
                 ),
-                const DiscoverPage(),
+                RuoQiDataSourceGate(
+                  domainId: AppMiniProgramDataDomain.customer.id,
+                  child: const DiscoverPage(),
+                ),
                 MePage(onOpenSettings: _openSettingsPage),
                 KeyedSubtree(
                   key: const Key('ai-home-pull-listener'),
-                  child: AiPage(
-                    onBack: _closeAi,
-                    onOpenSettings: _openSettingsPage,
-                    scrollController: _aiScrollController,
-                    textSelectionController: _aiTextSelectionController,
+                  child: RuoQiDataSourceGate(
+                    domainId: AppMiniProgramDataDomain.customer.id,
+                    child: AiPage(
+                      onBack: _closeAi,
+                      onOpenSettings: _openSettingsPage,
+                      scrollController: _aiScrollController,
+                      textSelectionController: _aiTextSelectionController,
+                    ),
                   ),
                 ),
               ],

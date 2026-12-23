@@ -4,6 +4,7 @@ export 'src/app_badge.dart';
 export 'src/brand_mark.dart';
 export 'src/console_top_bar.dart';
 export 'src/console_content_theme.dart';
+export 'src/data_source.dart';
 export 'src/adaptive/platform.dart';
 export 'src/theme.dart';
 export 'src/selection.dart';

@@ -21,14 +21,18 @@
 鉴权；购物车和订单等账户能力使用 Tospino OAuth 登录后的 access token，并由
 `SharedPreferences` 持久化。
 
-Tospino API 客户端位于 `lib/miniapp/tospino/api/tospino_api.dart`。默认连接与安卓
-debug 构建一致的测试环境，可通过以下参数切换正式环境和预置令牌：
+Tospino API 客户端位于 `lib/miniapp/tospino/api/tospino_api.dart`。测试环境默认
+连接与安卓 debug 构建一致的地址；生产环境地址必须显式配置：
 
 ```bash
 flutter run \
-  --dart-define=TOSPINO_API_BASE_URL=https://gh2capi.tospino.com.gh \
-  --dart-define=TOSPINO_SSO_BASE_URL=https://oauthapi.tospino.com.gh
+  --dart-define=TOSPINO_PRODUCTION_API_BASE_URL=https://your-prod-api.example \
+  --dart-define=TOSPINO_PRODUCTION_SSO_BASE_URL=https://your-prod-sso.example
 ```
+
+测试环境可通过 `TOSPINO_TEST_API_BASE_URL` / `TOSPINO_TEST_SSO_BASE_URL` 覆盖。
+旧的 `TOSPINO_API_BASE_URL` / `TOSPINO_SSO_BASE_URL` 会作为生产环境地址的兼容
+默认值。
 
 `TOSPINO_ACCESS_TOKEN` 和 `TOSPINO_TOKEN_TYPE` 可用于自动化或联调环境直接注入
 已有会话；正常账户流程应使用小程序内的 Tospino 登录页。

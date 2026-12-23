@@ -1,5 +1,7 @@
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../bootstrap/data_source.dart';
 import '../common/common.dart';
 import '../launcher/miniapp_launcher_item.dart';
 import 'pages/platform_account_home_page.dart';
@@ -18,7 +20,10 @@ class PlatformMiniProgram extends StatefulWidget {
       title: '平台管理',
       miniProgramId: MiniProgramLauncherIds.platform,
       icon: Icons.admin_panel_settings_outlined,
-      child: const PlatformMiniProgram(),
+      child: RuoQiDataSourceGate(
+        domainId: AppMiniProgramDataDomain.platform.id,
+        child: const PlatformMiniProgram(),
+      ),
     );
   }
 

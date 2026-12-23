@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import 'appearance.dart';
+import 'bootstrap/data_source.dart';
 import 'console/account_pages.dart';
 import 'console/catalog/data/console_catalog.dart';
 import 'console/catalog/models/console_entry.dart';
@@ -149,7 +150,7 @@ class _ConsoleContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return switch (section) {
+    final content = switch (section) {
       BusinessConsoleSection.participation => ParticipationPage(
         onOpenApp: onOpenApp,
       ),
@@ -170,6 +171,10 @@ class _ConsoleContent extends StatelessWidget {
       BusinessConsoleSection.profile => const ProfilePage(),
       BusinessConsoleSection.qualification => const QualificationPage(),
     };
+    return RuoQiDataSourceGate(
+      domainId: BusinessDataDomain.console.id,
+      child: content,
+    );
   }
 }
 

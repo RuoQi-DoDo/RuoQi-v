@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
+import '../../../bootstrap/data_source.dart';
 import '../api/tospino_api.dart';
 import '../tospino_style.dart';
 import 'product_html_css.dart';
@@ -23,7 +25,15 @@ class TospinoProductHtmlView extends StatelessWidget {
     final source = description.trim().isEmpty ? fallback : description;
     final fragment = html_parser.parseFragment(source);
     final styles = ProductHtmlStylesheet.fromNodes(fragment.nodes);
-    final renderer = _ProductHtmlRenderer(context, styles);
+    final mode =
+        RuoQiDataSourceScope.maybeOf(context)?.selection
+            .modeFor(AppMiniProgramDataDomain.tospino.id) ??
+        RuoQiDataSourceMode.apiTest;
+    final renderer = _ProductHtmlRenderer(
+      context,
+      styles,
+      TospinoConfig.apiBaseUrlFor(mode),
+    );
     return Column(
       key: const Key('tospino-product-html'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -33,10 +43,11 @@ class TospinoProductHtmlView extends StatelessWidget {
 }
 
 class _ProductHtmlRenderer {
-  _ProductHtmlRenderer(this.context, this.styles);
+  _ProductHtmlRenderer(this.context, this.styles, this.apiBaseUrl);
 
   final BuildContext context;
   final ProductHtmlStylesheet styles;
+  final String apiBaseUrl;
 
   static const _blockTags = <String>{
     'html',
@@ -886,7 +897,7 @@ class _ProductHtmlRenderer {
 
   String _normalizeHtmlUrl(String value) {
     if (value.startsWith('//')) return 'https:$value';
-    if (value.startsWith('/')) return '${TospinoConfig.apiBaseUrl}$value';
+    if (value.startsWith('/')) return '$apiBaseUrl$value';
     return value;
   }
 

@@ -1,9 +1,11 @@
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/page_localizations.dart';
 import '../common/page_widgets.dart';
 
 import '../settings/settings_page.dart';
+import '../settings/data_source_page.dart';
 
 class MePage extends StatelessWidget {
   const MePage({
@@ -29,6 +31,11 @@ class MePage extends StatelessWidget {
     final onOpenSettings =
         this.onOpenSettings ??
         () => Navigator.of(context).push<void>(SettingsPage.route());
+    final dataSourceScope = RuoQiDataSourceScope.maybeOf(context);
+    final showDataSource = dataSourceScope?.showSwitcher ?? false;
+    final dataSourceStatus = showDataSource
+        ? dataSourceScope!.selection.defaultMode.label
+        : '';
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -109,6 +116,20 @@ class MePage extends StatelessWidget {
             ],
           ),
         ),
+        if (showDataSource)
+          PageListGroup(
+            children: [
+              PageListRow(
+                key: const Key('me-data-source'),
+                icon: Icons.dns_outlined,
+                color: scheme.primary,
+                title: pageLabel(context, '数据源'),
+                trailingText: pageLabel(context, dataSourceStatus),
+                onTap: () =>
+                    Navigator.of(context).push<void>(DataSourcePage.route()),
+              ),
+            ],
+          ),
         PageListGroup(
           children: [
             PageListRow(

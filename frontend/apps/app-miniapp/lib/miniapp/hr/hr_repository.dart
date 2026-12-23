@@ -1,3 +1,4 @@
+import 'package:common/common.dart';
 import 'package:network/network.dart';
 
 import 'api/hr_api.dart';
@@ -405,11 +406,24 @@ class HrConfig {
     'HR_API_BASE_URL',
     defaultValue: 'https://hr.example.com/api/v1',
   );
+  static const productionApiBaseUrl = String.fromEnvironment(
+    'HR_PRODUCTION_API_BASE_URL',
+  );
 
-  static HrRepository repository({bool? mock}) {
+  static bool get hasProductionBaseUrl => productionApiBaseUrl.isNotEmpty;
+
+  static String apiBaseUrlFor(RuoQiDataSourceMode mode) {
+    return mode == RuoQiDataSourceMode.apiProduction
+        ? productionApiBaseUrl
+        : apiBaseUrl;
+  }
+
+  static HrRepository repository({bool? mock, String? apiBaseUrl}) {
     if (mock ?? useMockData) {
       return const HrMockRepository();
     }
-    return HrRemoteRepository(HrApi(RuoQiNetworkClient(baseUrl: apiBaseUrl)));
+    return HrRemoteRepository(
+      HrApi(RuoQiNetworkClient(baseUrl: apiBaseUrl ?? HrConfig.apiBaseUrl)),
+    );
   }
 }

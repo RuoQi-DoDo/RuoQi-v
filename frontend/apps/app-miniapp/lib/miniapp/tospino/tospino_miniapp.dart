@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../bootstrap/data_source.dart';
+import 'api/tospino_api.dart';
 import '../common/common.dart';
 import '../launcher/miniapp_launcher_item.dart';
 import 'pages/about_page.dart';
@@ -55,6 +58,60 @@ TextScaler tospinoAndroidTextScaler(
       tospinoReadableTextScale,
 );
 
+class _TospinoProductionConfigMissing extends StatelessWidget {
+  const _TospinoProductionConfigMissing({required this.onExit});
+
+  final VoidCallback onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Scaffold(
+      key: const Key('tospino-production-config-missing'),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: '返回',
+          onPressed: onExit,
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('Tospino · 生产环境'),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 48,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 16),
+                Text('生产环境尚未配置', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(
+                  '请通过 --dart-define 配置 TOSPINO_PRODUCTION_API_BASE_URL 和 '
+                  'TOSPINO_PRODUCTION_SSO_BASE_URL。',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(onPressed: onExit, child: const Text('返回')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Tospino shopping mini-program.
 ///
 /// The first version is a complete static prototype. Navigation, cart,
@@ -66,18 +123,39 @@ class TospinoMiniProgram extends StatefulWidget {
     this.onExit,
     this.controller,
     this.initialProductId,
+    this.apiBaseUrl,
+    this.ssoBaseUrl,
   });
 
   final VoidCallback? onExit;
   final TospinoAppController? controller;
   final String? initialProductId;
+  final String? apiBaseUrl;
+  final String? ssoBaseUrl;
 
   static Route<void> route({VoidCallback? onExit, String? initialProductId}) {
     return MaterialPageRoute<void>(
-      builder: (context) => TospinoMiniProgram(
-        onExit: onExit ?? () => Navigator.of(context).pop(),
-        initialProductId: initialProductId,
-      ),
+      builder: (context) {
+        final exit = onExit ?? () => Navigator.of(context).pop();
+        final mode =
+            RuoQiDataSourceScope.maybeOf(context)?.selection
+                .modeFor(AppMiniProgramDataDomain.tospino.id) ??
+            RuoQiDataSourceMode.apiTest;
+        final missingProduction =
+            mode == RuoQiDataSourceMode.apiProduction &&
+            !TospinoConfig.hasProductionEndpoints;
+        return RuoQiDataSourceGate(
+          domainId: AppMiniProgramDataDomain.tospino.id,
+          child: missingProduction
+              ? _TospinoProductionConfigMissing(onExit: exit)
+              : TospinoMiniProgram(
+                  onExit: exit,
+                  initialProductId: initialProductId,
+                  apiBaseUrl: TospinoConfig.apiBaseUrlFor(mode),
+                  ssoBaseUrl: TospinoConfig.ssoBaseUrlFor(mode),
+                ),
+        );
+      },
     );
   }
 
@@ -98,7 +176,13 @@ class _TospinoMiniProgramState extends State<TospinoMiniProgram> {
     _ownsController = widget.controller == null;
     _controller =
         widget.controller ??
-        TospinoAppController(initialProductId: widget.initialProductId);
+        TospinoAppController(
+          api: TospinoApi(
+            apiBaseUrl: widget.apiBaseUrl,
+            ssoBaseUrl: widget.ssoBaseUrl,
+          ),
+          initialProductId: widget.initialProductId,
+        );
     unawaited(_controller.initialize());
   }
 

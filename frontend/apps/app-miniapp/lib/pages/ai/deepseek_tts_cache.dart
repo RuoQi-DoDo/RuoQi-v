@@ -90,18 +90,24 @@ class DeepSeekTtsCache {
     required String format,
     required bool filterMarkdown,
   }) {
-    final key = _fnv1a64('$voiceId|$format|$filterMarkdown|$text')
+    final key = _fnv1a32('$voiceId|$format|$filterMarkdown|$text')
         .toRadixString(16)
-        .padLeft(16, '0');
+        .padLeft(8, '0');
     return File('${_directory.path}/$key.$format');
   }
 }
 
-int _fnv1a64(String value) {
-  var hash = 0xcbf29ce484222325;
+int _fnv1a32(String value) {
+  var hash = 0x811c9dc5;
   for (final codeUnit in value.codeUnits) {
     hash ^= codeUnit;
-    hash = (hash * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF;
+    final low = hash & 0xFFFF;
+    final high = (hash >> 16) & 0xFFFF;
+    // Split the multiplication so every intermediate stays below 2^53,
+    // keeping the result exact when compiled to JavaScript.
+    hash =
+        (low * 0x01000193 + ((high * 0x01000193) & 0xFFFF) * 0x10000) &
+        0xFFFFFFFF;
   }
   return hash;
 }

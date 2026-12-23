@@ -12,7 +12,9 @@
 
 ## 数据模式
 
-默认固定使用 `HrMockData`，所有页面无需后端即可展示和交互。
+直接构造 `HrMiniProgram` 时默认使用 `HrMockData`，所有页面无需后端即可展示和交互。
+在 `app-miniapp` 宿主的开发数据源面板中，HR 会跟随 `hr` 数据域的模式在
+`HrMockRepository` 与真实仓库之间切换。
 
 真实 Horilla API 边界位于 `../../api/hr/hr_api.dart`，通过 `HrRepository` 与页面隔离。
 切换到远端仓库：
@@ -20,9 +22,13 @@
 ```bash
 flutter run \
   --dart-define=HR_USE_MOCK_DATA=false \
-  --dart-define=HR_API_BASE_URL=https://your-horilla.example/api/v1
+  --dart-define=HR_API_BASE_URL=https://your-test-horilla.example/api/v1
 ```
 
-也可以直接向 `HrMiniProgram(repository: ...)` 注入自定义 `HrRepository`。
+生产环境地址通过 `--dart-define=HR_PRODUCTION_API_BASE_URL=...` 配置；未配置时
+生产环境会显示配置提示，不会静默请求测试地址。
+
+也可以直接向 `HrMiniProgram(repository: ...)` 注入自定义 `HrRepository`；
+测试或嵌入场景可通过 `remoteRepository` 替换真实模式下的仓库实现。
 未配置 token provider 的默认远端客户端不会自动注入鉴权头，实际接入时应传入
 `RuoQiNetworkClient` 对应的 `AuthTokenProvider`。

@@ -1,6 +1,7 @@
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../bootstrap/data_source.dart';
 import 'in_warehouse_module/in_warehouse_operation_page/index.dart';
 import 'inbound_module/inbound_operation_page/index.dart';
 import 'outbound_module/outbound_operation_page/index.dart';
@@ -89,7 +90,7 @@ class WmsConsoleRoutePage extends StatelessWidget {
   }
 
   Widget _buildPage(_WmsConsoleSection section) {
-    return switch (section) {
+    final page = switch (section) {
       _WmsConsoleSection.rules => const WmsRuleSettingsPage(),
       _WmsConsoleSection.outbound => const ConsoleContentTheme(
         child: WmsOutboundOperationPage(),
@@ -101,6 +102,10 @@ class WmsConsoleRoutePage extends StatelessWidget {
         child: WmsInWarehouseOperationPage(),
       ),
     };
+    return RuoQiDataSourceGate(
+      domainId: PlatformDataDomain.wms.id,
+      child: page,
+    );
   }
 }
 

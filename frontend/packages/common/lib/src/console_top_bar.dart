@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'brand_mark.dart';
+import 'data_source.dart';
 import 'theme/buttons.dart';
 import 'theme/extension.dart';
 import 'theme/tokens.dart';
@@ -114,6 +115,13 @@ class ConsoleTopBar extends StatelessWidget {
               ],
             ),
           ),
+          if (RuoQiDataSourceScope.maybeOf(context)?.showSwitcher ?? false) ...[
+            const Padding(
+              padding: EdgeInsets.only(left: RuQiSpacing.xs),
+              child: RuoQiDataSourceDevButton(),
+            ),
+            const SizedBox(width: RuQiSpacing.xs),
+          ],
           Padding(
             padding: const EdgeInsets.only(
               left: RuQiSpacing.sm,
