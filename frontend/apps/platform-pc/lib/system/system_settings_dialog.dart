@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import '../bootstrap/data_source.dart';
+
 import 'package:ruoqi_platform_pc/system/settings_module/auth_login_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/email_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/encoding_rules_page/index.dart';
@@ -336,10 +338,13 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
                     onSelected: _selectItem,
                   ),
                 Expanded(
-                  child: ConsoleContentTheme(
-                    child: _PageContentView(
-                      key: ValueKey(item.routeId),
-                      body: _bodyFor(context, item),
+                  child: RuoQiDataSourceGate(
+                    domainId: PlatformDataDomain.system.id,
+                    child: ConsoleContentTheme(
+                      child: _PageContentView(
+                        key: ValueKey(item.routeId),
+                        body: _bodyFor(context, item),
+                      ),
                     ),
                   ),
                 ),

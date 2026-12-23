@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import '../../../bootstrap/data_source.dart';
 import '../data/console_catalog.dart';
 import '../models/console_entry.dart';
 
@@ -77,7 +78,13 @@ class _ConsoleAppDialogViewState extends State<_ConsoleAppDialogView> {
             onExit: () => Navigator.of(context).pop(),
           ),
           Expanded(
-            child: KeyedSubtree(key: ValueKey(_app.id), child: _app.builder()),
+            child: RuoQiDataSourceGate(
+              domainId: businessDataDomainForAppId(_app.id).id,
+              child: KeyedSubtree(
+                key: ValueKey(_app.id),
+                child: _app.builder(),
+              ),
+            ),
           ),
         ],
       ),
@@ -140,7 +147,10 @@ class ConsoleAppRoutePage extends StatelessWidget {
             onExit: onExit,
           ),
           Expanded(
-            child: KeyedSubtree(key: ValueKey(app.id), child: app.builder()),
+            child: RuoQiDataSourceGate(
+              domainId: businessDataDomainForAppId(app.id).id,
+              child: KeyedSubtree(key: ValueKey(app.id), child: app.builder()),
+            ),
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:common/common.dart';
 
 import 'system/system_settings_dialog.dart';
 import 'appearance.dart';
+import 'bootstrap/data_source.dart';
 import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'home_page.dart';
@@ -15,10 +16,21 @@ void main() {
 }
 
 class PlatformApp extends StatefulWidget {
-  const PlatformApp({super.key, this.initialLocation});
+  const PlatformApp({
+    super.key,
+    this.initialLocation,
+    this.initialDataSource,
+    this.enableDataSourceSwitcher,
+  });
 
   /// 供深链接和路由测试指定初始位置。
   final String? initialLocation;
+
+  /// 测试可显式指定初始数据源；默认读取 `--dart-define`。
+  final RuoQiDataSourceSelection? initialDataSource;
+
+  /// 为空时在 Debug 构建显示；Release / Profile 始终隐藏。
+  final bool? enableDataSourceSwitcher;
 
   @override
   State<PlatformApp> createState() => _PlatformAppState();
@@ -28,25 +40,39 @@ class _PlatformAppState extends State<PlatformApp> {
   ThemeMode _themeMode = ThemeMode.light;
   Color _accent = defaultAccentColor;
   late final ValueNotifier<(ThemeMode, Color)> _appearance;
-  late final GoRouter _router;
+  late GoRouter _router;
+  late RuoQiDataSourceSelection _dataSource;
+  final _retiredRouters = <GoRouter>[];
+  var _routerGeneration = 0;
 
   @override
   void initState() {
     super.initState();
     _appearance = ValueNotifier((_themeMode, _accent));
+    _dataSource =
+        widget.initialDataSource ?? platformDataSourceFromEnvironment();
     _router = _createRouter();
   }
 
   @override
   void dispose() {
     _router.dispose();
+    for (final router in _retiredRouters) {
+      router.dispose();
+    }
     _appearance.dispose();
     super.dispose();
   }
 
-  GoRouter _createRouter() {
+  bool get _showDataSourceSwitcher {
+    return RuoQiDataSourceEnvironment.switchEnabled &&
+        (widget.enableDataSourceSwitcher ?? true);
+  }
+
+  GoRouter _createRouter({String? initialLocation}) {
     return GoRouter(
-      initialLocation: widget.initialLocation ?? '/platform/workbench',
+      initialLocation:
+          initialLocation ?? widget.initialLocation ?? '/platform/workbench',
       redirect: (_, state) =>
           state.uri.path == '/' ? '/platform/workbench' : null,
       routes: [
@@ -153,6 +179,25 @@ class _PlatformAppState extends State<PlatformApp> {
     );
   }
 
+  void _applyDataSource(RuoQiDataSourceSelection next, {bool force = false}) {
+    if (!force && next == _dataSource) return;
+    final currentLocation = _router.routerDelegate.currentConfiguration.uri
+        .toString();
+    final nextRouter = _createRouter(
+      initialLocation: currentLocation.isEmpty ? null : currentLocation,
+    );
+    setState(() {
+      _dataSource = next;
+      _retiredRouters.add(_router);
+      _router = nextRouter;
+      _routerGeneration++;
+    });
+  }
+
+  void _resetMockState() {
+    _applyDataSource(_dataSource, force: true);
+  }
+
   Widget _buildHome(BuildContext context, PlatformConsoleSection section) {
     return ValueListenableBuilder<(ThemeMode, Color)>(
       valueListenable: _appearance,
@@ -187,16 +232,24 @@ class _PlatformAppState extends State<PlatformApp> {
 
   @override
   Widget build(BuildContext context) {
-    return RuoQiPlatformScope(
-      platform: RuoQiPlatform.pc,
-      child: MaterialApp.router(
-        title: 'RuoQi P',
-        debugShowCheckedModeBanner: false,
-        builder: ruoQiSelectionBuilder,
-        theme: ruoQiTheme(accent: _accent),
-        darkTheme: ruoQiTheme(brightness: Brightness.dark, accent: _accent),
-        themeMode: _themeMode,
-        routerConfig: _router,
+    return RuoQiDataSourceScope(
+      selection: _dataSource,
+      domains: platformDataSourceDomains,
+      showSwitcher: _showDataSourceSwitcher,
+      onChanged: _applyDataSource,
+      onResetMock: _resetMockState,
+      child: RuoQiPlatformScope(
+        platform: RuoQiPlatform.pc,
+        child: MaterialApp.router(
+          key: ValueKey('platform-app-$_routerGeneration'),
+          title: 'RuoQi P',
+          debugShowCheckedModeBanner: false,
+          builder: ruoQiSelectionBuilder,
+          theme: ruoQiTheme(accent: _accent),
+          darkTheme: ruoQiTheme(brightness: Brightness.dark, accent: _accent),
+          themeMode: _themeMode,
+          routerConfig: _router,
+        ),
       ),
     );
   }

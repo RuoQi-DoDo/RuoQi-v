@@ -6,6 +6,7 @@ import 'package:common/common.dart';
 
 import 'system/system_settings_dialog.dart';
 import 'appearance.dart';
+import 'bootstrap/data_source.dart';
 import 'console/account_pages.dart';
 import 'console/catalog/widgets/platform_console_entry_card.dart';
 import 'console/shell/application_groups.dart';
@@ -134,7 +135,7 @@ class _HomePageState extends State<HomePage> {
     required Color accent,
     required ValueChanged<Color>? onAccentChanged,
   }) {
-    return switch (_section) {
+    final content = switch (_section) {
       PlatformConsoleSection.workbench => ListView(
         padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
         children: [
@@ -176,6 +177,11 @@ class _HomePageState extends State<HomePage> {
       ),
       PlatformConsoleSection.profile => const ProfilePage(),
     };
+    if (_section == PlatformConsoleSection.workbench) return content;
+    return RuoQiDataSourceGate(
+      domainId: PlatformDataDomain.console.id,
+      child: content,
+    );
   }
 }
 
@@ -218,6 +224,8 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final showDataSourceSwitcher =
+        RuoQiDataSourceScope.maybeOf(context)?.showSwitcher ?? false;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.lg),
       child: Row(
@@ -232,6 +240,10 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          if (showDataSourceSwitcher) ...[
+            const RuoQiDataSourceDevButton(),
+            const SizedBox(width: RuQiSpacing.sm),
+          ],
           RuQiThemeModeSwitch(
             themeMode: themeMode,
             onChanged: onThemeModeChanged,

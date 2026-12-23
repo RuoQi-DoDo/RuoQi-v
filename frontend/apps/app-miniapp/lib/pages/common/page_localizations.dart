@@ -98,6 +98,9 @@ String pageLabel(BuildContext context, String label) {
     '通讯录字母索引': 'Contacts alphabet index',
     '＋ 状态': '+ Status',
     '账号：wzgxove': 'Account: wzgxove',
+    '数据源': 'Data source',
+    '原型': 'Prototype',
+    '混合': 'Mixed',
   };
   return AppLocalizations.of(context).text(label, english[label] ?? label);
 }

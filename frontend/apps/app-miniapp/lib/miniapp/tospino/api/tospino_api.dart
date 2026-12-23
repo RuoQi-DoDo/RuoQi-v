@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:encrypt/encrypt.dart' as crypt;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:common/common.dart';
 
 import '../tospino_models.dart';
 
@@ -12,12 +13,26 @@ class TospinoConfig {
   const TospinoConfig._();
 
   static const apiBaseUrl = String.fromEnvironment(
-    'TOSPINO_API_BASE_URL',
+    'TOSPINO_TEST_API_BASE_URL',
     defaultValue: 'https://gh2capi.tospino.com.gh',
   );
   static const ssoBaseUrl = String.fromEnvironment(
-    'TOSPINO_SSO_BASE_URL',
+    'TOSPINO_TEST_SSO_BASE_URL',
     defaultValue: 'https://oauthapi.tospino.com.gh',
+  );
+  static const _legacyApiBaseUrl = String.fromEnvironment(
+    'TOSPINO_API_BASE_URL',
+  );
+  static const _legacySsoBaseUrl = String.fromEnvironment(
+    'TOSPINO_SSO_BASE_URL',
+  );
+  static const productionApiBaseUrl = String.fromEnvironment(
+    'TOSPINO_PRODUCTION_API_BASE_URL',
+    defaultValue: _legacyApiBaseUrl,
+  );
+  static const productionSsoBaseUrl = String.fromEnvironment(
+    'TOSPINO_PRODUCTION_SSO_BASE_URL',
+    defaultValue: _legacySsoBaseUrl,
   );
   static const configuredAccessToken = String.fromEnvironment(
     'TOSPINO_ACCESS_TOKEN',
@@ -37,6 +52,21 @@ class TospinoConfig {
   static const appVersion = '1.0.0';
   static const appVersionCode = '1';
   static const basicAuthorization = 'Basic YnV5ZXI6YnV5ZXI=';
+
+  static bool get hasProductionEndpoints =>
+      productionApiBaseUrl.isNotEmpty && productionSsoBaseUrl.isNotEmpty;
+
+  static String apiBaseUrlFor(RuoQiDataSourceMode mode) {
+    return mode == RuoQiDataSourceMode.apiProduction
+        ? productionApiBaseUrl
+        : apiBaseUrl;
+  }
+
+  static String ssoBaseUrlFor(RuoQiDataSourceMode mode) {
+    return mode == RuoQiDataSourceMode.apiProduction
+        ? productionSsoBaseUrl
+        : ssoBaseUrl;
+  }
 }
 
 Map<String, dynamic> tospinoProductsByIdsPayload(List<String> ids) => {
@@ -179,20 +209,26 @@ abstract interface class TospinoDataSource {
 }
 
 class TospinoApi implements TospinoDataSource {
-  TospinoApi({Dio? dio, TospinoSession? session})
-    : _dio =
-          dio ??
-          Dio(
-            BaseOptions(
-              baseUrl: TospinoConfig.apiBaseUrl,
-              connectTimeout: const Duration(seconds: 20),
-              receiveTimeout: const Duration(seconds: 30),
-              sendTimeout: const Duration(seconds: 20),
-            ),
-          ),
-      session = session ?? TospinoSession();
+  TospinoApi({
+    Dio? dio,
+    TospinoSession? session,
+    String? apiBaseUrl,
+    String? ssoBaseUrl,
+  }) : _ssoBaseUrl = ssoBaseUrl ?? TospinoConfig.ssoBaseUrl,
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               baseUrl: apiBaseUrl ?? TospinoConfig.apiBaseUrl,
+               connectTimeout: const Duration(seconds: 20),
+               receiveTimeout: const Duration(seconds: 30),
+               sendTimeout: const Duration(seconds: 20),
+             ),
+           ),
+       session = session ?? TospinoSession();
 
   final Dio _dio;
+  final String _ssoBaseUrl;
   final TospinoSession session;
   SharedPreferences? _preferences;
   TospinoUser? _currentUser;
@@ -376,9 +412,9 @@ class TospinoApi implements TospinoDataSource {
       path,
       query: styleId == null || styleId.isEmpty ? null : {'styleID': styleId},
     );
-    return _asList(
-      data,
-    ).map(parseTospinoHomePageDecoration).toList(growable: false);
+    return _asList(data)
+        .map(parseTospinoHomePageDecoration)
+        .toList(growable: false);
   }
 
   @override
@@ -507,9 +543,9 @@ class TospinoApi implements TospinoDataSource {
       // back to default recommendations.
       data: tospinoProductsByIdsPayload(uniqueIds),
     );
-    return _asList(
-      _asMap(data)['items'],
-    ).map(_productFromJson).toList(growable: false);
+    return _asList(_asMap(data)['items'])
+        .map(_productFromJson)
+        .toList(growable: false);
   }
 
   @override
@@ -528,12 +564,14 @@ class TospinoApi implements TospinoDataSource {
           data: <String>[navigationCategoryId],
         ),
       );
-      categoryIds = _asList(
-        links['categoryIds'],
-      ).map(_asString).where((id) => id.isNotEmpty).toList(growable: false);
-      productIds = _asList(
-        links['productIds'],
-      ).map(_asString).where((id) => id.isNotEmpty).toList(growable: false);
+      categoryIds = _asList(links['categoryIds'])
+          .map(_asString)
+          .where((id) => id.isNotEmpty)
+          .toList(growable: false);
+      productIds = _asList(links['productIds'])
+          .map(_asString)
+          .where((id) => id.isNotEmpty)
+          .toList(growable: false);
     }
     final payload = <String, dynamic>{
       'pageNum': '$page',
@@ -547,9 +585,9 @@ class TospinoApi implements TospinoDataSource {
       if (session.userId.isNotEmpty) 'userId': session.userId,
     };
     final data = await _post('/search/productsearch/query', data: payload);
-    return _asList(
-      _asMap(data)['items'],
-    ).map(_productFromJson).toList(growable: false);
+    return _asList(_asMap(data)['items'])
+        .map(_productFromJson)
+        .toList(growable: false);
   }
 
   @override
@@ -617,9 +655,10 @@ class TospinoApi implements TospinoDataSource {
           : gallery,
       detailImageUrls: detailImageUrls,
       description: _asString(spu['description']),
-      servicePromises: _asList(
-        map['servicePromises'],
-      ).map(_asString).where((item) => item.isNotEmpty).toList(growable: false),
+      servicePromises: _asList(map['servicePromises'])
+          .map(_asString)
+          .where((item) => item.isNotEmpty)
+          .toList(growable: false),
       storeName: _asString(storeInfo['storeName']),
       isFavorite: _asInt(spu['isAttention']) == 1,
       storeDeliveryCountryName: _asString(storeInfo['deliveryCountryName']),
@@ -714,9 +753,9 @@ class TospinoApi implements TospinoDataSource {
       '/order/omsorder/buyer/list/page',
       query: {'pageNum': '1', if (status != null) 'status': '${status.code}'},
     );
-    return _asList(
-      _asMap(data)['records'],
-    ).map(_orderFromJson).toList(growable: false);
+    return _asList(_asMap(data)['records'])
+        .map(_orderFromJson)
+        .toList(growable: false);
   }
 
   @override
@@ -977,7 +1016,7 @@ class TospinoApi implements TospinoDataSource {
       },
     ).query;
     final response = await _dio.post<dynamic>(
-      '${TospinoConfig.ssoBaseUrl}/auth/oauth/token',
+      '$_ssoBaseUrl/auth/oauth/token',
       data: form,
       options: Options(
         contentType: Headers.formUrlEncodedContentType,
@@ -1030,7 +1069,7 @@ class TospinoApi implements TospinoDataSource {
   @override
   Future<TospinoInviteInfo> fetchInviteInfo() async {
     final data = await _get(
-      '${TospinoConfig.ssoBaseUrl}/admin/ums/buyer/promote/relation/findOrAdd',
+      '$_ssoBaseUrl/admin/ums/buyer/promote/relation/findOrAdd',
     );
     final map = _asMap(data);
     return TospinoInviteInfo(
@@ -1046,7 +1085,7 @@ class TospinoApi implements TospinoDataSource {
     int pageSize = 20,
   }) async {
     final data = await _get(
-      '${TospinoConfig.ssoBaseUrl}/admin/ums/buyer/promote/selectCustomizePage',
+      '$_ssoBaseUrl/admin/ums/buyer/promote/selectCustomizePage',
       query: {
         'promoteCode': promoteCode,
         'pageNum': '$page',
@@ -1170,7 +1209,7 @@ class TospinoApi implements TospinoDataSource {
     try {
       if (session.isLoggedIn) {
         await _dio.delete<dynamic>(
-          '${TospinoConfig.ssoBaseUrl}/auth/token/logout',
+          '$_ssoBaseUrl/auth/token/logout',
           options: _options(),
         );
       }
@@ -1236,9 +1275,9 @@ TospinoHomePageDecoration parseTospinoHomePageDecoration(dynamic value) {
     templateId: _asString(map['templateID']),
     baseColor: _asString(_asMap(map['style'])['baseColor']),
     backgroundImageUrl: _normalizeUrl(_asString(backgroundImage['imageLink'])),
-    components: _asList(
-      map['componentList'],
-    ).map(_homeComponentFromJson).toList(growable: false),
+    components: _asList(map['componentList'])
+        .map(_homeComponentFromJson)
+        .toList(growable: false),
   );
 }
 
@@ -1258,9 +1297,10 @@ TospinoHomeComponent _homeComponentFromJson(dynamic value) {
     final detail = _asMap(detailValue);
     final link = _asMap(detail['link']);
     final position = _asMap(detail['position']);
-    final detailGoodsIds = _asList(
-      detail['goodsIds'],
-    ).map(_asString).where((id) => id.isNotEmpty).toList(growable: false);
+    final detailGoodsIds = _asList(detail['goodsIds'])
+        .map(_asString)
+        .where((id) => id.isNotEmpty)
+        .toList(growable: false);
     goodsIds.addAll(detailGoodsIds);
     final categoryIds = <String>{
       ..._asList(detail['frontCategoryIds']).map(_asString),

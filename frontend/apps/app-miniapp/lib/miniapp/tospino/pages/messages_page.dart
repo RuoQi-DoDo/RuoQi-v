@@ -131,9 +131,8 @@ class _MessagesHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(13),
                 boxShadow: [
                   BoxShadow(
-                    color: TospinoColors.solidBrand(
-                      context,
-                    ).withValues(alpha: 0.18),
+                    color: TospinoColors.solidBrand(context)
+                        .withValues(alpha: 0.18),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -152,9 +151,8 @@ class _MessagesHeader extends StatelessWidget {
                 children: [
                   Text(
                     localizeMiniProgramLabel(context, '消息'),
-                    style: TospinoText.pageTitle(
-                      context,
-                    ).copyWith(fontSize: 21),
+                    style: TospinoText.pageTitle(context)
+                        .copyWith(fontSize: 21),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -226,9 +224,8 @@ class _OrderMessageCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             localizeMiniProgramLabel(context, '订单状态更新'),
-                            style: TospinoText.bodyStrong(
-                              context,
-                            ).copyWith(fontSize: 13.5),
+                            style: TospinoText.bodyStrong(context)
+                                .copyWith(fontSize: 13.5),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -236,9 +233,8 @@ class _OrderMessageCard extends StatelessWidget {
                           order.createdAt,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TospinoText.hint(
-                            context,
-                          ).copyWith(fontSize: 11),
+                          style: TospinoText.hint(context)
+                              .copyWith(fontSize: 11),
                         ),
                       ],
                     ),
@@ -258,9 +254,8 @@ class _OrderMessageCard extends StatelessWidget {
                           : firstItem.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TospinoText.body(
-                        context,
-                      ).copyWith(fontSize: 12, height: 1.25),
+                      style: TospinoText.body(context)
+                          .copyWith(fontSize: 12, height: 1.25),
                     ),
                     const SizedBox(height: 7),
                     Row(
@@ -271,9 +266,8 @@ class _OrderMessageCard extends StatelessWidget {
                             '${order.orderSn.isEmpty ? order.id : order.orderSn}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TospinoText.hint(
-                              context,
-                            ).copyWith(fontSize: 11),
+                            style: TospinoText.hint(context)
+                                .copyWith(fontSize: 11),
                           ),
                         ),
                         TospinoPriceText(price: order.total, size: 13.5),

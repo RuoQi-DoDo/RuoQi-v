@@ -77,7 +77,7 @@ apps/app-miniapp/
 
 ## 环境准备
 
-Flutter 和 Java 版本固定在仓库根的 `mise.toml`（当前 Flutter `3.50.0`、
+Flutter 和 Java 版本固定在仓库根的 `mise.toml`（当前 Flutter `3.50.3`、
 Java Temurin 17），CI 从同一个文件读取 Flutter 版本，本地请保持一致。
 
 > 为什么必须钉版本：`meta` / `matcher` / `test_api` / `vector_math` 这几个传递依赖
@@ -89,16 +89,16 @@ Java Temurin 17），CI 从同一个文件读取 Flutter 版本，本地请保�
 
 ```bash
 mise install
-flutter --version   # 应输出 3.50.0
+flutter --version   # 应输出 3.50.3
 java -version       # 应输出 17
 ```
 
-手动安装：把 Flutter 3.50.0 和 JDK 17 分别安装到本地目录，再配置环境变量：
+手动安装：把 Flutter 3.50.3 和 JDK 17 分别安装到本地目录，再配置环境变量：
 
 ```bash
 export JAVA_HOME="$HOME/opt/jdk-17"
 export PATH="$JAVA_HOME/bin:$HOME/opt/flutter/bin:$HOME/.pub-cache/bin:$PATH"
-flutter --version # 应输出 3.50.0
+flutter --version # 应输出 3.50.3
 java -version     # 应输出 17
 melos --version   # 首次使用前：dart pub global activate melos 6.3.3
 ```
@@ -152,6 +152,52 @@ melos run run:business_pc
 ```bash
 flutter run --dart-define=CUSTOMER_API_BASE_URL=https://customer.example.com
 ```
+
+### 开发数据源切换
+
+`platform-pc`、`business-pc` 和 `app-miniapp` 均支持开发态数据源切换。
+开发构建可通过数据源入口在“原型数据 / 测试环境 / 生产环境”之间切换。PC 端入口位于顶栏右侧；
+`app-miniapp` 集中放在底部“我”页，进入后是独立的数据源页面。
+业务域定义位于各自的 `lib/bootstrap/data_source.dart`。
+
+也可以从启动参数指定初始值：
+
+```bash
+# 默认原型
+flutter run -d chrome --dart-define=DATA_SOURCE=mock
+
+# 默认测试环境
+flutter run -d chrome \
+  --dart-define=DATA_SOURCE=test \
+  --dart-define=PLATFORM_API_BASE_URL=http://localhost:8080
+
+# 默认生产环境
+flutter run -d chrome \
+  --dart-define=DATA_SOURCE=production
+
+# 测试环境，WMS 暂时使用原型
+flutter run -d chrome \
+  --dart-define=DATA_SOURCE=test \
+  --dart-define=DATA_SOURCE_OVERRIDES=wms=mock
+```
+
+`DATA_SOURCE` 支持 `mock`、`prototype`、`test`、`api`、`real`、`production`。
+兼容旧的 `api`，会映射到测试环境；也可以使用
+`DATA_SOURCE=api --dart-define=API_ENVIRONMENT=production`。需要灰度迁移单个模块时，
+可用 `DATA_SOURCE_OVERRIDES` 配置分域覆盖，格式为
+`domain=mock|test|production`。
+当前尚未接入真实 API 的业务域在 API 模式下会明确展示“待接入”页，不会静默回退到
+原型数据。完成某域 API 接入后，需要在对应 Repository 中按
+`RuoQiDataSourceScope` 的模式选择 mock / API 实现，再将该域的 `apiAvailable`
+改为 `true`。
+
+`app-miniapp` 当前包含 `customer`、`tospino`、`ats`、`hr`、`merchant` 和
+`platform` 数据域。HR 已同时支持原型和真实 API；Tospino 目前只有真实 API 实现，
+因此在原型模式下会继续使用测试环境。其他小程序的真实 API 尚未接入。
+
+数据源切换入口只在 Debug 开发构建中显示，Release / Profile 构建不会渲染入口。
+Release 构建默认固定使用生产环境；如需构建测试包或其他固定模式，应在构建命令中
+显式传入 `DATA_SOURCE`。切换入口本身不会进入生产界面。
 
 ## 端类型
 

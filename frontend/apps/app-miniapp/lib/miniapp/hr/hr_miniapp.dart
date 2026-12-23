@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../bootstrap/data_source.dart';
 import '../common/common.dart';
 import '../launcher/miniapp_launcher_item.dart';
 import 'hr_controller.dart';
@@ -26,12 +29,14 @@ class HrMiniProgram extends StatefulWidget {
     super.key,
     this.onExit,
     this.repository,
-    this.useMockData = HrConfig.useMockData,
+    this.remoteRepository,
+    this.useMockData,
   });
 
   final VoidCallback? onExit;
   final HrRepository? repository;
-  final bool useMockData;
+  final HrRepository? remoteRepository;
+  final bool? useMockData;
 
   static Route<void> route({VoidCallback? onExit}) {
     return MaterialPageRoute<void>(
@@ -45,24 +50,58 @@ class HrMiniProgram extends StatefulWidget {
 }
 
 class _HrMiniProgramState extends State<HrMiniProgram> {
-  late final HrAppController _controller;
+  HrAppController? _controller;
+  RuoQiDataSourceMode? _boundMode;
+  bool _missingProductionConfig = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = RuoQiDataSourceScope.maybeOf(context);
+    final mode =
+        scope?.selection.modeFor(AppMiniProgramDataDomain.hr.id) ??
+        (HrConfig.useMockData
+            ? RuoQiDataSourceMode.mock
+            : RuoQiDataSourceMode.apiTest);
+    final useMockData = widget.useMockData ?? mode.isMock;
+    final missingProductionConfig =
+        !useMockData &&
+        mode == RuoQiDataSourceMode.apiProduction &&
+        widget.repository == null &&
+        widget.remoteRepository == null &&
+        !HrConfig.hasProductionBaseUrl;
+    if (_controller != null &&
+        _boundMode == mode &&
+        _missingProductionConfig == missingProductionConfig) {
+      return;
+    }
+    _controller?.dispose();
+    _boundMode = mode;
+    _missingProductionConfig = missingProductionConfig;
+    if (missingProductionConfig) {
+      _controller = null;
+      return;
+    }
     _controller = HrAppController(
       repository:
           widget.repository ??
-          (widget.useMockData
+          (useMockData
               ? const HrMockRepository()
-              : HrConfig.repository(mock: false)),
-      useMockData: widget.useMockData,
+              : widget.remoteRepository ??
+                    HrConfig.repository(
+                      mock: false,
+                      apiBaseUrl: HrConfig.apiBaseUrlFor(mode),
+                    )),
+      useMockData: useMockData,
     );
+    if (!useMockData) {
+      unawaited(_controller!.refresh().catchError((Object _) {}));
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
@@ -76,26 +115,31 @@ class _HrMiniProgramState extends State<HrMiniProgram> {
   }
 
   void _showMore() {
+    final controller = _controller;
+    if (controller == null) return;
     showMiniProgramActionsSheet(
       context,
       title: 'RuoQi 人事',
-      subtitle: _controller.useMockData
-          ? '员工自助 · 静态数据预览'
-          : '员工自助 · Horilla API',
+      subtitle: controller.useMockData ? '员工自助 · 静态数据预览' : '员工自助 · Horilla API',
       icon: Icons.badge_outlined,
-      onRestart: _controller.resetToHome,
+      onRestart: controller.resetToHome,
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_missingProductionConfig) {
+      return _HrProductionConfigMissing(onExit: _exit);
+    }
+    final controller = _controller;
+    if (controller == null) return const SizedBox.shrink();
     return Theme(
       data: HrTheme.data(brightness: Theme.of(context).brightness),
       child: AnimatedBuilder(
-        animation: _controller,
+        animation: controller,
         builder: (context, _) {
-          final route = _controller.route;
-          final page = HrPageRouter.build(route, _controller);
+          final route = controller.route;
+          final page = HrPageRouter.build(route, controller);
           final transparentStatusBar = route == HrRoute.me;
           return PopScope(
             canPop: false,
@@ -103,8 +147,8 @@ class _HrMiniProgramState extends State<HrMiniProgram> {
               if (didPop) {
                 return;
               }
-              if (_controller.canGoBack) {
-                _controller.back();
+              if (controller.canGoBack) {
+                controller.back();
               } else {
                 _exit();
               }
@@ -166,7 +210,7 @@ class _HrMiniProgramState extends State<HrMiniProgram> {
                                     },
                                 transitionBuilder: (child, animation) {
                                   final begin = Offset(
-                                    _controller.forward ? 0.07 : -0.07,
+                                    controller.forward ? 0.07 : -0.07,
                                     0,
                                   );
                                   return SlideTransition(
@@ -181,17 +225,17 @@ class _HrMiniProgramState extends State<HrMiniProgram> {
                                   );
                                 },
                                 child: KeyedSubtree(
-                                  key: ValueKey(_controller.route),
-                                  child: _controller.route == HrRoute.home
+                                  key: ValueKey(controller.route),
+                                  child: controller.route == HrRoute.home
                                       ? page
                                       : MiniProgramPageCanvas(
-                                          title: _controller.route.title,
+                                          title: controller.route.title,
                                           showTitle:
-                                              !_controller.route.isTabRoot,
+                                              !controller.route.isTabRoot,
                                           onBack:
-                                              !_controller.route.isTabRoot &&
-                                                  _controller.canGoBack
-                                              ? _controller.back
+                                              !controller.route.isTabRoot &&
+                                                  controller.canGoBack
+                                              ? controller.back
                                               : null,
                                           foregroundColor: HrColors.resolve(
                                             context,
@@ -218,10 +262,10 @@ class _HrMiniProgramState extends State<HrMiniProgram> {
                           ],
                         ),
                       ),
-                      if (_controller.route.showsBottomNavigation)
+                      if (controller.route.showsBottomNavigation)
                         _HrBottomNavigation(
-                          index: _controller.tabIndex,
-                          onChanged: _controller.switchTab,
+                          index: controller.tabIndex,
+                          onChanged: controller.switchTab,
                         ),
                     ],
                   ),
@@ -230,6 +274,59 @@ class _HrMiniProgramState extends State<HrMiniProgram> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _HrProductionConfigMissing extends StatelessWidget {
+  const _HrProductionConfigMissing({required this.onExit});
+
+  final VoidCallback onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Scaffold(
+      key: const Key('hr-production-config-missing'),
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: '返回',
+          onPressed: onExit,
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: const Text('人事 · 生产环境'),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 48,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 16),
+                Text('生产环境尚未配置', style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(
+                  '请通过 --dart-define 配置 HR_PRODUCTION_API_BASE_URL。',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(onPressed: onExit, child: const Text('返回')),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

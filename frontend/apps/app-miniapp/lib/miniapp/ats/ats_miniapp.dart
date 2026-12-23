@@ -1,6 +1,8 @@
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../bootstrap/data_source.dart';
 import '../common/common.dart';
 import '../launcher/miniapp_launcher_item.dart';
 import 'ats_routes.dart';
@@ -21,8 +23,11 @@ class AtsMiniProgram extends StatefulWidget {
   final bool _routed;
 
   static Route<void> route() => MaterialPageRoute<void>(
-    builder: (context) =>
-        AtsMiniProgram._routed(onExit: () => Navigator.of(context).pop()),
+    builder: (context) => RuoQiDataSourceGate(
+      domainId: AppMiniProgramDataDomain.ats.id,
+      showDevSwitcher: true,
+      child: AtsMiniProgram._routed(onExit: () => Navigator.of(context).pop()),
+    ),
   );
 
   @override

@@ -1,0 +1,47 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ruoqi_business_pc/main.dart';
+
+String _currentLocation(WidgetTester tester) {
+  final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+  final router = app.routerConfig! as GoRouter;
+  return router.routerDelegate.currentConfiguration.uri.toString();
+}
+
+void main() {
+  testWidgets('关闭开发入口后顶栏不显示数据源', (tester) async {
+    await tester.pumpWidget(const BusinessApp(enableDataSourceSwitcher: false));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('data-source-dev-button')), findsNothing);
+    expect(find.text('原型'), findsNothing);
+  });
+
+  testWidgets('切换真实 API 会保留业务应用路由并展示待接入态', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const BusinessApp(initialLocation: '/business/apps/tms-merchant'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('TMS商家 PC — 营销落地页'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('data-source-dev-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('测试环境').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('data-source-apply')));
+    await tester.pumpAndSettle();
+
+    expect(_currentLocation(tester), '/business/apps/tms-merchant');
+    expect(
+      find.byKey(const ValueKey('data-source-api-pending-merchant')),
+      findsOneWidget,
+    );
+    expect(find.text('TMS 商家的真实 API 尚未接入'), findsOneWidget);
+    expect(find.text('测试'), findsOneWidget);
+  });
+}

@@ -20,6 +20,8 @@ class BusinessTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final showDataSourceSwitcher =
+        RuoQiDataSourceScope.maybeOf(context)?.showSwitcher ?? false;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: RuQiSpacing.lg),
       child: Row(
@@ -34,6 +36,10 @@ class BusinessTopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          if (showDataSourceSwitcher) ...[
+            const RuoQiDataSourceDevButton(),
+            const SizedBox(width: RuQiSpacing.sm),
+          ],
           RuQiThemeModeSwitch(
             themeMode: themeMode,
             onChanged: onThemeModeChanged,

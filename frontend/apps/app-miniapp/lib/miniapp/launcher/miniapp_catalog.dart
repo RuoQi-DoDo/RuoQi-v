@@ -1,5 +1,7 @@
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../bootstrap/data_source.dart';
 import '../../localization.dart';
 import '../ats/ats_miniapp.dart';
 import '../common/miniapp_shell.dart';
@@ -63,7 +65,10 @@ Future<void> openMiniProgram(
       title: '商户',
       miniProgramId: item.id,
       icon: Icons.fingerprint,
-      child: const MerchantHomePage(embedded: true),
+      child: RuoQiDataSourceGate(
+        domainId: AppMiniProgramDataDomain.merchant.id,
+        child: const MerchantHomePage(embedded: true),
+      ),
     ),
     MiniProgramLauncherIds.platform => PlatformMiniProgram.route(),
     _ => null,

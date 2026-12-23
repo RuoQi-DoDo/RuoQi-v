@@ -7,6 +7,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import '../bootstrap/data_source.dart';
 import 'operations_nav.dart';
 import 'operations_sidebar.dart';
 
@@ -87,11 +88,14 @@ class OperationsConsoleRoutePage extends StatelessWidget {
                   onSelected: (item) => onItemSelected(item.id),
                 ),
                 Expanded(
-                  child: ConsoleContentTheme(
-                    child: ColoredBox(
-                      key: ValueKey(selected.id),
-                      color: Theme.of(context).colorScheme.surface,
-                      child: selected.builder(context),
+                  child: RuoQiDataSourceGate(
+                    domainId: PlatformDataDomain.operations.id,
+                    child: ConsoleContentTheme(
+                      child: ColoredBox(
+                        key: ValueKey(selected.id),
+                        color: Theme.of(context).colorScheme.surface,
+                        child: selected.builder(context),
+                      ),
                     ),
                   ),
                 ),
@@ -159,16 +163,19 @@ class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
                 ),
                 // 右侧内容区：展示选中菜单项对应的真实业务页
                 Expanded(
-                  child: ConsoleContentTheme(
-                    child: selected == null
-                        ? ColoredBox(
-                            color: Theme.of(context).colorScheme.surface,
-                          )
-                        : ColoredBox(
-                            key: ValueKey(selected.label),
-                            color: Theme.of(context).colorScheme.surface,
-                            child: selected.builder(context),
-                          ),
+                  child: RuoQiDataSourceGate(
+                    domainId: PlatformDataDomain.operations.id,
+                    child: ConsoleContentTheme(
+                      child: selected == null
+                          ? ColoredBox(
+                              color: Theme.of(context).colorScheme.surface,
+                            )
+                          : ColoredBox(
+                              key: ValueKey(selected.label),
+                              color: Theme.of(context).colorScheme.surface,
+                              child: selected.builder(context),
+                            ),
+                    ),
                   ),
                 ),
               ],

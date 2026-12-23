@@ -233,18 +233,16 @@ class _HomeHeader extends StatelessWidget {
                                   _deliveryLabel(context),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TospinoText.bodyStrong(
-                                    context,
-                                  ).copyWith(fontSize: 13),
+                                  style: TospinoText.bodyStrong(context)
+                                      .copyWith(fontSize: 13),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
                                   localizeMiniProgramLabel(context, '选择收货地址'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TospinoText.hint(
-                                    context,
-                                  ).copyWith(fontSize: 11),
+                                  style: TospinoText.hint(context)
+                                      .copyWith(fontSize: 11),
                                 ),
                               ],
                             ),
@@ -503,9 +501,8 @@ class _HomeGiftBanner extends StatelessWidget {
                                     '${localizeMiniProgramLabel(context, '人已领取')}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TospinoText.hint(
-                                      context,
-                                    ).copyWith(fontSize: 11.5),
+                                    style: TospinoText.hint(context)
+                                        .copyWith(fontSize: 11.5),
                                   ),
                                 ),
                               ],
@@ -526,9 +523,8 @@ class _HomeGiftBanner extends StatelessWidget {
                                 gift.productName,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: TospinoText.body(
-                                  context,
-                                ).copyWith(fontSize: 11.5, height: 1.2),
+                                style: TospinoText.body(context)
+                                    .copyWith(fontSize: 11.5, height: 1.2),
                               ),
                             ),
                             Container(
@@ -1693,9 +1689,8 @@ class _ZeroYuanCampaignSection extends StatelessWidget {
                   children: [
                     Text(
                       localizeMiniProgramLabel(context, campaign.title),
-                      style: TospinoText.section(
-                        context,
-                      ).copyWith(fontSize: 17),
+                      style: TospinoText.section(context)
+                          .copyWith(fontSize: 17),
                     ),
                     Text(
                       localizeMiniProgramLabel(context, campaign.subtitle),
@@ -1954,18 +1949,16 @@ class _ZeroYuanSingleProduct extends StatelessWidget {
                         product.title,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: TospinoText.bodyStrong(
-                          context,
-                        ).copyWith(fontSize: 13.5, height: 1.3),
+                        style: TospinoText.bodyStrong(context)
+                            .copyWith(fontSize: 13.5, height: 1.3),
                       ),
                       const Spacer(),
                       Text(
                         localizeMiniProgramLabel(context, '邀请好友领取'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TospinoText.hint(
-                          context,
-                        ).copyWith(fontSize: 9.5),
+                        style: TospinoText.hint(context)
+                            .copyWith(fontSize: 9.5),
                       ),
                       const SizedBox(height: 5),
                       Row(
@@ -2068,9 +2061,8 @@ class _SubsidyCampaignSection extends StatelessWidget {
                         shown[index].title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TospinoText.meta(
-                          context,
-                        ).copyWith(color: const Color(0xFF5C2836)),
+                        style: TospinoText.meta(context)
+                            .copyWith(color: const Color(0xFF5C2836)),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -2223,17 +2215,15 @@ class _CampaignHeader extends StatelessWidget {
             children: [
               Text(
                 localizeMiniProgramLabel(context, campaign.title),
-                style: TospinoText.section(
-                  context,
-                ).copyWith(fontSize: 16, color: color),
+                style: TospinoText.section(context)
+                    .copyWith(fontSize: 16, color: color),
               ),
               Text(
                 localizeMiniProgramLabel(context, campaign.subtitle),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TospinoText.meta(
-                  context,
-                ).copyWith(color: color.withValues(alpha: 0.68)),
+                style: TospinoText.meta(context)
+                    .copyWith(color: color.withValues(alpha: 0.68)),
               ),
             ],
           ),
@@ -2525,9 +2515,8 @@ class _HomeTrendingRail extends StatelessWidget {
                     children: [
                       Text(
                         localizeMiniProgramLabel(context, '人气榜单'),
-                        style: TospinoText.section(
-                          context,
-                        ).copyWith(fontSize: 16),
+                        style: TospinoText.section(context)
+                            .copyWith(fontSize: 16),
                       ),
                       Text(
                         localizeMiniProgramLabel(context, '全站热卖'),
@@ -2681,9 +2670,8 @@ class _HomeTrendingCard extends StatelessWidget {
                             const SizedBox(width: 2),
                             Text(
                               product.rating.toStringAsFixed(1),
-                              style: TospinoText.hint(
-                                context,
-                              ).copyWith(fontSize: 11.5),
+                              style: TospinoText.hint(context)
+                                  .copyWith(fontSize: 11.5),
                             ),
                           ],
                           const Spacer(),
@@ -2693,9 +2681,8 @@ class _HomeTrendingCard extends StatelessWidget {
                                       '${localizeMiniProgramLabel(context, '已售')}'
                                 : localizeMiniProgramLabel(context, '热卖'),
                             maxLines: 1,
-                            style: TospinoText.hint(
-                              context,
-                            ).copyWith(fontSize: 11),
+                            style: TospinoText.hint(context)
+                                .copyWith(fontSize: 11),
                           ),
                         ],
                       ),
@@ -3052,9 +3039,8 @@ class _HomeProductCard extends StatelessWidget {
                           detail,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TospinoText.hint(
-                            context,
-                          ).copyWith(fontSize: 9.5),
+                          style: TospinoText.hint(context)
+                              .copyWith(fontSize: 9.5),
                         ),
                       ),
                     ],
@@ -3080,9 +3066,8 @@ class _HomeProductCard extends StatelessWidget {
                                 : localizeMiniProgramLabel(context, '现货'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TospinoText.hint(
-                              context,
-                            ).copyWith(fontSize: 10),
+                            style: TospinoText.hint(context)
+                                .copyWith(fontSize: 10),
                           ),
                         ),
                         Icon(

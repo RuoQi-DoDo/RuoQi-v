@@ -526,9 +526,8 @@ class _LoginOptionTile extends StatelessWidget {
                   localizeMiniProgramLabel(context, option.label),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TospinoText.body(
-                    context,
-                  ).copyWith(fontWeight: FontWeight.w600),
+                  style: TospinoText.body(context)
+                      .copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
             ],

@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import '../../../bootstrap/data_source.dart';
 import '../../catalog/data/console_catalog.dart';
 import '../../catalog/widgets/console_app_dialog.dart';
 import '../models/team_models.dart';
@@ -51,7 +52,12 @@ class _TeamManagementDialogViewState extends State<_TeamManagementDialogView> {
             onAppSelected: _selectApp,
             onExit: () => Navigator.of(context).pop(),
           ),
-          const Expanded(child: TeamManagementPage()),
+          Expanded(
+            child: RuoQiDataSourceGate(
+              domainId: BusinessDataDomain.console.id,
+              child: const TeamManagementPage(),
+            ),
+          ),
         ],
       ),
     );
@@ -118,12 +124,15 @@ class TeamManagementRoutePage extends StatelessWidget {
             onExit: onExit,
           ),
           Expanded(
-            child: TeamManagementPage(
-              key: ValueKey('$initialTab-$initialTeamIndex'),
-              initialTab: initialTab,
-              initialTeamIndex: initialTeamIndex,
-              onTabSelected: onTabSelected,
-              onTeamSelected: onTeamSelected,
+            child: RuoQiDataSourceGate(
+              domainId: BusinessDataDomain.console.id,
+              child: TeamManagementPage(
+                key: ValueKey('$initialTab-$initialTeamIndex'),
+                initialTab: initialTab,
+                initialTeamIndex: initialTeamIndex,
+                onTabSelected: onTabSelected,
+                onTeamSelected: onTeamSelected,
+              ),
             ),
           ),
         ],
