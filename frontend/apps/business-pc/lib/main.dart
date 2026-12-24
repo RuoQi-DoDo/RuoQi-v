@@ -131,7 +131,7 @@ class _BusinessAppState extends State<BusinessApp> {
                     onTeamManagementSelected: () {
                       context.go(
                         '/business/team-manage/projects/'
-                        '${initialTeams.first.id}',
+                        '${_consoleStore.teams.first.id}',
                       );
                     },
                     onExit: () =>
@@ -144,10 +144,12 @@ class _BusinessAppState extends State<BusinessApp> {
               path: '$teamManagementRouteId/:tab/:teamId',
               pageBuilder: (context, state) {
                 final teamId = state.pathParameters['teamId'];
-                final teamIndex = initialTeams.indexWhere(
-                  (team) => team.id == teamId,
-                );
+                final teams = _consoleStore.teams;
+                final teamIndex = teams.indexWhere((team) => team.id == teamId);
                 final safeTeamIndex = teamIndex < 0 ? 0 : teamIndex;
+                final activeTeamId = teams.isEmpty
+                    ? initialTeams.first.id
+                    : teams[safeTeamIndex].id;
                 final tab = teamManagementTabIndex(
                   state.pathParameters['tab'] ?? 'projects',
                 );
@@ -156,11 +158,12 @@ class _BusinessAppState extends State<BusinessApp> {
                   child: TeamManagementRoutePage(
                     initialTab: tab,
                     initialTeamIndex: safeTeamIndex,
+                    consoleStore: _consoleStore,
                     onTabSelected: (nextTab) {
                       context.go(
                         '/business/team-manage/'
                         '${teamManagementTabRouteId(nextTab)}/'
-                        '${initialTeams[safeTeamIndex].id}',
+                        '$activeTeamId',
                       );
                     },
                     onTeamSelected: (team) {
@@ -223,6 +226,9 @@ class _BusinessAppState extends State<BusinessApp> {
           },
           onManageTeam: (TeamItem team) {
             context.go('/business/team-manage/projects/${team.id}');
+          },
+          onOpenSubscription: () {
+            context.go('/business/subscription');
           },
           consoleStore: _consoleStore,
           themeMode: themeMode,

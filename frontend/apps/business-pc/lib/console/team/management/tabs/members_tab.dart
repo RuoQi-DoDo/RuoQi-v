@@ -14,6 +14,7 @@ class MembersTab extends StatefulWidget {
     required this.onRemove,
     required this.onRotateKey,
     required this.onJoinRequest,
+    required this.onEditProjects,
   });
 
   final List<TeamMember> members;
@@ -22,6 +23,7 @@ class MembersTab extends StatefulWidget {
   final ValueChanged<TeamMember> onRemove;
   final VoidCallback onRotateKey;
   final VoidCallback onJoinRequest;
+  final ValueChanged<TeamMember> onEditProjects;
 
   @override
   State<MembersTab> createState() => MembersTabState();
@@ -127,12 +129,7 @@ class MembersTabState extends State<MembersTab> {
                         onSelected: (value) {
                           if (value == 'edit') widget.onEdit(member);
                           if (value == 'remove') widget.onRemove(member);
-                          if (value == 'project') {
-                            showAccountToast(
-                              context,
-                              '正在调整 ${member.name} 的参与项目',
-                            );
-                          }
+                          if (value == 'project') widget.onEditProjects(member);
                         },
                         itemBuilder: (_) => const [
                           PopupMenuItem(value: 'edit', child: Text('编辑成员信息')),

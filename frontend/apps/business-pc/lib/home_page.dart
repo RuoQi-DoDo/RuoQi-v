@@ -9,6 +9,7 @@ import 'console/catalog/models/console_entry.dart';
 import 'console/market/market_page.dart';
 import 'console/participation.dart';
 import 'console/shell/business_top_bar.dart';
+import 'console/subscription/subscription_page.dart';
 import 'console/team/models/team_models.dart';
 import 'console/team/team.dart';
 import 'console/workspace_store.dart';
@@ -24,6 +25,7 @@ class HomePage extends StatefulWidget {
     this.onSectionSelected,
     this.onOpenApp,
     this.onManageTeam,
+    this.onOpenSubscription,
     this.themeMode = ThemeMode.light,
     this.onThemeModeChanged,
     this.accent = defaultAccentColor,
@@ -35,6 +37,7 @@ class HomePage extends StatefulWidget {
   final ValueChanged<BusinessConsoleSection>? onSectionSelected;
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
   final ValueChanged<TeamItem>? onManageTeam;
+  final VoidCallback? onOpenSubscription;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
   final Color accent;
@@ -109,6 +112,9 @@ class _HomePageState extends State<HomePage> {
                 onAccentChanged: widget.onAccentChanged,
                 onOpenApp: widget.onOpenApp,
                 onManageTeam: widget.onManageTeam,
+                onOpenSubscription:
+                    widget.onOpenSubscription ??
+                    () => _selectSection(BusinessConsoleSection.subscription),
                 consoleStore: _consoleStore,
               ),
             ),
@@ -124,6 +130,11 @@ enum BusinessConsoleSection {
   tasks('tasks', label: '任务', icon: Icons.assignment_outlined),
   activity('activity', label: '动态', icon: Icons.notifications_none_rounded),
   team('team', label: '团队', icon: Icons.groups_outlined),
+  subscription(
+    'subscription',
+    label: '订阅与计费',
+    icon: Icons.receipt_long_outlined,
+  ),
   localization('localization', label: '本土化', icon: Icons.language_rounded),
   keys('keys', label: '密钥', icon: Icons.vpn_key_outlined),
   mfa('mfa', label: '多因素', icon: Icons.security_outlined),
@@ -153,6 +164,7 @@ class _ConsoleContent extends StatelessWidget {
     this.onAccentChanged,
     this.onOpenApp,
     this.onManageTeam,
+    this.onOpenSubscription,
     required this.consoleStore,
   });
 
@@ -163,6 +175,7 @@ class _ConsoleContent extends StatelessWidget {
   final ValueChanged<Color>? onAccentChanged;
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
   final ValueChanged<TeamItem>? onManageTeam;
+  final VoidCallback? onOpenSubscription;
   final BusinessConsoleStore consoleStore;
 
   @override
@@ -170,11 +183,18 @@ class _ConsoleContent extends StatelessWidget {
     final content = switch (section) {
       BusinessConsoleSection.participation => ParticipationPage(
         onOpenApp: onOpenApp,
+        onOpenSubscription: onOpenSubscription,
         consoleStore: consoleStore,
       ),
       BusinessConsoleSection.tasks => const TasksPage(),
       BusinessConsoleSection.activity => const ActivityPage(),
-      BusinessConsoleSection.team => TeamListPage(onManageTeam: onManageTeam),
+      BusinessConsoleSection.team => TeamListPage(
+        consoleStore: consoleStore,
+        onManageTeam: onManageTeam,
+      ),
+      BusinessConsoleSection.subscription => SubscriptionPage(
+        consoleStore: consoleStore,
+      ),
       BusinessConsoleSection.localization => const LocalizationPage(),
       BusinessConsoleSection.keys => const KeysPage(),
       BusinessConsoleSection.mfa => const MfaPage(),

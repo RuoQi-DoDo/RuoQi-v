@@ -3,57 +3,74 @@ import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import '../../../account_widgets.dart';
+import '../../../workspace_store.dart';
 
-class ProjectsTab extends StatelessWidget {
-  const ProjectsTab({super.key, required this.onCreate});
+class ProjectsTab extends StatefulWidget {
+  const ProjectsTab({
+    super.key,
+    required this.projects,
+    required this.onCreate,
+    required this.onOpenProject,
+  });
 
+  final List<BusinessTeamProjectRecord> projects;
   final VoidCallback onCreate;
+  final void Function(BusinessTeamProjectRecord project, String action)
+  onOpenProject;
+
+  @override
+  State<ProjectsTab> createState() => _ProjectsTabState();
+}
+
+class _ProjectsTabState extends State<ProjectsTab> {
+  final _merchantController = TextEditingController();
+  final _platformController = TextEditingController();
+  String _merchantQuery = '';
+  String _platformQuery = '';
+  String _region = '全部地区';
+  String _metric = '已授权';
+
+  @override
+  void dispose() {
+    _merchantController.dispose();
+    _platformController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProjectsTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.projects.length > oldWidget.projects.length) {
+      _metric = '待授权';
+    }
+  }
+
+  List<BusinessTeamProjectRecord> get _filteredProjects {
+    final merchant = _merchantQuery.trim().toLowerCase();
+    final platform = _platformQuery.trim().toLowerCase();
+    return widget.projects
+        .where((project) {
+          final statusMatches = switch (_metric) {
+            '已授权' => project.status == '已绑定',
+            '待授权' => project.status == '待授权',
+            '申请退出' => project.status == '申请退出',
+            '已过期' => project.status == '已过期',
+            '已拒绝' => project.status == '已拒绝',
+            _ => true,
+          };
+          return statusMatches &&
+              (merchant.isEmpty ||
+                  project.merchant.toLowerCase().contains(merchant)) &&
+              (platform.isEmpty ||
+                  project.platform.toLowerCase().contains(platform)) &&
+              (_region == '全部地区' || project.region == _region);
+        })
+        .toList(growable: false);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final projects = [
-      (
-        '我是店铺名称',
-        '所有者：AmieMall',
-        '深圳市爱米茂科技有限责任公司',
-        'TospinoMall · 网店',
-        '加纳',
-        '3 成员',
-        '已绑定',
-      ),
-      ('我是店铺名称', '所有者：AmieMall', '张*', 'TospinoMall · 网店', '加纳', '3 成员', '已绑定'),
-      (
-        'TospinoMall · 商城',
-        '所有者：AmieMall',
-        '不适用',
-        'TospinoMall · 商城',
-        '加纳',
-        '3 成员',
-        '已绑定',
-      ),
-      (
-        'TosinoMall · 运营',
-        '所有者：AmieMall',
-        '不适用',
-        'TospinoMall · 运营',
-        '加纳',
-        '3 成员',
-        '已绑定',
-      ),
-      ('T仓', '所有者：AmieMall', '深圳市爱米茂科技有限责任公司', 'T仓 · 货主', '加纳', '3 成员', '已绑定'),
-      ('T仓', '所有者：AmieMall', '不适用', 'T仓 · 供应商', '加纳', '3 成员', '已绑定'),
-      ('T仓', '所有者：AmieMall', '不适用', 'T仓 · 仓库', '加纳', '3 成员', '已绑定'),
-      ('T仓', '所有者：AmieMall', '不适用', 'T仓 · 运营', '加纳', '3 成员', '已绑定'),
-      (
-        'TosDeliver · 用户',
-        '所有者：AmieMall',
-        '不适用',
-        'TosDeliver · 用户',
-        '加纳',
-        '3 成员',
-        '已绑定',
-      ),
-    ];
+    final projects = _filteredProjects;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -68,35 +85,46 @@ class ProjectsTab extends StatelessWidget {
               children: [
                 SizedBox(
                   width: itemWidth,
-                  child: const TextField(
-                    decoration: InputDecoration(
+                  child: TextField(
+                    key: const ValueKey('team-project-merchant-search'),
+                    controller: _merchantController,
+                    decoration: const InputDecoration(
                       hintText: '商家名称',
                       prefixIcon: Icon(Icons.search_rounded, size: 18),
                     ),
+                    onChanged: (value) =>
+                        setState(() => _merchantQuery = value),
                   ),
                 ),
                 SizedBox(
                   width: itemWidth,
-                  child: const TextField(
-                    decoration: InputDecoration(
+                  child: TextField(
+                    key: const ValueKey('team-project-platform-search'),
+                    controller: _platformController,
+                    decoration: const InputDecoration(
                       hintText: '平台名称',
                       prefixIcon: Icon(Icons.search_rounded, size: 18),
                     ),
+                    onChanged: (value) =>
+                        setState(() => _platformQuery = value),
                   ),
                 ),
                 SizedBox(
                   width: itemWidth,
                   child: DropdownButtonFormField<String>(
-                    initialValue: '地区',
+                    key: ValueKey('project-region-$_region'),
+                    initialValue: _region,
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.location_on_outlined, size: 18),
                     ),
                     items: const [
-                      DropdownMenuItem(value: '地区', child: Text('地区')),
+                      DropdownMenuItem(value: '全部地区', child: Text('全部地区')),
                       DropdownMenuItem(value: '加纳', child: Text('加纳')),
                       DropdownMenuItem(value: '英国', child: Text('英国')),
                     ],
-                    onChanged: (_) {},
+                    onChanged: (value) {
+                      if (value != null) setState(() => _region = value);
+                    },
                   ),
                 ),
               ],
@@ -104,15 +132,27 @@ class ProjectsTab extends StatelessWidget {
           },
         ),
         const SizedBox(height: RuQiSpacing.lg),
-        const Wrap(
+        Wrap(
           spacing: 20,
           runSpacing: RuQiSpacing.xs,
           children: [
-            AccountMetric(label: '已授权', value: '10', selected: true),
-            AccountMetric(label: '待授权', value: '1'),
-            AccountMetric(label: '申请退出', value: '0'),
-            AccountMetric(label: '已过期', value: '0'),
-            AccountMetric(label: '已拒绝', value: '0'),
+            AccountMetric(
+              label: '已授权',
+              value:
+                  '${widget.projects.where((item) => item.status == '已绑定').length}',
+              selected: _metric == '已授权',
+              onTap: () => setState(() => _metric = '已授权'),
+            ),
+            AccountMetric(
+              label: '待授权',
+              value:
+                  '${widget.projects.where((item) => item.status == '待授权').length}',
+              selected: _metric == '待授权',
+              onTap: () => setState(() => _metric = '待授权'),
+            ),
+            const AccountMetric(label: '申请退出', value: '0'),
+            const AccountMetric(label: '已过期', value: '0'),
+            const AccountMetric(label: '已拒绝', value: '0'),
           ],
         ),
         const SizedBox(height: RuQiSpacing.md),
@@ -126,31 +166,51 @@ class ProjectsTab extends StatelessWidget {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   border: Border(
                     bottom: BorderSide(
                       color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                   ),
                 ),
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '团队项目',
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '团队项目',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    Text(
+                      '筛选结果 ${projects.length} 条',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: accountMuted(context)),
+                    ),
+                  ],
                 ),
               ),
-              for (final (index, project) in projects.indexed)
-                _TeamProjectRow(
-                  index: index,
-                  project: project,
-                  showDivider: index != projects.length - 1,
-                ),
+              if (projects.isEmpty)
+                const AccountEmptyState(
+                  icon: Icons.folder_off_outlined,
+                  title: '暂无符合条件的团队项目',
+                  description: '调整商家、平台、地区或授权状态后重试。',
+                )
+              else
+                for (final (index, project) in projects.indexed)
+                  _TeamProjectRow(
+                    index: index,
+                    project: project,
+                    showDivider: index != projects.length - 1,
+                    onAction: (action) => widget.onOpenProject(project, action),
+                  ),
             ],
           ),
         ),
         const SizedBox(height: RuQiSpacing.md),
-        AccountPagination(total: 12, onBatchAction: onCreate),
+        AccountPagination(
+          total: projects.length,
+          onBatchAction: widget.onCreate,
+        ),
       ],
     );
   }
@@ -161,16 +221,23 @@ class _TeamProjectRow extends StatelessWidget {
     required this.index,
     required this.project,
     required this.showDivider,
+    required this.onAction,
   });
 
   final int index;
-  final (String, String, String, String, String, String, String) project;
+  final BusinessTeamProjectRecord project;
   final bool showDivider;
+  final ValueChanged<String> onAction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final muted = accountMuted(context);
+    final statusColor = project.status == '已绑定'
+        ? accountGreen
+        : project.status == '待授权'
+        ? accountOrange
+        : accountRed;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: RuQiSpacing.lg,
@@ -202,7 +269,7 @@ class _TeamProjectRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        project.$1,
+                        project.name,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurface,
@@ -210,7 +277,7 @@ class _TeamProjectRow extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        project.$2,
+                        project.owner,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: muted,
@@ -225,7 +292,7 @@ class _TeamProjectRow extends StatelessWidget {
           Expanded(
             flex: 20,
             child: Text(
-              project.$3,
+              project.merchant,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(color: muted),
             ),
@@ -233,7 +300,7 @@ class _TeamProjectRow extends StatelessWidget {
           Expanded(
             flex: 20,
             child: Text(
-              project.$4,
+              project.platform,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(color: muted),
             ),
@@ -241,28 +308,27 @@ class _TeamProjectRow extends StatelessWidget {
           Expanded(
             flex: 10,
             child: Text(
-              project.$5,
+              project.region,
               style: theme.textTheme.bodyMedium?.copyWith(color: muted),
             ),
           ),
           Expanded(
             flex: 9,
             child: Text(
-              project.$6,
+              project.members,
               style: theme.textTheme.bodyMedium?.copyWith(color: muted),
             ),
           ),
           Expanded(
             flex: 10,
-            child: AccountStatusDot(label: project.$7, color: accountGreen),
+            child: AccountStatusDot(label: project.status, color: statusColor),
           ),
           Expanded(
             flex: 5,
             child: PopupMenuButton<String>(
               tooltip: '项目操作',
               icon: Icon(Icons.more_horiz_rounded, size: 18, color: muted),
-              onSelected: (value) =>
-                  showAccountToast(context, '打开 ${project.$1} · $value'),
+              onSelected: onAction,
               itemBuilder: (_) => const [
                 PopupMenuItem(value: '管理店铺', child: Text('管理店铺')),
                 PopupMenuItem(value: 'Web 商城', child: Text('Web 商城')),

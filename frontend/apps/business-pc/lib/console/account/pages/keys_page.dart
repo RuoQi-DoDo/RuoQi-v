@@ -4,8 +4,28 @@ import 'package:common/common.dart';
 
 import '../../account_widgets.dart';
 
-class KeysPage extends StatelessWidget {
+class KeysPage extends StatefulWidget {
   const KeysPage({super.key});
+
+  @override
+  State<KeysPage> createState() => _KeysPageState();
+}
+
+class _KeysPageState extends State<KeysPage> {
+  final _keys = <_AccessKey>[
+    _AccessKey(
+      name: '团队服务端集成',
+      id: 'key_7f31c2a8',
+      status: '启用',
+      lastUsed: '今天 08:42',
+    ),
+    _AccessKey(
+      name: '店铺数据同步',
+      id: 'key_1d94b6fe',
+      status: '已禁用',
+      lastUsed: '2025-02-18',
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -34,31 +54,63 @@ class KeysPage extends StatelessWidget {
                   flex: [24, 22, 16, 18, 20],
                   labels: ['名称', 'Key ID', '状态', '最近使用', '操作'],
                 ),
-                AccountTableRow(
-                  flex: const [24, 22, 16, 18, 20],
-                  cells: [
-                    const Text('团队服务端集成'),
-                    const Text('key_7f31c2a8', style: RuQiTextStyles.mono),
-                    const AccountStatusDot(label: '启用', filled: true),
-                    const Text('今天 08:42'),
-                    _KeyActions(onRevoke: () => _revokeKey(context)),
-                  ],
-                ),
-                AccountTableRow(
-                  flex: const [24, 22, 16, 18, 20],
-                  showDivider: false,
-                  cells: [
-                    const Text('店铺数据同步'),
-                    const Text('key_1d94b6fe', style: RuQiTextStyles.mono),
-                    const AccountStatusDot(
-                      label: '已禁用',
-                      color: accountOrange,
-                      filled: true,
+                if (_keys.isEmpty)
+                  const AccountEmptyState(
+                    icon: Icons.vpn_key_off_outlined,
+                    title: '暂无访问密钥',
+                    description: '创建密钥后即可用于服务端接口和第三方集成。',
+                  )
+                else
+                  for (final (index, key) in _keys.indexed)
+                    AccountTableRow(
+                      flex: const [24, 22, 16, 18, 20],
+                      showDivider: index != _keys.length - 1,
+                      cells: [
+                        Text(
+                          key.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          key.id,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: RuQiTextStyles.mono,
+                        ),
+                        AccountStatusDot(
+                          label: key.status,
+                          color: key.status == '启用'
+                              ? accountGreen
+                              : accountOrange,
+                          filled: true,
+                        ),
+                        Text(key.lastUsed),
+                        PopupMenuButton<String>(
+                          tooltip: '密钥操作',
+                          icon: const Icon(Icons.more_horiz_rounded, size: 18),
+                          onSelected: (value) {
+                            if (value == 'copy') {
+                              showAccountToast(context, 'Key ID 已复制');
+                            } else if (value == 'toggle') {
+                              _toggleKey(key);
+                            } else if (value == 'revoke') {
+                              _revokeKey(context, key);
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'copy',
+                              child: Text('复制 Key ID'),
+                            ),
+                            PopupMenuItem(
+                              value: 'toggle',
+                              child: Text('启用 / 禁用'),
+                            ),
+                            PopupMenuItem(value: 'revoke', child: Text('撤销密钥')),
+                          ],
+                        ),
+                      ],
                     ),
-                    const Text('2025-02-18'),
-                    _KeyActions(onRevoke: () => _revokeKey(context)),
-                  ],
-                ),
               ],
             ),
           ),
@@ -89,24 +141,29 @@ class KeysPage extends StatelessWidget {
     );
   }
 
-  void _createKey(BuildContext context) {
-    showDialog<void>(
+  Future<void> _createKey(BuildContext context) async {
+    var keyName = '';
+    final createdName = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('创建密钥'),
-        content: const SizedBox(
+        content: SizedBox(
           width: 460,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
-                decoration: InputDecoration(
-                  labelText: '密钥名称',
-                  hintText: '例如：生产环境同步',
-                ),
+              RuQiTextField(
+                key: const ValueKey('account-api-key-name'),
+                label: '密钥名称',
+                isRequired: true,
+                hintText: '例如：生产环境同步',
+                onChanged: (value) => keyName = value,
               ),
-              SizedBox(height: RuQiSpacing.md),
-              Align(alignment: Alignment.centerLeft, child: Text('有效期：90 天')),
+              const SizedBox(height: RuQiSpacing.md),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('有效期：90 天'),
+              ),
             ],
           ),
         ),
@@ -118,20 +175,33 @@ class KeysPage extends StatelessWidget {
           AccountPrimaryButton(
             label: '创建',
             onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _showNewKey(context);
+              final value = keyName.trim();
+              if (value.isEmpty) {
+                showAccountToast(dialogContext, '密钥名称不能为空');
+                return;
+              }
+              Navigator.of(dialogContext).pop(value);
             },
           ),
         ],
       ),
     );
+    if (createdName == null || !mounted || !context.mounted) return;
+    final id = 'key_${(_keys.length + 1).toRadixString(16).padLeft(8, '0')}';
+    setState(() {
+      _keys.insert(
+        0,
+        _AccessKey(name: createdName, id: id, status: '启用', lastUsed: '尚未使用'),
+      );
+    });
+    _showNewKey(context, createdName);
   }
 
-  void _showNewKey(BuildContext context) {
+  void _showNewKey(BuildContext context, String name) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('密钥创建成功'),
+        title: Text('$name 创建成功'),
         content: const SizedBox(
           width: 520,
           child: SelectableText(
@@ -149,7 +219,14 @@ class KeysPage extends StatelessWidget {
     );
   }
 
-  Future<void> _revokeKey(BuildContext context) async {
+  void _toggleKey(_AccessKey key) {
+    setState(() {
+      key.status = key.status == '启用' ? '已禁用' : '启用';
+    });
+    showAccountToast(context, key.status == '启用' ? '密钥已启用' : '密钥已禁用');
+  }
+
+  Future<void> _revokeKey(BuildContext context, _AccessKey key) async {
     final confirmed = await showAccountConfirmDialog(
       context,
       title: '撤销密钥',
@@ -157,28 +234,22 @@ class KeysPage extends StatelessWidget {
       confirmLabel: '撤销',
       danger: true,
     );
-    if (confirmed && context.mounted) showAccountToast(context, '密钥已撤销');
+    if (!confirmed || !mounted || !context.mounted) return;
+    setState(() => _keys.remove(key));
+    showAccountToast(context, '密钥已撤销');
   }
 }
 
-class _KeyActions extends StatelessWidget {
-  const _KeyActions({required this.onRevoke});
+class _AccessKey {
+  _AccessKey({
+    required this.name,
+    required this.id,
+    required this.status,
+    required this.lastUsed,
+  });
 
-  final VoidCallback onRevoke;
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      tooltip: '密钥操作',
-      icon: const Icon(Icons.more_horiz_rounded, size: 18),
-      onSelected: (value) {
-        if (value == 'copy') showAccountToast(context, 'Key ID 已复制');
-        if (value == 'revoke') onRevoke();
-      },
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'copy', child: Text('复制 Key ID')),
-        PopupMenuItem(value: 'revoke', child: Text('撤销密钥')),
-      ],
-    );
-  }
+  final String name;
+  final String id;
+  String status;
+  final String lastUsed;
 }

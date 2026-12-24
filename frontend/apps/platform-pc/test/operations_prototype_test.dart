@@ -1,0 +1,136 @@
+import 'package:common/common.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:ruoqi_platform_pc/main.dart';
+import 'package:ruoqi_platform_pc/tenant/operations_store.dart';
+import 'package:ruoqi_platform_pc/tenant/project_module/subscription_change_audit_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/tenant_module/member_manage_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/tenant_module/tenant_list_page/index.dart';
+
+void main() {
+  Widget wrap(Widget child) {
+    return MaterialApp(
+      theme: ruoQiTheme(),
+      home: Scaffold(body: child),
+    );
+  }
+
+  testWidgets('客户空间支持搜索并解除客户锁定', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = OperationsStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(wrap(TenantListBody(store: store)));
+    expect(find.text('星云科技有限公司'), findsOneWidget);
+    expect(find.text('云端网络工作室'), findsOneWidget);
+
+    final search = find.byKey(const ValueKey('customer-list-search'));
+    await tester.enterText(
+      find.descendant(of: search, matching: find.byType(TextField)),
+      '云端',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('云端网络工作室'), findsOneWidget);
+    expect(find.text('星云科技有限公司'), findsNothing);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '重置'));
+    await tester.pumpAndSettle();
+    final lockedRow = find.byKey(const ValueKey('customer-row-CUS-0003'));
+    await tester.tap(
+      find.descendant(of: lockedRow, matching: find.byIcon(Icons.more_horiz)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('解除锁定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '解除锁定'));
+    await tester.pumpAndSettle();
+
+    expect(store.customers[2].status, '活跃');
+    expect(
+      find.descendant(of: lockedRow, matching: find.text('活跃')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('成员管理支持邀请成员并即时加入列表', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = OperationsStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(wrap(MemberManageBody(store: store)));
+    await tester.tap(find.widgetWithText(FilledButton, '邀请成员'));
+    await tester.pumpAndSettle();
+
+    final nameField = find.byKey(const ValueKey('invite-member-name'));
+    final emailField = find.byKey(const ValueKey('invite-member-email'));
+    await tester.enterText(
+      find.descendant(of: nameField, matching: find.byType(TextField)),
+      '周宁',
+    );
+    await tester.enterText(
+      find.descendant(of: emailField, matching: find.byType(TextField)),
+      'zhouning@example.com',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '发送邀请'));
+    await tester.pumpAndSettle();
+
+    expect(store.members.first.name, '周宁');
+    expect(find.text('zhouning@example.com'), findsOneWidget);
+    expect(find.textContaining('邀请已发送至'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('变更审核确认后同步更新订阅变更状态', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = OperationsStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(wrap(SubscriptionChangeAuditBody(store: store)));
+    await tester.tap(find.widgetWithText(FilledButton, '通过').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('audit-optional-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(store.changeRequests.first.status, '审核通过');
+    expect(store.subscriptions.first.plan, '专业版');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('商业运营全部菜单页面可打开且无布局异常', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final id in const [
+      'tenant-list',
+      'members',
+      'onboarding-audit',
+      'tenant-settings',
+      'billing',
+      'subscription-open-audit',
+      'subscription-change-audit',
+      'subscription-cancel-audit',
+      'team-space',
+      'role-permissions',
+      'team-settings',
+      'project-list',
+      'project-settings',
+      'qualification-list',
+      'qualification-review',
+      'api-tokens',
+    ]) {
+      await tester.pumpWidget(
+        PlatformApp(key: ValueKey(id), initialLocation: '/platform/tenant/$id'),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$id 页面不应出现布局异常');
+    }
+  });
+}

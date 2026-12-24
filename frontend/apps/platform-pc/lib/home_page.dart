@@ -14,6 +14,7 @@ import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'console/team/list/team_list_page.dart';
 import 'tenant/operations_console_dialog.dart';
+import 'tenant/operations_store.dart';
 import 'wms/wms_console_dialog.dart';
 
 /// 平台端（PC）首页：控制台入口。
@@ -32,6 +33,7 @@ class HomePage extends StatefulWidget {
     this.accent = defaultAccentColor,
     this.onAccentChanged,
     this.reviewStore,
+    this.operationsStore,
   });
 
   final PlatformConsoleSection initialSection;
@@ -51,6 +53,7 @@ class HomePage extends StatefulWidget {
   final ValueChanged<Color>? onAccentChanged;
 
   final PlatformReviewStore? reviewStore;
+  final OperationsStore? operationsStore;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -59,15 +62,22 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late PlatformConsoleSection _section;
   PlatformReviewStore? _fallbackReviewStore;
+  OperationsStore? _fallbackOperationsStore;
 
   PlatformReviewStore get _reviewStore {
     return widget.reviewStore ??
         (_fallbackReviewStore ??= PlatformReviewStore());
   }
 
+  OperationsStore get _operationsStore {
+    return widget.operationsStore ??
+        (_fallbackOperationsStore ??= OperationsStore());
+  }
+
   @override
   void dispose() {
     _fallbackReviewStore?.dispose();
+    _fallbackOperationsStore?.dispose();
     super.dispose();
   }
 
@@ -170,6 +180,7 @@ class _HomePageState extends State<HomePage> {
                 themeMode: themeMode,
                 onThemeModeChanged: onThemeModeChanged,
                 reviewStore: _reviewStore,
+                operationsStore: _operationsStore,
               );
             },
           ),
@@ -230,9 +241,8 @@ Future<void> confirmPlatformExit(BuildContext context) async {
   if (confirmed != true || !context.mounted) {
     return;
   }
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(const SnackBar(content: Text('已退出登录（原型）')));
+  ScaffoldMessenger.of(context)
+      .showSnackBar(const SnackBar(content: Text('已退出登录（原型）')));
 }
 
 /// 左侧是品牌文案，右侧是背景模式切换 + 账号菜单。
@@ -316,6 +326,7 @@ Future<void> _openPlatformConsole(
   ThemeMode? themeMode,
   ValueChanged<ThemeMode>? onThemeModeChanged,
   PlatformReviewStore? reviewStore,
+  OperationsStore? operationsStore,
 }) {
   final labels = [
     for (final app in PlatformConsoleDestination.values) app.label,
@@ -343,6 +354,7 @@ Future<void> _openPlatformConsole(
       selectedAppIndex: selected.index,
       onAppSelected: onAppSelected,
       reviewStore: reviewStore,
+      operationsStore: operationsStore,
     ),
     PlatformConsoleDestination.wms => WmsConsoleDialog.show(
       context,
@@ -359,6 +371,7 @@ void _switchPlatformConsole(
   ThemeMode? themeMode,
   ValueChanged<ThemeMode>? onThemeModeChanged,
   PlatformReviewStore? reviewStore,
+  OperationsStore? operationsStore,
 }) {
   Navigator.of(context).pop();
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -370,6 +383,7 @@ void _switchPlatformConsole(
           themeMode: themeMode,
           onThemeModeChanged: onThemeModeChanged,
           reviewStore: reviewStore,
+          operationsStore: operationsStore,
         ),
       );
     }

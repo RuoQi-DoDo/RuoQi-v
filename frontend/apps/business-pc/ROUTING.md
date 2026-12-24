@@ -10,6 +10,7 @@
 | 任务 | `/business/tasks` |
 | 动态 | `/business/activity` |
 | 团队 | `/business/team` |
+| 订阅与计费 | `/business/subscription` |
 | 本土化 | `/business/localization` |
 | 密钥 | `/business/keys` |
 | 多因素 | `/business/mfa` |

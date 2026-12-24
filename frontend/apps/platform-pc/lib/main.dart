@@ -10,6 +10,7 @@ import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'home_page.dart';
 import 'tenant/operations_console_dialog.dart';
+import 'tenant/operations_store.dart';
 import 'wms/wms_console_dialog.dart';
 
 void main() {
@@ -44,6 +45,7 @@ class _PlatformAppState extends State<PlatformApp> {
   late GoRouter _router;
   late RuoQiDataSourceSelection _dataSource;
   late final PlatformReviewStore _reviewStore;
+  late final OperationsStore _operationsStore;
   final _retiredRouters = <GoRouter>[];
   var _routerGeneration = 0;
 
@@ -54,6 +56,7 @@ class _PlatformAppState extends State<PlatformApp> {
     _dataSource =
         widget.initialDataSource ?? platformDataSourceFromEnvironment();
     _reviewStore = PlatformReviewStore();
+    _operationsStore = OperationsStore();
     _router = _createRouter();
   }
 
@@ -65,6 +68,7 @@ class _PlatformAppState extends State<PlatformApp> {
     }
     _appearance.dispose();
     _reviewStore.dispose();
+    _operationsStore.dispose();
     super.dispose();
   }
 
@@ -149,6 +153,7 @@ class _PlatformAppState extends State<PlatformApp> {
                     context.go('/platform/tenant/$itemId');
                   },
                   reviewStore: _reviewStore,
+                  operationsStore: _operationsStore,
                   onExit: () =>
                       _leaveRoute(context, fallback: '/platform/workbench'),
                 );
@@ -221,6 +226,7 @@ class _PlatformAppState extends State<PlatformApp> {
           accent: accent,
           onAccentChanged: _setAccent,
           reviewStore: _reviewStore,
+          operationsStore: _operationsStore,
         );
       },
     );

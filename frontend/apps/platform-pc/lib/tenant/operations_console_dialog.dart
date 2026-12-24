@@ -11,6 +11,7 @@ import '../bootstrap/data_source.dart';
 import '../console/review/review_store.dart';
 import 'operations_nav.dart';
 import 'operations_sidebar.dart';
+import 'operations_store.dart';
 
 const tenantConsoleRouteId = 'tenant';
 
@@ -22,6 +23,7 @@ class OperationsConsoleDialog {
     int selectedAppIndex = -1,
     ValueChanged<int>? onAppSelected,
     PlatformReviewStore? reviewStore,
+    OperationsStore? operationsStore,
   }) {
     return showDialog<void>(
       context: context,
@@ -31,6 +33,7 @@ class OperationsConsoleDialog {
         selectedAppIndex: selectedAppIndex,
         onAppSelected: onAppSelected,
         reviewStore: reviewStore,
+        operationsStore: operationsStore,
       ),
     );
   }
@@ -60,6 +63,7 @@ class OperationsConsoleRoutePage extends StatefulWidget {
     this.appLabels = const [],
     this.selectedAppIndex = -1,
     this.reviewStore,
+    this.operationsStore,
   });
 
   final String selectedId;
@@ -69,6 +73,7 @@ class OperationsConsoleRoutePage extends StatefulWidget {
   final List<String> appLabels;
   final int selectedAppIndex;
   final PlatformReviewStore? reviewStore;
+  final OperationsStore? operationsStore;
 
   @override
   State<OperationsConsoleRoutePage> createState() =>
@@ -78,15 +83,22 @@ class OperationsConsoleRoutePage extends StatefulWidget {
 class _OperationsConsoleRoutePageState
     extends State<OperationsConsoleRoutePage> {
   PlatformReviewStore? _fallbackReviewStore;
+  OperationsStore? _fallbackOperationsStore;
 
   PlatformReviewStore get _reviewStore {
     return widget.reviewStore ??
         (_fallbackReviewStore ??= PlatformReviewStore());
   }
 
+  OperationsStore get _operationsStore {
+    return widget.operationsStore ??
+        (_fallbackOperationsStore ??= OperationsStore());
+  }
+
   @override
   void dispose() {
     _fallbackReviewStore?.dispose();
+    _fallbackOperationsStore?.dispose();
     super.dispose();
   }
 
@@ -95,6 +107,10 @@ class _OperationsConsoleRoutePageState
     final selected =
         operationsNavItemById(widget.selectedId) ??
         operationsNavSections.first.items.first;
+    final data = OperationsConsoleData(
+      reviewStore: _reviewStore,
+      operationsStore: _operationsStore,
+    );
     return Dialog(
       insetPadding: EdgeInsets.zero,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -124,7 +140,7 @@ class _OperationsConsoleRoutePageState
                         child: ColoredBox(
                           key: ValueKey(selected.id),
                           color: Theme.of(context).colorScheme.surface,
-                          child: selected.builder(context, _reviewStore),
+                          child: selected.builder(context, data),
                         ),
                       ),
                     ),
@@ -145,12 +161,14 @@ class _OperationsConsoleDialog extends StatefulWidget {
     this.selectedAppIndex = -1,
     this.onAppSelected,
     this.reviewStore,
+    this.operationsStore,
   });
 
   final List<String> appLabels;
   final int selectedAppIndex;
   final ValueChanged<int>? onAppSelected;
   final PlatformReviewStore? reviewStore;
+  final OperationsStore? operationsStore;
 
   @override
   State<_OperationsConsoleDialog> createState() =>
@@ -160,10 +178,16 @@ class _OperationsConsoleDialog extends StatefulWidget {
 class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
   OperationsNavItem? _selected;
   PlatformReviewStore? _fallbackReviewStore;
+  OperationsStore? _fallbackOperationsStore;
 
   PlatformReviewStore get _reviewStore {
     return widget.reviewStore ??
         (_fallbackReviewStore ??= PlatformReviewStore());
+  }
+
+  OperationsStore get _operationsStore {
+    return widget.operationsStore ??
+        (_fallbackOperationsStore ??= OperationsStore());
   }
 
   @override
@@ -177,12 +201,17 @@ class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
   @override
   void dispose() {
     _fallbackReviewStore?.dispose();
+    _fallbackOperationsStore?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final selected = _selected;
+    final data = OperationsConsoleData(
+      reviewStore: _reviewStore,
+      operationsStore: _operationsStore,
+    );
     return Dialog(
       insetPadding: EdgeInsets.zero,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -219,7 +248,7 @@ class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
                             : ColoredBox(
                                 key: ValueKey(selected.label),
                                 color: Theme.of(context).colorScheme.surface,
-                                child: selected.builder(context, _reviewStore),
+                                child: selected.builder(context, data),
                               ),
                       ),
                     ),

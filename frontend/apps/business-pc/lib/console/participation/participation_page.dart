@@ -17,6 +17,7 @@ class ParticipationPage extends StatefulWidget {
     required this.consoleStore,
     this.footer,
     this.onOpenApp,
+    this.onOpenSubscription,
   });
 
   final BusinessConsoleStore consoleStore;
@@ -27,14 +28,81 @@ class ParticipationPage extends StatefulWidget {
   /// URL 路由模式下打开应用；为空时使用内置弹窗。
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
 
+  /// 打开订阅与计费空间；为空时保留在当前工作台。
+  final VoidCallback? onOpenSubscription;
+
   @override
   State<ParticipationPage> createState() => _ParticipationPageState();
 }
 
 class _ParticipationPageState extends State<ParticipationPage> {
-  late final List<ProjectEntry> _projects = List.of(initialProjectEntries);
   String _filter = '全部';
   bool _showApplicationRecords = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _seedStore();
+  }
+
+  @override
+  void didUpdateWidget(covariant ParticipationPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.consoleStore != widget.consoleStore) {
+      _seedStore();
+    }
+  }
+
+  void _seedStore() {
+    final store = widget.consoleStore;
+    for (final project in initialProjectEntries) {
+      store.projectNames.putIfAbsent(project.id, () => project.title);
+      store.projectDescriptions.putIfAbsent(
+        project.id,
+        () => project.notice.message,
+      );
+      store.projectMembers.putIfAbsent(project.id, () => {'李明', '陈晓', '王强'});
+    }
+    for (final app in businessConsoleApps) {
+      store.appNames.putIfAbsent(app.id, () => app.title);
+      store.appDescriptions.putIfAbsent(app.id, () => app.notice.message);
+      store.appPermissions.putIfAbsent(
+        app.id,
+        () => {'应用查看', '成员管理', '数据导出', '集成配置'},
+      );
+    }
+  }
+
+  ConsoleAppEntry _configuredApp(ConsoleAppEntry app) {
+    final store = widget.consoleStore;
+    return app.copyWith(
+      title: store.appNames[app.id] ?? app.title,
+      notice: ConsoleEntryNotice(
+        icon: app.notice.icon,
+        message: store.appDescriptions[app.id] ?? app.notice.message,
+        tone: app.notice.tone,
+      ),
+    );
+  }
+
+  ProjectEntry _configuredProject(ProjectEntry project) {
+    final store = widget.consoleStore;
+    return project.copyWith(
+      title: store.projectNames[project.id] ?? project.title,
+      notice: ConsoleEntryNotice(
+        icon: project.notice.icon,
+        message:
+            store.projectDescriptions[project.id] ?? project.notice.message,
+        tone: project.notice.tone,
+      ),
+    );
+  }
+
+  List<ProjectEntry> get _projects {
+    return [
+      for (final project in initialProjectEntries) _configuredProject(project),
+    ];
+  }
 
   List<ProjectEntry> get _visibleProjects {
     return switch (_filter) {
@@ -47,177 +115,190 @@ class _ParticipationPageState extends State<ParticipationPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_showApplicationRecords) {
-      return ApplicationRecordsView(
-        records: widget.consoleStore.applications,
-        onBack: () => setState(() => _showApplicationRecords = false),
-      );
-    }
+    return ListenableBuilder(
+      listenable: widget.consoleStore,
+      builder: (context, _) {
+        final apps = [
+          for (final app in businessConsoleApps) _configuredApp(app),
+        ];
+        if (_showApplicationRecords) {
+          return ApplicationRecordsView(
+            records: widget.consoleStore.applications,
+            onBack: () => setState(() => _showApplicationRecords = false),
+          );
+        }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AccountPageHeader(
-            title: '工作台',
-            description:
-                '可以把不同场景的用户划分在不同的项目，每个项目下拥有自己的用户和应用，'
-                '不同用户池之间的权限、应用、组织完全隔离。',
-            actions: [
-              TextButton(
-                key: const ValueKey('open-application-records'),
-                onPressed: () => setState(() => _showApplicationRecords = true),
-                style: TextButton.styleFrom(
-                  foregroundColor: context.accountPrimary,
-                ),
-                child: const Text('申请记录'),
-              ),
-            ],
-          ),
-          const SizedBox(height: RuQiSpacing.lg),
-          Wrap(
-            spacing: RuQiSpacing.xs,
-            runSpacing: RuQiSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AccountMetric(
-                label: '已授权',
-                value: '10',
-                selected: _filter == '已授权',
-                onTap: () => setState(() => _filter = '已授权'),
+              AccountPageHeader(
+                title: '工作台',
+                description:
+                    '可以把不同场景的用户划分在不同的项目，每个项目下拥有自己的用户和应用，'
+                    '不同用户池之间的权限、应用、组织完全隔离。',
+                actions: [
+                  TextButton(
+                    key: const ValueKey('open-application-records'),
+                    onPressed: () =>
+                        setState(() => _showApplicationRecords = true),
+                    style: TextButton.styleFrom(
+                      foregroundColor: context.accountPrimary,
+                    ),
+                    child: const Text('申请记录'),
+                  ),
+                ],
               ),
-              AccountMetric(
-                label: '待授权',
-                value: '1',
-                selected: _filter == '待授权',
-                onTap: () => setState(() => _filter = '待授权'),
+              const SizedBox(height: RuQiSpacing.lg),
+              Wrap(
+                spacing: RuQiSpacing.xs,
+                runSpacing: RuQiSpacing.xs,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  AccountMetric(
+                    label: '已授权',
+                    value: '10',
+                    selected: _filter == '已授权',
+                    onTap: () => setState(() => _filter = '已授权'),
+                  ),
+                  AccountMetric(
+                    label: '待授权',
+                    value: '1',
+                    selected: _filter == '待授权',
+                    onTap: () => setState(() => _filter = '待授权'),
+                  ),
+                  AccountMetric(
+                    label: '申请退出',
+                    value: '0',
+                    selected: _filter == '申请退出',
+                    onTap: () => setState(() => _filter = '申请退出'),
+                  ),
+                  AccountMetric(
+                    label: '已过期',
+                    value: '0',
+                    selected: _filter == '已过期',
+                    onTap: () => setState(() => _filter = '已过期'),
+                  ),
+                  AccountMetric(
+                    label: '已拒绝',
+                    value: '0',
+                    selected: _filter == '已拒绝',
+                    onTap: () => setState(() => _filter = '已拒绝'),
+                  ),
+                  AccountMetric(
+                    label: '异常',
+                    value: '1',
+                    selected: _filter == '异常',
+                    onTap: () => setState(() => _filter = '异常'),
+                  ),
+                  if (_filter != '全部')
+                    TextButton(
+                      onPressed: () => setState(() => _filter = '全部'),
+                      child: const Text('重置'),
+                    ),
+                ],
               ),
-              AccountMetric(
-                label: '申请退出',
-                value: '0',
-                selected: _filter == '申请退出',
-                onTap: () => setState(() => _filter = '申请退出'),
-              ),
-              AccountMetric(
-                label: '已过期',
-                value: '0',
-                selected: _filter == '已过期',
-                onTap: () => setState(() => _filter = '已过期'),
-              ),
-              AccountMetric(
-                label: '已拒绝',
-                value: '0',
-                selected: _filter == '已拒绝',
-                onTap: () => setState(() => _filter = '已拒绝'),
-              ),
-              AccountMetric(
-                label: '异常',
-                value: '1',
-                selected: _filter == '异常',
-                onTap: () => setState(() => _filter = '异常'),
-              ),
-              if (_filter != '全部')
-                TextButton(
-                  onPressed: () => setState(() => _filter = '全部'),
-                  child: const Text('重置'),
+              const SizedBox(height: RuQiSpacing.md),
+              if (_visibleProjects.isEmpty && businessConsoleApps.isEmpty)
+                const AccountPanel(
+                  padding: EdgeInsets.zero,
+                  child: AccountEmptyState(
+                    icon: Icons.layers_outlined,
+                    title: '没有符合条件的项目',
+                    description: '调整上方筛选条件后重试。',
+                  ),
+                )
+              else
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 1180
+                        ? 3
+                        : constraints.maxWidth >= 760
+                        ? 2
+                        : 1;
+                    const gap = RuQiSpacing.md;
+                    final cardWidth =
+                        (constraints.maxWidth - gap * (columns - 1)) / columns;
+                    return Wrap(
+                      spacing: gap,
+                      runSpacing: gap,
+                      crossAxisAlignment: WrapCrossAlignment.start,
+                      children: [
+                        for (final (index, app) in apps.indexed)
+                          SizedBox(
+                            width: cardWidth,
+                            child: ConsoleEntryCard(
+                              entry: app,
+                              onOpen: () => _openConsoleApp(context, index),
+                              onAction: (action) =>
+                                  _handleAppAction(context, app, action),
+                            ),
+                          ),
+                        for (final project in _visibleProjects)
+                          SizedBox(
+                            width: cardWidth,
+                            child: ConsoleEntryCard(
+                              entry: project,
+                              onOpen: () => _openProject(context, project),
+                              onAction: (action) => _handleProjectAction(
+                                context,
+                                project,
+                                action,
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
+              const SizedBox(height: RuQiSpacing.xl),
+              AccountPanel(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: context.accountPrimary,
+                    ),
+                    const SizedBox(width: RuQiSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        '项目之间彼此隔离。切换项目后，用户、应用、团队和组织数据会同步切换；'
+                        '账号仍使用同一个 AmieMall 主账号登录。',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: accountMuted(context),
+                          height: 1.6,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.footer case final footer?) ...[
+                const SizedBox(height: RuQiSpacing.xl),
+                footer,
+              ],
             ],
           ),
-          const SizedBox(height: RuQiSpacing.md),
-          if (_visibleProjects.isEmpty && businessConsoleApps.isEmpty)
-            const AccountPanel(
-              padding: EdgeInsets.zero,
-              child: AccountEmptyState(
-                icon: Icons.layers_outlined,
-                title: '没有符合条件的项目',
-                description: '调整上方筛选条件后重试。',
-              ),
-            )
-          else
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 1180
-                    ? 3
-                    : constraints.maxWidth >= 760
-                    ? 2
-                    : 1;
-                const gap = RuQiSpacing.md;
-                final cardWidth =
-                    (constraints.maxWidth - gap * (columns - 1)) / columns;
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
-                  crossAxisAlignment: WrapCrossAlignment.start,
-                  children: [
-                    for (final (index, app) in businessConsoleApps.indexed)
-                      SizedBox(
-                        width: cardWidth,
-                        child: ConsoleEntryCard(
-                          entry: app,
-                          onOpen: () => _openConsoleApp(context, index),
-                          onAction: (action) => showAccountToast(
-                            context,
-                            '${app.title} · $action',
-                          ),
-                        ),
-                      ),
-                    for (final project in _visibleProjects)
-                      SizedBox(
-                        width: cardWidth,
-                        child: ConsoleEntryCard(
-                          entry: project,
-                          onOpen: () => _openProject(context, project),
-                          onAction: (action) =>
-                              _handleProjectAction(context, project, action),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          const SizedBox(height: RuQiSpacing.xl),
-          AccountPanel(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 18,
-                  color: context.accountPrimary,
-                ),
-                const SizedBox(width: RuQiSpacing.sm),
-                Expanded(
-                  child: Text(
-                    '项目之间彼此隔离。切换项目后，用户、应用、团队和组织数据会同步切换；'
-                    '账号仍使用同一个 AmieMall 主账号登录。',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: accountMuted(context), height: 1.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (widget.footer case final footer?) ...[
-            const SizedBox(height: RuQiSpacing.xl),
-            footer,
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 
   void _openConsoleApp(BuildContext context, int initialIndex) {
     final onOpenApp = widget.onOpenApp;
     if (onOpenApp != null) {
-      onOpenApp(businessConsoleApps[initialIndex]);
+      onOpenApp(_configuredApp(businessConsoleApps[initialIndex]));
       return;
     }
     ConsoleAppDialog.show(
       context,
-      apps: businessConsoleApps,
+      apps: [for (final app in businessConsoleApps) _configuredApp(app)],
       initialIndex: initialIndex,
-      onTeamManagementSelected: () => TeamManagementDialog.show(context),
+      onTeamManagementSelected: () =>
+          TeamManagementDialog.show(context, consoleStore: widget.consoleStore),
     );
   }
 
@@ -240,7 +321,56 @@ class _ParticipationPageState extends State<ParticipationPage> {
       );
       return;
     }
-    showAccountToast(context, '进入项目：${project.title}');
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(project.title),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AccountInfoRow(
+                icon: Icons.domain_outlined,
+                title: project.workspace,
+                description: '${project.environment} · ${project.edition}',
+              ),
+              AccountInfoRow(
+                icon: Icons.verified_user_outlined,
+                title: project.role,
+                description: '当前项目角色',
+              ),
+              AccountInfoRow(
+                icon: Icons.groups_outlined,
+                title:
+                    '${widget.consoleStore.projectMembers[project.id]?.length ?? 3} 名项目成员',
+                description: '可在项目菜单中继续调整团队成员',
+              ),
+              const SizedBox(height: RuQiSpacing.sm),
+              Text(
+                project.notice.message,
+                style: Theme.of(dialogContext).textTheme.bodySmall
+                    ?.copyWith(color: accountMuted(dialogContext), height: 1.5),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('关闭'),
+          ),
+          AccountPrimaryButton(
+            label: '查看订阅',
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              widget.onOpenSubscription?.call();
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   void _handleProjectAction(
@@ -248,6 +378,369 @@ class _ParticipationPageState extends State<ParticipationPage> {
     ProjectEntry project,
     String action,
   ) {
-    showAccountToast(context, '${project.title} · $action');
+    switch (action) {
+      case '项目设置':
+        _editProject(context, project);
+        return;
+      case '团队成员':
+        _showProjectMembers(context, project);
+        return;
+      case '订阅与计费':
+        final onOpenSubscription = widget.onOpenSubscription;
+        if (onOpenSubscription != null) {
+          onOpenSubscription();
+        } else {
+          showAccountToast(context, '请从左侧菜单打开订阅与计费');
+        }
+        return;
+      default:
+        showAccountToast(context, '${project.title} · $action');
+        return;
+    }
+  }
+
+  void _handleAppAction(
+    BuildContext context,
+    ConsoleAppEntry app,
+    String action,
+  ) {
+    switch (action) {
+      case '应用设置':
+        _editApp(context, app);
+        return;
+      case '访问权限':
+        _showAppPermissions(context, app);
+        return;
+      case '查看详情':
+        _showAppDetails(context, app);
+        return;
+      default:
+        showAccountToast(context, '${app.title} · $action');
+        return;
+    }
+  }
+
+  Future<void> _editProject(BuildContext context, ProjectEntry project) async {
+    var name = project.title;
+    var description = project.notice.message;
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('项目设置 · ${project.id}'),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const ValueKey('project-settings-name'),
+                initialValue: name,
+                decoration: const InputDecoration(
+                  labelText: '* 项目名称',
+                  hintText: '例如：AmieMall',
+                ),
+                onChanged: (value) => name = value,
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              TextFormField(
+                key: const ValueKey('project-settings-description'),
+                initialValue: description,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: '项目说明',
+                  hintText: '用于工作台展示的项目说明',
+                ),
+                onChanged: (value) => description = value,
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              TextFormField(
+                initialValue: project.workspace,
+                enabled: false,
+                decoration: const InputDecoration(labelText: '工作区'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('取消'),
+          ),
+          AccountPrimaryButton(
+            label: '保存设置',
+            onPressed: () {
+              final nextName = name.trim();
+              final nextDescription = description.trim();
+              if (nextName.isEmpty) {
+                showAccountToast(dialogContext, '项目名称不能为空');
+                return;
+              }
+              Navigator.of(dialogContext).pop((nextName, nextDescription));
+            },
+          ),
+        ],
+      ),
+    );
+    if (result == null || !mounted || !context.mounted) return;
+    widget.consoleStore.updateProjectSettings(
+      project.id,
+      name: result.$1,
+      description: result.$2.isEmpty ? project.notice.message : result.$2,
+    );
+    showAccountToast(context, '项目设置已保存');
+  }
+
+  void _showProjectMembers(BuildContext context, ProjectEntry project) {
+    final selected = Set<String>.of(
+      widget.consoleStore.projectMembers[project.id] ??
+          const {'李明', '陈晓', '王强'},
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          const members = [
+            ('李明', 'liming@example.com', '所有者'),
+            ('陈晓', 'chenxiao@example.com', '管理员'),
+            ('王强', 'wangqiang@example.com', '项目管理员'),
+            ('赵敏', 'zhaomin@example.com', '普通成员'),
+          ];
+          return AlertDialog(
+            title: Text('团队成员 · ${project.title}'),
+            content: SizedBox(
+              width: 500,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    '勾选可以访问当前项目的团队成员。修改后会同步到项目权限。',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: accountMuted(context)),
+                  ),
+                  const SizedBox(height: RuQiSpacing.sm),
+                  for (final member in members)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      secondary: AccountAvatar(label: member.$1, size: 30),
+                      title: Text(member.$1),
+                      subtitle: Text('${member.$2} · ${member.$3}'),
+                      value: selected.contains(member.$1),
+                      onChanged: member.$3 == '所有者'
+                          ? null
+                          : (checked) {
+                              setDialogState(() {
+                                if (checked == true) {
+                                  selected.add(member.$1);
+                                } else {
+                                  selected.remove(member.$1);
+                                }
+                              });
+                            },
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('取消'),
+              ),
+              AccountPrimaryButton(
+                label: '保存成员',
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  widget.consoleStore.updateProjectMembers(
+                    project.id,
+                    selected,
+                  );
+                  showAccountToast(
+                    context,
+                    '${project.title} 已更新 ${selected.length} 名项目成员',
+                  );
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _editApp(BuildContext context, ConsoleAppEntry app) async {
+    var name = app.title;
+    var description = app.notice.message;
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('应用设置 · ${app.id}'),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const ValueKey('business-app-settings-name'),
+                initialValue: name,
+                decoration: const InputDecoration(labelText: '* 应用名称'),
+                onChanged: (value) => name = value,
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              TextFormField(
+                key: const ValueKey('business-app-settings-description'),
+                initialValue: description,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: '应用说明',
+                  hintText: '说明该应用提供的业务能力',
+                ),
+                onChanged: (value) => description = value,
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              TextFormField(
+                initialValue: app.status.label,
+                enabled: false,
+                decoration: const InputDecoration(labelText: '当前状态'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('取消'),
+          ),
+          AccountPrimaryButton(
+            label: '保存设置',
+            onPressed: () {
+              final nextName = name.trim();
+              if (nextName.isEmpty) {
+                showAccountToast(dialogContext, '应用名称不能为空');
+                return;
+              }
+              Navigator.of(dialogContext).pop((nextName, description.trim()));
+            },
+          ),
+        ],
+      ),
+    );
+    if (result == null || !context.mounted) return;
+    widget.consoleStore.updateAppSettings(
+      app.id,
+      name: result.$1,
+      description: result.$2,
+    );
+    showAccountToast(context, '${result.$1} 应用设置已保存');
+  }
+
+  void _showAppPermissions(BuildContext context, ConsoleAppEntry app) {
+    final permissions = Set<String>.of(
+      widget.consoleStore.appPermissions[app.id] ??
+          const {'应用查看', '成员管理', '数据导出', '集成配置'},
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('访问权限 · ${app.title}'),
+          content: SizedBox(
+            width: 480,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '控制当前团队在该应用中可使用的功能模块。',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: accountMuted(context)),
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                for (final permission in const ['应用查看', '成员管理', '数据导出', '集成配置'])
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(permission),
+                    value: permissions.contains(permission),
+                    onChanged: (checked) {
+                      setDialogState(() {
+                        if (checked == true) {
+                          permissions.add(permission);
+                        } else {
+                          permissions.remove(permission);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('取消'),
+            ),
+            AccountPrimaryButton(
+              label: '保存权限',
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                widget.consoleStore.updateAppPermissions(app.id, permissions);
+                showAccountToast(
+                  context,
+                  '${app.title} 已保存 ${permissions.length} 项访问权限',
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAppDetails(BuildContext context, ConsoleAppEntry app) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(app.title),
+        content: SizedBox(
+          width: 500,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AccountInfoRow(
+                icon: Icons.fingerprint_rounded,
+                title: app.id,
+                description: '应用唯一标识',
+              ),
+              AccountInfoRow(
+                icon: Icons.domain_outlined,
+                title: app.tag,
+                description: app.subtitle,
+              ),
+              AccountInfoRow(
+                icon: Icons.verified_user_outlined,
+                title: app.status.label,
+                description: '当前角色：${app.role}',
+              ),
+              const SizedBox(height: RuQiSpacing.sm),
+              Text(
+                app.notice.message,
+                style: Theme.of(dialogContext).textTheme.bodySmall
+                    ?.copyWith(color: accountMuted(dialogContext), height: 1.5),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          AccountPrimaryButton(
+            label: '知道了',
+            onPressed: () => Navigator.of(dialogContext).pop(),
+          ),
+        ],
+      ),
+    );
   }
 }

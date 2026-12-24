@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../console/review/qualification_review_page.dart';
 import '../console/review/review_store.dart';
 import 'api_auth_module/api_token_page/index.dart';
+import 'operations_store.dart';
 import 'project_module/project_list_page/index.dart';
 import 'project_module/project_settings_page/index.dart';
 import 'project_module/subscription_billing_page/index.dart';
@@ -18,13 +19,24 @@ import 'tenant_module/tenant_audit_page/index.dart';
 import 'tenant_module/tenant_list_page/index.dart';
 import 'tenant_module/tenant_settings_page/index.dart';
 
+/// 商业运营页面共享的数据上下文。
+class OperationsConsoleData {
+  const OperationsConsoleData({
+    required this.reviewStore,
+    required this.operationsStore,
+  });
+
+  final PlatformReviewStore reviewStore;
+  final OperationsStore operationsStore;
+}
+
 /// 运营后台导航项：标题 + 真实业务页正文 Builder。
 class OperationsNavItem {
   const OperationsNavItem(this.label, this.builder, {required this.id});
 
   final String label;
   final String id;
-  final Widget Function(BuildContext context, PlatformReviewStore store)
+  final Widget Function(BuildContext context, OperationsConsoleData data)
   builder;
 }
 
@@ -69,32 +81,35 @@ const operationsNavSections = [
   ]),
 ];
 
-Widget _build1(BuildContext _, PlatformReviewStore _) => const TenantListBody();
-Widget _build2(BuildContext _, PlatformReviewStore _) =>
-    const MemberManageBody();
-Widget _build3(BuildContext _, PlatformReviewStore _) =>
-    const TenantAuditBody();
-Widget _build4(BuildContext _, PlatformReviewStore _) =>
-    const TenantSettingsBody();
-Widget _build5(BuildContext _, PlatformReviewStore _) => const TeamSpaceBody();
-Widget _build6(BuildContext _, PlatformReviewStore _) =>
+Widget _build1(BuildContext _, OperationsConsoleData data) =>
+    TenantListBody(store: data.operationsStore);
+Widget _build2(BuildContext _, OperationsConsoleData data) =>
+    MemberManageBody(store: data.operationsStore);
+Widget _build3(BuildContext _, OperationsConsoleData data) =>
+    TenantAuditBody(store: data.operationsStore);
+Widget _build4(BuildContext _, OperationsConsoleData data) =>
+    TenantSettingsBody(store: data.operationsStore);
+Widget _build5(BuildContext _, OperationsConsoleData data) =>
+    TeamSpaceBody(store: data.operationsStore);
+Widget _build6(BuildContext _, OperationsConsoleData _) =>
     const TeamRolePermissionsBody();
-Widget _build7(BuildContext _, PlatformReviewStore _) =>
-    const TeamSettingsBody();
-Widget _build8(BuildContext _, PlatformReviewStore _) =>
-    const ProjectListBody();
-Widget _build9(BuildContext _, PlatformReviewStore _) =>
-    const ProjectSettingsBody();
-Widget _build10(BuildContext _, PlatformReviewStore _) =>
-    const SubscriptionBillingBody();
-Widget _build11(BuildContext _, PlatformReviewStore store) =>
-    SubscriptionOpenAuditPage(store: store);
-Widget _build12(BuildContext _, PlatformReviewStore _) =>
-    const SubscriptionChangeAuditBody();
-Widget _build13(BuildContext _, PlatformReviewStore _) =>
-    const SubscriptionCancelAuditBody();
-Widget _build14(BuildContext _, PlatformReviewStore _) => const ApiTokenBody();
-Widget _build15(BuildContext _, PlatformReviewStore store) =>
-    QualificationReviewPage(store: store);
-Widget _build16(BuildContext _, PlatformReviewStore store) =>
-    QualificationListPage(store: store);
+Widget _build7(BuildContext _, OperationsConsoleData data) =>
+    TeamSettingsBody(store: data.operationsStore);
+Widget _build8(BuildContext _, OperationsConsoleData data) =>
+    ProjectListBody(store: data.operationsStore);
+Widget _build9(BuildContext _, OperationsConsoleData data) =>
+    ProjectSettingsBody(store: data.operationsStore);
+Widget _build10(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionBillingBody(store: data.operationsStore);
+Widget _build11(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionOpenAuditPage(store: data.reviewStore);
+Widget _build12(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionChangeAuditBody(store: data.operationsStore);
+Widget _build13(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionCancelAuditBody(store: data.operationsStore);
+Widget _build14(BuildContext _, OperationsConsoleData data) =>
+    ApiTokenBody(store: data.operationsStore);
+Widget _build15(BuildContext _, OperationsConsoleData data) =>
+    QualificationReviewPage(store: data.reviewStore);
+Widget _build16(BuildContext _, OperationsConsoleData data) =>
+    QualificationListPage(store: data.reviewStore);
