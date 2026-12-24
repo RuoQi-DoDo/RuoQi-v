@@ -1,3 +1,4 @@
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'team/data/team_fixtures.dart';
@@ -220,13 +221,17 @@ class BusinessTeamApprovalRecord {
 
 /// 业务端控制台的轻量内存状态，供资质管理、应用市场和订阅管理共享。
 class BusinessConsoleStore extends ChangeNotifier {
-  BusinessConsoleStore()
-    : qualifications = List.of(_initialQualifications),
+  BusinessConsoleStore({AccessCredentialStore? credentialStore})
+    : credentialStore = credentialStore ?? AccessCredentialStore.shared,
+      qualifications = List.of(_initialQualifications),
       applications = List.of(_initialApplications),
       subscriptions = List.of(_initialSubscriptions),
       invoices = List.of(_initialInvoices),
-      teams = List.of(initialTeams);
+      teams = List.of(initialTeams) {
+    this.credentialStore.addListener(_credentialsChanged);
+  }
 
+  final AccessCredentialStore credentialStore;
   final List<BusinessQualificationRecord> qualifications;
   final List<BusinessApplicationRecord> applications;
   final List<BusinessSubscriptionRecord> subscriptions;
@@ -252,6 +257,18 @@ class BusinessConsoleStore extends ChangeNotifier {
   int _applicationSequence = 4;
   int _teamSequence = 6;
   int _teamProjectSequence = 20;
+
+  void _credentialsChanged() => notifyListeners();
+
+  List<AccessCredential> get customerCredentials {
+    return credentialStore.forOwner(AccessCredentialOwner.customer);
+  }
+
+  @override
+  void dispose() {
+    credentialStore.removeListener(_credentialsChanged);
+    super.dispose();
+  }
 
   List<BusinessQualificationRecord> get approvedQualifications {
     return qualifications

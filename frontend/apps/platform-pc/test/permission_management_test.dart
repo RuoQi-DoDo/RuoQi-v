@@ -79,12 +79,14 @@ void main() {
     expect(find.text('应用列表'), findsWidgets);
     expect(find.text('资质列表'), findsWidgets);
     expect(find.text('用户列表'), findsNothing);
+    expect(find.text('订阅列表'), findsWidgets);
     expect(find.text('订阅审核'), findsWidgets);
     expect(find.text('应用入驻审核'), findsNothing);
 
     // 商业运营范围下按模块筛选
     await tester.tap(find.widgetWithText(ChoiceChip, '订阅与计费'));
     await tester.pumpAndSettle();
+    expect(find.text('订阅列表'), findsWidgets);
     expect(find.text('订阅计费'), findsWidgets);
     expect(find.text('订阅审核'), findsWidgets);
     expect(find.text('变更审核'), findsWidgets);
@@ -95,6 +97,7 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, '客户'));
     await tester.pumpAndSettle();
     expect(find.text('客户列表'), findsWidgets);
+    expect(find.text('订阅列表'), findsNothing);
     expect(find.text('订阅计费'), findsNothing);
 
     await tester.tap(find.text('WMS管理'));

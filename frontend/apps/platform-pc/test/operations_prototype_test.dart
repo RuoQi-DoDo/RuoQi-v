@@ -2,9 +2,11 @@ import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruoqi_platform_pc/main.dart';
+import 'package:ruoqi_platform_pc/tenant/api_auth_module/api_token_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_store.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/project_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/subscription_change_audit_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/project_module/subscription_list_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/team_space_module/team_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/tenant_module/member_manage_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/tenant_module/tenant_list_page/index.dart';
@@ -140,6 +142,86 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('订阅列表支持状态筛选、搜索与续费', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = OperationsStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(wrap(SubscriptionListBody(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('星云科技有限公司 · 官网门户'), findsOneWidget);
+    expect(find.textContaining('内部 OA 系统'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '已停用'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('内部 OA 系统'), findsOneWidget);
+    expect(find.text('星云科技有限公司 · 官网门户'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '全部'));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('subscription-list-search'));
+    await tester.enterText(
+      find.descendant(of: search, matching: find.byType(TextField)),
+      '恒信',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('恒信金融服务有限公司 · 数据分析平台'), findsOneWidget);
+    expect(find.text('星云科技有限公司 · 官网门户'), findsNothing);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, '重置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '续费').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '确认续费'));
+    await tester.pumpAndSettle();
+    expect(store.subscriptions.first.status, '已续费');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('API 令牌与客户侧密钥共享同一套访问凭证', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final credentials = AccessCredentialStore(
+      initial: initialAccessCredentials,
+    );
+    final store = OperationsStore(credentialStore: credentials);
+    addTearDown(() {
+      store.dispose();
+      credentials.dispose();
+    });
+
+    await tester.pumpWidget(wrap(ApiTokenBody(store: store)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('生产环境'), findsOneWidget);
+    expect(find.text('星云科技有限公司 · AmieMall · 团队服务端集成'), findsOneWidget);
+    expect(find.text('rkp_live_****3f2a'), findsOneWidget);
+    expect(find.text('客户侧密钥'), findsOneWidget);
+
+    store.toggleApiToken('cred_prod');
+    await tester.pumpAndSettle();
+    expect(
+      credentials.credentials
+          .firstWhere((item) => item.id == 'cred_prod')
+          .status,
+      '已禁用',
+    );
+
+    store.createApiToken(
+      name: '客户门户',
+      scope: '客户与订阅读写',
+      owner: AccessCredentialOwner.customer,
+      ownerName: '星云科技有限公司 · AmieMall',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('客户门户'), findsOneWidget);
+    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 3);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('团队设置按团队切换并可保存安全策略', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
@@ -188,6 +270,7 @@ void main() {
       'members',
       'onboarding-audit',
       'tenant-settings',
+      'subscription-list',
       'billing',
       'subscription-open-audit',
       'subscription-change-audit',

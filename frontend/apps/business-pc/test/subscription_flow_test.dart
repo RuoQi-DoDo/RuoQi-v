@@ -50,6 +50,17 @@ void main() {
     );
     expect(find.text('进入工作台'), findsNothing);
     expect(find.text('查看订阅计费'), findsNothing);
+    expect(find.text('发现应用'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '发现应用'));
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/business/market');
+    expect(find.text('应用市场'), findsWidgets);
+    expect(find.text('申请订阅'), findsNWidgets(4));
+
+    await tester.tap(find.byKey(const ValueKey('business-nav-subscription')));
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/business/subscription');
 
     await tester.tap(find.widgetWithText(TextButton, '申请退订').first);
     await tester.pumpAndSettle();

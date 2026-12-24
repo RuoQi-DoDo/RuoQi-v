@@ -7,6 +7,9 @@ import 'package:common/common.dart';
 
 import 'operations_nav.dart';
 
+/// 商业运营控制台左侧菜单统一宽度。
+const double operationsSidebarWidth = 240;
+
 /// 树形菜单节点：一级为板块组（item 为 null），其余对应真实业务页。
 class _TreeNode {
   const _TreeNode(this.title, this.item, this.children, this.path);
@@ -102,7 +105,7 @@ class _OperationsSidebarState extends State<OperationsSidebar> {
     final roots = _filterTree(_buildFullTree(), _query);
 
     return Container(
-      width: 300,
+      width: operationsSidebarWidth,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         border: Border(

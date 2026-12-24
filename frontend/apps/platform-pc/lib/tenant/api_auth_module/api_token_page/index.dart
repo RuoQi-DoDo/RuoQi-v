@@ -73,7 +73,7 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
             children: [
               AccountPageHeader(
                 title: 'API 令牌',
-                description: '用于商业运营 OpenAPI 调用的访问令牌，请妥善保管。',
+                description: '统一管理平台与客户团队共用的 API 访问凭证，客户侧“密钥”页面使用同一套数据。',
                 actions: [
                   AccountPrimaryButton(
                     label: '新建 Token',
@@ -90,20 +90,20 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                   ReviewMetricCard(
                     label: 'Token 总数',
                     value: '${_store.apiTokens.length}',
-                    note: '平台已创建令牌',
+                    note: '平台与客户团队的全部访问凭证',
+                  ),
+                  ReviewMetricCard(
+                    label: '客户侧密钥',
+                    value:
+                        '${_store.apiTokens.where((item) => item.owner == AccessCredentialOwner.customer).length}',
+                    note: '同步展示在 business-pc 密钥页',
+                    highlight: true,
                   ),
                   ReviewMetricCard(
                     label: '启用中',
                     value:
-                        '${_store.apiTokens.where((item) => item.status == '启用').length}',
+                        '${_store.apiTokens.where((item) => item.enabled).length}',
                     note: '可访问开放接口',
-                    highlight: true,
-                  ),
-                  ReviewMetricCard(
-                    label: '已禁用',
-                    value:
-                        '${_store.apiTokens.where((item) => item.status == '已禁用').length}',
-                    note: '保留记录但不可调用',
                   ),
                 ],
               ),
@@ -167,16 +167,27 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                           flex: const [16, 18, 20, 14, 10, 14, 8],
                           showDivider: index != tokens.length - 1,
                           cells: [
-                            Text(
-                              token.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  token.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  '${token.ownerName} · ${token.localName}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
                             ),
                             Text(
-                              token.maskedKey,
+                              token.maskedToken,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: RuQiTextStyles.mono,
@@ -192,7 +203,7 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              token.lastUsed,
+                              token.lastUsedAt,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -232,7 +243,8 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                     const SizedBox(width: RuQiSpacing.sm),
                     Expanded(
                       child: Text(
-                        'Token 只在创建时完整展示一次。请存放在服务端密钥管理系统中，'
+                        'Token 与客户侧“密钥”属于同一套访问凭证，状态和权限变更会双向同步。'
+                        '完整 Token 只在创建时展示一次，请存放在服务端密钥管理系统中，'
                         '不要写入前端代码或提交到版本仓库。',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: accountMuted(context),
@@ -253,6 +265,7 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
   Future<void> _createToken() async {
     var name = '';
     var scope = '客户与订阅只读';
+    var ownerValue = 'platform';
     final created = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -283,6 +296,23 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                     if (value != null) setDialogState(() => scope = value);
                   },
                 ),
+                const SizedBox(height: RuQiSpacing.md),
+                RuQiSelectField<String>(
+                  value: ownerValue,
+                  label: '归属',
+                  options: const [
+                    RuQiSelectOption(value: 'platform', label: '平台商业运营'),
+                    RuQiSelectOption(
+                      value: 'customer',
+                      label: '客户团队 · 星云科技有限公司 · AmieMall',
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => ownerValue = value);
+                    }
+                  },
+                ),
               ],
             ),
           ),
@@ -306,7 +336,17 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
       ),
     );
     if (created == true && mounted) {
-      _store.createApiToken(name: name, scope: scope);
+      final owner = ownerValue == 'customer'
+          ? AccessCredentialOwner.customer
+          : AccessCredentialOwner.platform;
+      _store.createApiToken(
+        name: name,
+        scope: scope,
+        owner: owner,
+        ownerName: owner == AccessCredentialOwner.customer
+            ? '星云科技有限公司 · AmieMall'
+            : '平台商业运营',
+      );
       showAccountToast(context, 'Token 已创建，请立即保存');
       _showTokenCreated(name.trim());
     }
@@ -357,13 +397,13 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
     );
   }
 
-  Future<void> _toggle(OperationsApiToken token) async {
+  Future<void> _toggle(AccessCredential token) async {
     final disabling = token.status == '启用';
     final confirmed = await showAccountConfirmDialog(
       context,
       title: disabling ? '禁用 Token' : '启用 Token',
       message: disabling
-          ? '禁用后使用 ${token.maskedKey} 的集成请求将立即失败。'
+          ? '禁用后使用 ${token.maskedToken} 的集成请求将立即失败。'
           : '启用后该 Token 可以重新调用开放接口。',
       confirmLabel: disabling ? '禁用' : '启用',
       danger: disabling,
@@ -373,11 +413,11 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
     showAccountToast(context, disabling ? 'Token 已禁用' : 'Token 已启用');
   }
 
-  Future<void> _delete(OperationsApiToken token) async {
+  Future<void> _delete(AccessCredential token) async {
     final confirmed = await showAccountConfirmDialog(
       context,
       title: '删除 Token',
-      message: '确定删除 ${token.name}（${token.maskedKey}）吗？此操作不可撤销。',
+      message: '确定删除 ${token.name}（${token.maskedToken}）吗？此操作不可撤销。',
       confirmLabel: '删除',
       danger: true,
     );

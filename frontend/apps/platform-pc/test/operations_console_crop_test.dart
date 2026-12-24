@@ -43,6 +43,7 @@ void main() {
     await openDialog(tester);
 
     expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(OperationsSidebar)).width, 240);
     expect(inVisiblePage(tester, 'IAM Operation Center'), isFalse);
     expect(inVisiblePage(tester, 'Personal Center'), isFalse);
     tester.view.reset();
@@ -80,6 +81,7 @@ void main() {
 
     expect(inSidebar('客户列表'), findsOneWidget);
     expect(inSidebar('开户审核'), findsOneWidget);
+    expect(inSidebar('订阅列表'), findsOneWidget);
     expect(inSidebar('订阅计费'), findsOneWidget);
     expect(inSidebar('订阅审核'), findsOneWidget);
     expect(inSidebar('变更审核'), findsOneWidget);

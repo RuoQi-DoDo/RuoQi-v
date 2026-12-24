@@ -9,6 +9,7 @@ import 'project_module/project_settings_page/index.dart';
 import 'project_module/subscription_billing_page/index.dart';
 import 'project_module/subscription_cancel_audit_page/index.dart';
 import 'project_module/subscription_change_audit_page/index.dart';
+import 'project_module/subscription_list_page/index.dart';
 import 'project_module/subscription_open_audit_page/index.dart';
 import 'qualification_module/qualification_list_page/index.dart';
 import 'team_space_module/role_permissions_page/index.dart';
@@ -58,6 +59,7 @@ const operationsNavSections = [
     OperationsNavItem('客户设置', _build4, id: 'tenant-settings'),
   ]),
   OperationsNavSection('订阅与计费', [
+    OperationsNavItem('订阅列表', _build17, id: 'subscription-list'),
     OperationsNavItem('订阅计费', _build10, id: 'billing'),
     OperationsNavItem('订阅审核', _build11, id: 'subscription-open-audit'),
     OperationsNavItem('变更审核', _build12, id: 'subscription-change-audit'),
@@ -113,3 +115,5 @@ Widget _build15(BuildContext _, OperationsConsoleData data) =>
     QualificationReviewPage(store: data.reviewStore);
 Widget _build16(BuildContext _, OperationsConsoleData data) =>
     QualificationListPage(store: data.reviewStore);
+Widget _build17(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionListBody(store: data.operationsStore);

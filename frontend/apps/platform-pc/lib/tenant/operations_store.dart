@@ -1,3 +1,4 @@
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 商业运营控制台的内存业务状态。
@@ -5,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 /// 当前端内仍以原型数据为主，集中维护数据后，各菜单页面之间的
 /// 搜索、审核、启停、设置等操作可以保持一致并可跨页生效。
 class OperationsStore extends ChangeNotifier {
-  OperationsStore()
-    : customers = List.of(_initialCustomers),
+  OperationsStore({AccessCredentialStore? credentialStore})
+    : credentialStore = credentialStore ?? AccessCredentialStore.shared,
+      customers = List.of(_initialCustomers),
       members = List.of(_initialMembers),
       onboardings = List.of(_initialOnboardings),
       subscriptions = List.of(_initialSubscriptions),
@@ -14,9 +16,11 @@ class OperationsStore extends ChangeNotifier {
       changeRequests = List.of(_initialChangeRequests),
       cancelRequests = List.of(_initialCancelRequests),
       teams = List.of(_initialTeams),
-      apps = List.of(_initialApps),
-      apiTokens = List.of(_initialApiTokens);
+      apps = List.of(_initialApps) {
+    this.credentialStore.addListener(_credentialsChanged);
+  }
 
+  final AccessCredentialStore credentialStore;
   final List<OperationsCustomer> customers;
   final List<OperationsMember> members;
   final List<OperationsOnboarding> onboardings;
@@ -26,11 +30,18 @@ class OperationsStore extends ChangeNotifier {
   final List<OperationsCancelRequest> cancelRequests;
   final List<OperationsTeam> teams;
   final List<OperationsApp> apps;
-  final List<OperationsApiToken> apiTokens;
+  List<AccessCredential> get apiTokens => credentialStore.credentials;
 
   int _memberSequence = 100;
   int _appSequence = 100;
-  int _tokenSequence = 100;
+
+  void _credentialsChanged() => notifyListeners();
+
+  @override
+  void dispose() {
+    credentialStore.removeListener(_credentialsChanged);
+    super.dispose();
+  }
 
   void updateCustomer(
     String id, {
@@ -249,33 +260,27 @@ class OperationsStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void createApiToken({required String name, required String scope}) {
-    _tokenSequence++;
-    final suffix = _tokenSequence.toRadixString(16).padLeft(4, '0');
-    apiTokens.insert(
-      0,
-      OperationsApiToken(
-        id: 'TOKEN-${_tokenSequence.toString().padLeft(4, '0')}',
-        name: name.trim(),
-        maskedKey: 'rkp_live_****$suffix',
-        scope: scope,
-        status: '启用',
-        createdAt: '刚刚',
-        lastUsed: '尚未使用',
-      ),
+  void createApiToken({
+    required String name,
+    required String scope,
+    AccessCredentialOwner owner = AccessCredentialOwner.platform,
+    String ownerName = '平台商业运营',
+  }) {
+    credentialStore.create(
+      name: name,
+      localName: name,
+      scope: scope,
+      owner: owner,
+      ownerName: ownerName,
     );
-    notifyListeners();
   }
 
   void toggleApiToken(String id) {
-    final token = apiTokens.firstWhere((item) => item.id == id);
-    token.status = token.status == '启用' ? '已禁用' : '启用';
-    notifyListeners();
+    credentialStore.toggle(id);
   }
 
   void deleteApiToken(String id) {
-    apiTokens.removeWhere((item) => item.id == id);
-    notifyListeners();
+    credentialStore.revoke(id);
   }
 }
 
@@ -517,26 +522,6 @@ class OperationsApp {
   String description;
   final String createdAt;
   final Set<String> permissions;
-}
-
-class OperationsApiToken {
-  OperationsApiToken({
-    required this.id,
-    required this.name,
-    required this.maskedKey,
-    required this.scope,
-    required this.status,
-    required this.createdAt,
-    required this.lastUsed,
-  });
-
-  final String id;
-  final String name;
-  final String maskedKey;
-  final String scope;
-  String status;
-  final String createdAt;
-  final String lastUsed;
 }
 
 final _initialCustomers = <OperationsCustomer>[
@@ -920,35 +905,5 @@ final _initialApps = <OperationsApp>[
     status: '运行中',
     description: '指标分析、报表与风险洞察平台',
     createdAt: '2024-07-02 16:45',
-  ),
-];
-
-final _initialApiTokens = <OperationsApiToken>[
-  OperationsApiToken(
-    id: 'TOKEN-0001',
-    name: '生产环境',
-    maskedKey: 'rkp_live_****3f2a',
-    scope: '客户与订阅只读',
-    status: '启用',
-    createdAt: '2024-06-01',
-    lastUsed: '2026-03-18',
-  ),
-  OperationsApiToken(
-    id: 'TOKEN-0002',
-    name: '测试环境',
-    maskedKey: 'rkp_test_****9b17',
-    scope: '全量测试',
-    status: '启用',
-    createdAt: '2024-06-15',
-    lastUsed: '2026-03-10',
-  ),
-  OperationsApiToken(
-    id: 'TOKEN-0003',
-    name: '数据同步',
-    maskedKey: 'rkp_live_****c4e8',
-    scope: '客户数据读取',
-    status: '已禁用',
-    createdAt: '2024-04-02',
-    lastUsed: '2026-03-01',
   ),
 ];

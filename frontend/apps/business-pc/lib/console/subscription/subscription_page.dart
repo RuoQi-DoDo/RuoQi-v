@@ -6,9 +6,14 @@ import '../account_widgets.dart';
 import '../workspace_store.dart';
 
 class SubscriptionPage extends StatefulWidget {
-  const SubscriptionPage({super.key, required this.consoleStore});
+  const SubscriptionPage({
+    super.key,
+    required this.consoleStore,
+    this.onOpenMarket,
+  });
 
   final BusinessConsoleStore consoleStore;
+  final VoidCallback? onOpenMarket;
 
   @override
   State<SubscriptionPage> createState() => _SubscriptionPageState();
@@ -69,6 +74,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               AccountPageHeader(
                 title: '我的订阅',
                 description: '管理订阅申请、套餐、续费与退订；已开通的订阅会同步出现在工作台。',
+                actions: [
+                  AccountPrimaryButton(
+                    label: '发现应用',
+                    icon: Icons.explore_outlined,
+                    onPressed: widget.onOpenMarket,
+                  ),
+                ],
               ),
               const SizedBox(height: RuQiSpacing.md),
               Wrap(

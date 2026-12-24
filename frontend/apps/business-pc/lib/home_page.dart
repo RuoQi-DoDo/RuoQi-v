@@ -113,6 +113,8 @@ class _HomePageState extends State<HomePage> {
                 onManageTeam: widget.onManageTeam,
                 onOpenBilling: () =>
                     _selectSection(BusinessConsoleSection.billing),
+                onOpenMarket: () =>
+                    _selectSection(BusinessConsoleSection.market),
                 consoleStore: _consoleStore,
               ),
             ),
@@ -191,6 +193,7 @@ class _ConsoleContent extends StatelessWidget {
     this.onOpenApp,
     this.onManageTeam,
     this.onOpenBilling,
+    this.onOpenMarket,
     required this.consoleStore,
   });
 
@@ -202,6 +205,7 @@ class _ConsoleContent extends StatelessWidget {
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
   final ValueChanged<TeamItem>? onManageTeam;
   final VoidCallback? onOpenBilling;
+  final VoidCallback? onOpenMarket;
   final BusinessConsoleStore consoleStore;
 
   @override
@@ -220,10 +224,13 @@ class _ConsoleContent extends StatelessWidget {
       ),
       BusinessConsoleSection.subscription => SubscriptionPage(
         consoleStore: consoleStore,
+        onOpenMarket: onOpenMarket,
       ),
       BusinessConsoleSection.billing => BillingPage(consoleStore: consoleStore),
       BusinessConsoleSection.localization => const LocalizationPage(),
-      BusinessConsoleSection.keys => const KeysPage(),
+      BusinessConsoleSection.keys => KeysPage(
+        credentialStore: consoleStore.credentialStore,
+      ),
       BusinessConsoleSection.mfa => const MfaPage(),
       BusinessConsoleSection.security => const SecurityPage(),
       BusinessConsoleSection.market => MarketPage(consoleStore: consoleStore),
