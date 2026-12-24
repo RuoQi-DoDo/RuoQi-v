@@ -171,6 +171,8 @@ class _ConsoleContent extends StatelessWidget {
       BusinessConsoleSection.profile => const ProfilePage(),
       BusinessConsoleSection.qualification => const QualificationPage(),
     };
+    // 主题配置只作用于本地外观，不依赖业务 API。
+    if (section == BusinessConsoleSection.theme) return content;
     return RuoQiDataSourceGate(
       domainId: BusinessDataDomain.console.id,
       child: content,

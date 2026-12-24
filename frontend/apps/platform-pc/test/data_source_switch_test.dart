@@ -75,4 +75,38 @@ void main() {
     expect(find.text('实例的基础信息与备案信息。'), findsOneWidget);
     expect(find.text('原型'), findsOneWidget);
   });
+
+  testWidgets('切换到 API 后主题页仍可正常使用', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/theme'),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('data-source-dev-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('测试环境').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('data-source-apply')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('data-source-api-pending-console')),
+      findsNothing,
+    );
+    expect(find.text('背景模式'), findsOneWidget);
+    expect(find.text('当前：紫色'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('theme-accent-青色')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('当前：青色'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text('强调色'))).colorScheme.primary,
+      const Color(0xFF0D9488),
+    );
+  });
 }
