@@ -380,7 +380,7 @@ const menuItemsByApplication = <String, List<MenuItem>>{
       permissionKey: 'tenant:team-space',
     ),
     MenuItem(
-      name: '应用',
+      name: '应用管理',
       type: '左菜单',
       parent: '商业运营',
       sort: 4,

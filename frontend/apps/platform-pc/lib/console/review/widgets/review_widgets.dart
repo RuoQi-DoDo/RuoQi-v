@@ -157,6 +157,7 @@ class ReviewListRow extends StatelessWidget {
     required this.description,
     required this.status,
     required this.onOpen,
+    this.actionLabel,
   });
 
   final IconData icon;
@@ -166,6 +167,7 @@ class ReviewListRow extends StatelessWidget {
   final String description;
   final String status;
   final VoidCallback onOpen;
+  final String? actionLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -233,7 +235,7 @@ class ReviewListRow extends StatelessWidget {
             const SizedBox(width: RuQiSpacing.md),
             TextButton(
               onPressed: onOpen,
-              child: Text(status == '审核通过' ? '查看' : '审核'),
+              child: Text(actionLabel ?? (status == '审核通过' ? '查看' : '审核')),
             ),
           ],
         ),

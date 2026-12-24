@@ -9,6 +9,7 @@ import 'project_module/subscription_billing_page/index.dart';
 import 'project_module/subscription_cancel_audit_page/index.dart';
 import 'project_module/subscription_change_audit_page/index.dart';
 import 'project_module/subscription_open_audit_page/index.dart';
+import 'qualification_module/qualification_list_page/index.dart';
 import 'team_space_module/role_permissions_page/index.dart';
 import 'team_space_module/team_settings_page/index.dart';
 import 'team_space_module/team_space_page/index.dart';
@@ -35,7 +36,7 @@ class OperationsNavSection {
   final List<OperationsNavItem> items;
 }
 
-/// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 应用 / 资质管理 / API授权）。
+/// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 应用管理 / 资质管理 / API授权）。
 /// 个人中心模块已移除，不再挂在运营后台下。
 const operationsNavSections = [
   OperationsNavSection('客户', [
@@ -55,11 +56,12 @@ const operationsNavSections = [
     OperationsNavItem('角色权限', _build6, id: 'role-permissions'),
     OperationsNavItem('团队设置', _build7, id: 'team-settings'),
   ]),
-  OperationsNavSection('应用', [
+  OperationsNavSection('应用管理', [
     OperationsNavItem('应用列表', _build8, id: 'project-list'),
     OperationsNavItem('应用设置', _build9, id: 'project-settings'),
   ]),
   OperationsNavSection('资质管理', [
+    OperationsNavItem('资质列表', _build16, id: 'qualification-list'),
     OperationsNavItem('资质审核', _build15, id: 'qualification-review'),
   ]),
   OperationsNavSection('API授权', [
@@ -94,3 +96,5 @@ Widget _build13(BuildContext _, PlatformReviewStore _) =>
 Widget _build14(BuildContext _, PlatformReviewStore _) => const ApiTokenBody();
 Widget _build15(BuildContext _, PlatformReviewStore store) =>
     QualificationReviewPage(store: store);
+Widget _build16(BuildContext _, PlatformReviewStore store) =>
+    QualificationListPage(store: store);

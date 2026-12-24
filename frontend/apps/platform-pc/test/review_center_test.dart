@@ -22,6 +22,13 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(PlatformSidebar),
+        matching: find.text('资质列表'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(PlatformSidebar),
         matching: find.text('订阅审核'),
       ),
       findsNothing,
@@ -43,7 +50,50 @@ void main() {
 
     await tester.tap(find.text('资质管理').hitTestable().first);
     await tester.pumpAndSettle();
+    expect(find.text('企业资质列表'), findsOneWidget);
+
+    await tester.tap(find.text('资质审核').hitTestable().first);
+    await tester.pumpAndSettle();
     expect(find.text('企业资质审核列表'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('资质列表支持状态筛选和只读查看', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/tenant/qualification-list'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('资质列表'), findsWidgets);
+    expect(find.text('企业资质列表'), findsOneWidget);
+    expect(find.text('Growth Partner Ltd.'), findsOneWidget);
+    expect(find.text('Accra Growth Partner Ltd.'), findsOneWidget);
+    expect(find.text('资质总数'), findsOneWidget);
+    expect(find.text('有效资质'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('qualification-status-filter-审核通过')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('qualification-review-row-Q-2026-0001')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('qualification-review-row-Q-2026-0002')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('qualification-review-row-Q-2026-0001')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('企业资质 · Q-2026-0001 · GP-2026-0088'), findsOneWidget);
+    expect(find.text('返回资质列表'), findsOneWidget);
+    expect(find.byKey(const ValueKey('qualification-approve')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

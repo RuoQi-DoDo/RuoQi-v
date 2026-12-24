@@ -43,35 +43,74 @@ class ProjectListBody extends StatelessWidget {
         const SizedBox(height: 16),
         Card(
           margin: EdgeInsets.zero,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columns: const [
-                DataColumn(label: Text('应用名称')),
-                DataColumn(label: Text('所属客户')),
-                DataColumn(label: Text('状态')),
-                DataColumn(label: Text('创建时间')),
-                DataColumn(label: Text('操作')),
-              ],
-              rows: [
-                _row(context, '官网门户', '星云科技有限公司', '运行中', '2024-06-01 10:00'),
-                _row(context, '商城小程序', '蓝海贸易有限公司', '运行中', '2024-06-15 14:30'),
-                _row(
-                  context,
-                  '内部 OA 系统',
-                  '星云科技有限公司',
-                  '已停用',
-                  '2024-03-20 09:12',
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final tableWidth = constraints.maxWidth < 840
+                  ? 840.0
+                  : constraints.maxWidth;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: tableWidth,
+                  child: DataTable(
+                    columnSpacing: 24,
+                    horizontalMargin: 24,
+                    columns: const [
+                      DataColumn(
+                        label: Text('应用名称'),
+                        columnWidth: FlexColumnWidth(1.4),
+                      ),
+                      DataColumn(
+                        label: Text('所属客户'),
+                        columnWidth: FlexColumnWidth(1.6),
+                      ),
+                      DataColumn(
+                        label: Text('状态'),
+                        columnWidth: FixedColumnWidth(88),
+                      ),
+                      DataColumn(
+                        label: Text('创建时间'),
+                        columnWidth: FixedColumnWidth(168),
+                      ),
+                      DataColumn(
+                        label: Text('操作'),
+                        columnWidth: FixedColumnWidth(88),
+                      ),
+                    ],
+                    rows: [
+                      _row(
+                        context,
+                        '官网门户',
+                        '星云科技有限公司',
+                        '运行中',
+                        '2024-06-01 10:00',
+                      ),
+                      _row(
+                        context,
+                        '商城小程序',
+                        '蓝海贸易有限公司',
+                        '运行中',
+                        '2024-06-15 14:30',
+                      ),
+                      _row(
+                        context,
+                        '内部 OA 系统',
+                        '星云科技有限公司',
+                        '已停用',
+                        '2024-03-20 09:12',
+                      ),
+                      _row(
+                        context,
+                        '数据分析平台',
+                        '恒信金融服务有限公司',
+                        '运行中',
+                        '2024-07-02 16:45',
+                      ),
+                    ],
+                  ),
                 ),
-                _row(
-                  context,
-                  '数据分析平台',
-                  '恒信金融服务有限公司',
-                  '运行中',
-                  '2024-07-02 16:45',
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ],
@@ -87,10 +126,10 @@ class ProjectListBody extends StatelessWidget {
   ) {
     return DataRow(
       cells: [
-        DataCell(Text(name)),
-        DataCell(Text(tenant)),
-        DataCell(Text(status)),
-        DataCell(Text(time)),
+        DataCell(Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        DataCell(Text(tenant, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        DataCell(Text(status, maxLines: 1, overflow: TextOverflow.ellipsis)),
+        DataCell(Text(time, maxLines: 1, overflow: TextOverflow.ellipsis)),
         DataCell(
           RuQiRowActionsMenu(
             actions: [

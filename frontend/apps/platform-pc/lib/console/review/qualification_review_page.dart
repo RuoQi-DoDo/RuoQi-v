@@ -9,9 +9,20 @@ import 'widgets/review_widgets.dart';
 const _qualificationStatusFilters = ['全部', '审核中', '材料待补充', '审核通过', '审核未通过'];
 
 class QualificationReviewPage extends StatefulWidget {
-  const QualificationReviewPage({super.key, required this.store});
+  const QualificationReviewPage({
+    super.key,
+    required this.store,
+    this.readOnly = false,
+    this.pageTitle = '资质审核',
+    this.description = '审核企业主体的平台准入资质、法定代表人证件和企业主体材料。',
+    this.listTitle = '企业资质审核列表',
+  });
 
   final PlatformReviewStore store;
+  final bool readOnly;
+  final String pageTitle;
+  final String description;
+  final String listTitle;
 
   @override
   State<QualificationReviewPage> createState() =>
@@ -64,33 +75,12 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const AccountPageHeader(
-            title: '资质审核',
-            description: '审核企业主体的平台准入资质、法定代表人证件和企业主体材料。',
+          AccountPageHeader(
+            title: widget.pageTitle,
+            description: widget.description,
           ),
           const SizedBox(height: RuQiSpacing.lg),
-          Wrap(
-            spacing: RuQiSpacing.md,
-            runSpacing: RuQiSpacing.md,
-            children: [
-              ReviewMetricCard(
-                label: '待审核资质',
-                value: '${widget.store.pendingQualificationCount}',
-                note: '当前等待平台核验',
-                highlight: widget.store.pendingQualificationCount > 0,
-              ),
-              ReviewMetricCard(
-                label: '材料待补充',
-                value: '${widget.store.supplementQualificationCount}',
-                note: '需通知申请方补充材料',
-              ),
-              ReviewMetricCard(
-                label: '已通过资质',
-                value: '${widget.store.approvedQualificationCount}',
-                note: '可在订阅审核中复用',
-              ),
-            ],
-          ),
+          _buildMetrics(),
           const SizedBox(height: RuQiSpacing.md),
           AccountPanel(
             padding: EdgeInsets.zero,
@@ -103,7 +93,7 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AccountSectionTitle(
-                        title: '企业资质审核列表',
+                        title: widget.listTitle,
                         description:
                             '筛选结果 ${records.length} 条 · 共 '
                             '${widget.store.qualifications.length} 条',
@@ -159,6 +149,7 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
                           '有效期 ${record.validity} · '
                           '提交于 ${record.submittedAt} · ${record.note}',
                       status: record.status,
+                      actionLabel: widget.readOnly ? '查看' : null,
                       onOpen: () => setState(() => _selectedId = record.id),
                     ),
                     if (index != records.length - 1) const Divider(height: 1),
@@ -185,7 +176,7 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
                 key: const ValueKey('qualification-review-back'),
                 onPressed: () => setState(() => _selectedId = null),
                 icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                label: const Text('返回资质审核'),
+                label: Text('返回${widget.pageTitle}'),
               ),
               const Spacer(),
               AccountStatusDot(
@@ -204,7 +195,8 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
           ),
           const SizedBox(height: 5),
           Text(
-            '企业资质审核 · ${record.id} · ${record.registrationNumber}',
+            '${widget.readOnly ? '企业资质' : '企业资质审核'} · '
+            '${record.id} · ${record.registrationNumber}',
             style: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(color: accountMuted(context)),
@@ -282,7 +274,7 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
               ),
             ],
           ),
-          if (!approved) ...[
+          if (!approved && !widget.readOnly) ...[
             const SizedBox(height: RuQiSpacing.md),
             Row(
               children: [
@@ -330,6 +322,58 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
       record.note,
       record.reviewNote ?? '',
     ].any((item) => item.toLowerCase().contains(value));
+  }
+
+  Widget _buildMetrics() {
+    if (widget.readOnly) {
+      final pending =
+          widget.store.pendingQualificationCount +
+          widget.store.supplementQualificationCount;
+      return Wrap(
+        spacing: RuQiSpacing.md,
+        runSpacing: RuQiSpacing.md,
+        children: [
+          ReviewMetricCard(
+            label: '资质总数',
+            value: '${widget.store.qualifications.length}',
+            note: '已登记的企业资质档案',
+          ),
+          ReviewMetricCard(
+            label: '有效资质',
+            value: '${widget.store.approvedQualificationCount}',
+            note: '审核通过且可用于订阅',
+          ),
+          ReviewMetricCard(
+            label: '待处理资质',
+            value: '$pending',
+            note: '含审核中与待补充材料',
+            highlight: pending > 0,
+          ),
+        ],
+      );
+    }
+    return Wrap(
+      spacing: RuQiSpacing.md,
+      runSpacing: RuQiSpacing.md,
+      children: [
+        ReviewMetricCard(
+          label: '待审核资质',
+          value: '${widget.store.pendingQualificationCount}',
+          note: '当前等待平台核验',
+          highlight: widget.store.pendingQualificationCount > 0,
+        ),
+        ReviewMetricCard(
+          label: '材料待补充',
+          value: '${widget.store.supplementQualificationCount}',
+          note: '需通知申请方补充材料',
+        ),
+        ReviewMetricCard(
+          label: '已通过资质',
+          value: '${widget.store.approvedQualificationCount}',
+          note: '可在订阅审核中复用',
+        ),
+      ],
+    );
   }
 
   void _approve(QualificationReviewRecord record) {

@@ -296,7 +296,7 @@ const _entries = <_ConsoleEntry>[
     icon: Icons.dashboard_customize_outlined,
     title: '商业运营',
     subtitle: '客户、订阅与准入管理',
-    modules: '客户 · 订阅与计费 · 团队空间 · 应用 · 资质管理 · API 授权',
+    modules: '客户 · 订阅与计费 · 团队空间 · 应用管理 · 资质管理 · API 授权',
     tag: '商业域',
     console: PlatformConsoleDestination.operations,
   ),

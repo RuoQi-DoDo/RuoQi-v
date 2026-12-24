@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ruoqi_platform_pc/tenant/project_module/project_list_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_console_dialog.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_sidebar.dart';
 
@@ -73,7 +75,7 @@ void main() {
 
     await tester.tap(inSidebar('订阅与计费').first);
     await tester.pumpAndSettle();
-    await tester.tap(inSidebar('应用').first);
+    await tester.tap(inSidebar('应用管理').first);
     await tester.pumpAndSettle();
 
     expect(inSidebar('客户列表'), findsOneWidget);
@@ -85,6 +87,34 @@ void main() {
     expect(inSidebar('应用入驻审核'), findsNothing);
     expect(inSidebar('应用列表'), findsOneWidget);
     expect(inSidebar('应用设置'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('应用列表在窄内容区保持单行并可横向滚动', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme(),
+        home: Scaffold(
+          body: Row(
+            children: const [
+              SizedBox(
+                width: 560,
+                child: ConsoleContentTheme(child: ProjectListBody()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final companySize = tester.getSize(find.text('星云科技有限公司').first);
+    expect(companySize.height, lessThan(30));
+    expect(companySize.width, greaterThan(60));
+    expect(find.text('运行中'), findsWidgets);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });
