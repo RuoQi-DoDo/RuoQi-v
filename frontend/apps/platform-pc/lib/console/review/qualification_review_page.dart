@@ -135,22 +135,32 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
                   )
                 else
                   for (final (index, record) in records.indexed) ...[
-                    ReviewListRow(
-                      key: ValueKey('qualification-review-row-${record.id}'),
-                      icon: Icons.business_outlined,
-                      iconColor: context.accountPrimary,
-                      title: record.companyName,
-                      subtitle:
-                          '${record.registrationNumber} · '
-                          '${record.legalRepresentative} · '
-                          '${record.documentType} '
-                          '${record.maskedDocumentNumber}',
-                      description:
-                          '有效期 ${record.validity} · '
-                          '提交于 ${record.submittedAt} · ${record.note}',
-                      status: record.status,
-                      actionLabel: widget.readOnly ? '查看' : null,
-                      onOpen: () => setState(() => _selectedId = record.id),
+                    Builder(
+                      builder: (context) {
+                        final linkedApps = widget.store.qualificationStore
+                            .linksForQualification(record.id);
+                        return ReviewListRow(
+                          key: ValueKey(
+                            'qualification-review-row-${record.id}',
+                          ),
+                          icon: Icons.business_outlined,
+                          iconColor: context.accountPrimary,
+                          title: record.companyName,
+                          subtitle:
+                              '${record.registrationNumber} · '
+                              '${record.legalRepresentative} · '
+                              '${record.documentType} '
+                              '${record.maskedDocumentNumber}',
+                          description:
+                              '有效期 ${record.validity} · '
+                              '提交于 ${record.submittedAt} · '
+                              '关联应用 ${linkedApps.length} 个 · '
+                              '${record.note}',
+                          status: record.status,
+                          actionLabel: widget.readOnly ? '查看' : null,
+                          onOpen: () => setState(() => _selectedId = record.id),
+                        );
+                      },
                     ),
                     if (index != records.length - 1) const Divider(height: 1),
                   ],
@@ -165,6 +175,9 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
   Widget _buildDetail(BuildContext context, QualificationReviewRecord record) {
     final approved = record.status == '审核通过';
     final materialMissing = record.status == '材料待补充';
+    final linkedApps = widget.store.qualificationStore.linksForQualification(
+      record.id,
+    );
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
       child: Column(
@@ -206,6 +219,7 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
             title: '企业主体',
             description: '申请主体及其平台登记信息。',
             children: [
+              ReviewDetailRow(label: '所属客户', value: record.customerName),
               ReviewDetailRow(label: '企业名称', value: record.companyName),
               ReviewDetailRow(label: '注册编号', value: record.registrationNumber),
               ReviewDetailRow(
@@ -219,6 +233,29 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
                 showDivider: false,
               ),
             ],
+          ),
+          const SizedBox(height: RuQiSpacing.md),
+          ReviewSectionPanel(
+            title: '关联客户应用',
+            description: linkedApps.isEmpty
+                ? '当前资质尚未关联客户应用。'
+                : '该主体下已登记 ${linkedApps.length} 个客户应用，运行状态实时同步。',
+            children: linkedApps.isEmpty
+                ? const [
+                    ReviewDetailRow(
+                      label: '关联状态',
+                      value: '暂未关联应用',
+                      showDivider: false,
+                    ),
+                  ]
+                : [
+                    for (final (index, link) in linkedApps.indexed)
+                      ReviewDetailRow(
+                        label: link.appName,
+                        value: '${link.customerName} · ${link.status}',
+                        showDivider: index != linkedApps.length - 1,
+                      ),
+                  ],
           ),
           const SizedBox(height: RuQiSpacing.md),
           ReviewSectionPanel(
@@ -321,6 +358,10 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
       record.status,
       record.note,
       record.reviewNote ?? '',
+      record.customerName,
+      ...widget.store.qualificationStore
+          .linksForQualification(record.id)
+          .map((link) => link.appName),
     ].any((item) => item.toLowerCase().contains(value));
   }
 

@@ -58,7 +58,19 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
               app.name.toLowerCase().contains(query) ||
               app.key.toLowerCase().contains(query) ||
               app.customerName.toLowerCase().contains(query) ||
-              app.id.toLowerCase().contains(query),
+              app.id.toLowerCase().contains(query) ||
+              (_store
+                      .qualificationForApp(app.id)
+                      ?.companyName
+                      .toLowerCase()
+                      .contains(query) ??
+                  false) ||
+              (_store
+                      .qualificationForApp(app.id)
+                      ?.status
+                      .toLowerCase()
+                      .contains(query) ??
+                  false),
         )
         .toList(growable: false);
   }
@@ -211,7 +223,7 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
             ),
             child: RuQiSearchField(
               key: const ValueKey('project-settings-search'),
-              hintText: '搜索应用、Key 或客户',
+              hintText: '搜索应用、Key、客户或企业资质',
               controller: _searchController,
               onChanged: (value) => setState(() => _query = value.trim()),
             ),
@@ -251,14 +263,16 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
                   children: [
                     Text(
                       app.name,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w600),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       '${app.id} · ${app.key} · ${app.customerName}',
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: accountMuted(context)),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: accountMuted(context),
+                      ),
                     ),
                   ],
                 ),
@@ -347,6 +361,22 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
               helperText: '应用归属客户不可在此直接变更',
             ),
           ),
+          const SizedBox(height: RuQiSpacing.md),
+          TextFormField(
+            key: ValueKey(
+              'project-qualification-${app.id}-'
+              '${_store.qualificationForApp(app.id)?.status ?? '未认证'}',
+            ),
+            initialValue:
+                _store.qualificationForApp(app.id)?.companyName ?? '未关联企业资质',
+            enabled: false,
+            decoration: InputDecoration(
+              labelText: '关联企业资质',
+              helperText:
+                  '资质状态：'
+                  '${_store.qualificationForApp(app.id)?.status ?? '未认证'}',
+            ),
+          ),
           const SizedBox(height: RuQiSpacing.lg),
           const Divider(height: 1),
           const SizedBox(height: RuQiSpacing.md),
@@ -357,8 +387,9 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
             children: [
               Text(
                 '当前状态：${app.status} · 创建于 ${app.createdAt}',
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: accountMuted(context)),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: accountMuted(context)),
               ),
             ],
           ),
@@ -463,6 +494,16 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
     final app = _selected;
     if (app == null) return;
     final disabling = app.status == '运行中';
+    if (!disabling) {
+      final qualification = _store.qualificationForApp(app.id);
+      if (qualification?.status != '审核通过') {
+        showAccountToast(
+          context,
+          '客户企业资质${qualification?.status ?? '未认证'}，暂不能启用应用',
+        );
+        return;
+      }
+    }
     final confirmed = await showAccountConfirmDialog(
       context,
       title: disabling ? '停用应用' : '启用应用',

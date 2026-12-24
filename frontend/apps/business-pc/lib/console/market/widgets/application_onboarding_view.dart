@@ -701,6 +701,7 @@ class _ApplicationOnboardingViewState extends State<ApplicationOnboardingView> {
       appName: widget.app.name,
       entryName: _entryName.text.trim(),
       cooperationIdentity: _cooperationIdentity,
+      qualificationId: qualification.id,
       companyName: qualification.companyName,
       registrationNumber: qualification.registrationNumber,
       contactName: _contactName.text.trim(),

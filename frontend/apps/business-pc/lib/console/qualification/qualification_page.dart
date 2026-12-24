@@ -53,7 +53,7 @@ class _QualificationPageState extends State<QualificationPage> {
             children: [
               AccountPageHeader(
                 title: '资质管理',
-                description: '管理企业主体资质、法人证件和平台审核材料。',
+                description: '管理企业主体资质、法人证件和平台审核材料；资质状态与平台客户应用实时关联。',
                 actions: [
                   AccountPrimaryButton(
                     label: '新增资质',
@@ -89,14 +89,31 @@ class _QualificationPageState extends State<QualificationPage> {
                             style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                           SizedBox(height: 3),
-                          Text('当前账号可维护多条企业主体资质记录，审核通过后可用于应用订阅申请。'),
+                          Text('当前账号可维护多条企业资质；资质通过与平台客户应用绑定，审核通过后可用于订阅申请。'),
                         ],
                       ),
                     ),
-                    AccountStatusDot(
-                      label: '$approvedCount 已通过',
-                      color: accountGreen,
-                      filled: true,
+                    Wrap(
+                      spacing: RuQiSpacing.sm,
+                      runSpacing: RuQiSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '关联应用 $_linkedApplicationCount 个',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: accountMuted(context)),
+                        ),
+                        Text(
+                          '订阅申请 $_linkedSubscriptionCount 条',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: accountMuted(context)),
+                        ),
+                        AccountStatusDot(
+                          label: '$approvedCount 已通过',
+                          color: accountGreen,
+                          filled: true,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -164,17 +181,13 @@ class _QualificationPageState extends State<QualificationPage> {
                           key: ValueKey('qualification-record-${record.id}'),
                           icon: Icons.business_outlined,
                           title: record.companyName,
-                          description:
-                              '${record.registrationNumber} · '
-                              '${record.legalRepresentative} · '
-                              '${record.documentType} '
-                              '${record.maskedDocumentNumber}\n'
-                              '有效期 ${record.validity} · ${record.note}',
+                          description: _qualificationDescription(record),
                           status: AccountStatusDot(
                             label: record.status,
                             color: _statusColor(record.status),
                             filled: true,
                           ),
+                          onTap: () => _showQualificationDetail(record),
                         ),
                         if (index != records.length - 1)
                           const Divider(height: 1),
@@ -192,6 +205,146 @@ class _QualificationPageState extends State<QualificationPage> {
   void _resetSearch() {
     _searchController.clear();
     setState(() => _query = '');
+  }
+
+  int get _linkedApplicationCount {
+    final linkedIds = <String>{};
+    for (final record in widget.consoleStore.qualifications) {
+      linkedIds.addAll(
+        widget.consoleStore.qualificationStore
+            .linksForQualification(record.id)
+            .map((item) => item.appId),
+      );
+    }
+    return linkedIds.length;
+  }
+
+  int get _linkedSubscriptionCount {
+    final qualificationIds = {
+      for (final record in widget.consoleStore.qualifications) record.id,
+    };
+    return widget.consoleStore.applications
+        .where((record) => qualificationIds.contains(record.qualificationId))
+        .length;
+  }
+
+  String _linkedApplicationsLabel(BusinessQualificationRecord record) {
+    final links = widget.consoleStore.qualificationStore.linksForQualification(
+      record.id,
+    );
+    if (links.isEmpty) return '暂未关联应用';
+    return links.map((item) => item.appName).join('、');
+  }
+
+  String _linkedSubscriptionsLabel(BusinessQualificationRecord record) {
+    return widget.consoleStore
+        .applicationsForQualification(record.id)
+        .map((item) => '${item.appName}（${item.status}）')
+        .join('、');
+  }
+
+  String _qualificationDescription(BusinessQualificationRecord record) {
+    final subscriptions = _linkedSubscriptionsLabel(record);
+    final subscriptionLine = subscriptions.isEmpty
+        ? ''
+        : '\n订阅申请：$subscriptions';
+    return '${record.registrationNumber} · '
+        '${record.legalRepresentative} · '
+        '${record.documentType} ${record.maskedDocumentNumber}\n'
+        '有效期 ${record.validity} · ${record.note}\n'
+        '关联应用：${_linkedApplicationsLabel(record)}'
+        '$subscriptionLine';
+  }
+
+  void _showQualificationDetail(BusinessQualificationRecord record) {
+    final links = widget.consoleStore.qualificationStore.linksForQualification(
+      record.id,
+    );
+    final applications = widget.consoleStore.applicationsForQualification(
+      record.id,
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(record.companyName),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AccountInfoRow(
+                  icon: Icons.domain_outlined,
+                  title: record.customerName,
+                  description: '关联平台客户',
+                ),
+                AccountInfoRow(
+                  icon: Icons.badge_outlined,
+                  title: record.registrationNumber,
+                  description:
+                      '${record.legalRepresentative} · '
+                      '${record.documentType} ${record.maskedDocumentNumber}',
+                ),
+                AccountInfoRow(
+                  icon: Icons.event_available_outlined,
+                  title: record.validity,
+                  description: '证件有效期',
+                ),
+                AccountInfoRow(
+                  icon: Icons.verified_outlined,
+                  title: '${record.status} · 关联应用 ${links.length} 个',
+                  description: record.note,
+                  status: AccountStatusDot(
+                    label: record.status,
+                    color: _statusColor(record.status),
+                    filled: true,
+                  ),
+                ),
+                if (links.isNotEmpty) ...[
+                  const SizedBox(height: RuQiSpacing.sm),
+                  Text(
+                    '关联客户应用',
+                    style: Theme.of(dialogContext).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: RuQiSpacing.xs),
+                  for (final link in links)
+                    AccountInfoRow(
+                      icon: Icons.apps_outlined,
+                      title: link.appName,
+                      description: '${link.customerName} · ${link.status}',
+                    ),
+                ],
+                if (applications.isNotEmpty) ...[
+                  const SizedBox(height: RuQiSpacing.sm),
+                  Text(
+                    '订阅申请',
+                    style: Theme.of(dialogContext).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: RuQiSpacing.xs),
+                  for (final application in applications)
+                    AccountInfoRow(
+                      icon: Icons.assignment_outlined,
+                      title: application.appName,
+                      description:
+                          '${application.entryName} · '
+                          '${application.status} · ${application.submittedAt}',
+                    ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          AccountPrimaryButton(
+            label: '关闭',
+            onPressed: () => Navigator.of(dialogContext).pop(),
+          ),
+        ],
+      ),
+    );
   }
 
   void _submitQualification(BusinessQualificationDraft draft) {
@@ -214,6 +367,20 @@ class _QualificationPageState extends State<QualificationPage> {
       record.validity,
       record.status,
       record.note,
+      record.customerName,
+      ...widget.consoleStore.qualificationStore
+          .linksForQualification(record.id)
+          .map((item) => item.appName),
+      ...widget.consoleStore
+          .applicationsForQualification(record.id)
+          .expand(
+            (item) => [
+              item.appName,
+              item.entryName,
+              item.status,
+              item.companyName,
+            ],
+          ),
     ].any((item) => item.toLowerCase().contains(value));
   }
 

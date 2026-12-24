@@ -45,6 +45,7 @@ class _BusinessAppState extends State<BusinessApp> {
   late final ValueNotifier<(ThemeMode, Color)> _appearance;
   late GoRouter _router;
   late RuoQiDataSourceSelection _dataSource;
+  late final QualificationStore _qualificationStore;
   late final BusinessConsoleStore _consoleStore;
   final _retiredRouters = <GoRouter>[];
   var _routerGeneration = 0;
@@ -55,7 +56,10 @@ class _BusinessAppState extends State<BusinessApp> {
     _appearance = ValueNotifier((_themeMode, _accent));
     _dataSource =
         widget.initialDataSource ?? businessDataSourceFromEnvironment();
-    _consoleStore = BusinessConsoleStore();
+    _qualificationStore = QualificationStore();
+    _consoleStore = BusinessConsoleStore(
+      qualificationStore: _qualificationStore,
+    );
     _router = _createRouter();
   }
 
@@ -67,6 +71,7 @@ class _BusinessAppState extends State<BusinessApp> {
     }
     _appearance.dispose();
     _consoleStore.dispose();
+    _qualificationStore.dispose();
     super.dispose();
   }
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ruoqi_platform_pc/console/shell/platform_sidebar.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/project_list_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_console_dialog.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_sidebar.dart';
@@ -43,10 +44,40 @@ void main() {
     await openDialog(tester);
 
     expect(tester.takeException(), isNull);
-    expect(tester.getSize(find.byType(OperationsSidebar)).width, 240);
+    expect(tester.getSize(find.byType(OperationsSidebar)).width, 208);
     expect(inVisiblePage(tester, 'IAM Operation Center'), isFalse);
     expect(inVisiblePage(tester, 'Personal Center'), isFalse);
     tester.view.reset();
+  });
+
+  testWidgets('商业运营侧栏宽度与平台主控制台一致', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme(),
+        home: Scaffold(
+          body: Row(
+            children: [
+              PlatformSidebar(
+                selected: PlatformConsoleSection.workbench,
+                onSelected: (_) {},
+              ),
+              OperationsSidebar(selectedId: '客户列表', onSelected: (_) {}),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final platformWidth = tester.getSize(find.byType(PlatformSidebar)).width;
+    final operationsWidth = tester
+        .getSize(find.byType(OperationsSidebar))
+        .width;
+    expect(operationsWidth, platformWidth);
+    expect(operationsWidth, platformConsoleSidebarWidth);
   });
 
   testWidgets('左侧菜单为两级树形，板块可展开/折叠', (tester) async {

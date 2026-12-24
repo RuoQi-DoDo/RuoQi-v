@@ -5,10 +5,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import '../console/shell/platform_sidebar.dart';
 import 'operations_nav.dart';
 
-/// 商业运营控制台左侧菜单统一宽度。
-const double operationsSidebarWidth = 240;
+/// 商业运营控制台左侧菜单沿用平台主控制台宽度。
+const double operationsSidebarWidth = platformConsoleSidebarWidth;
 
 /// 树形菜单节点：一级为板块组（item 为 null），其余对应真实业务页。
 class _TreeNode {

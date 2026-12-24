@@ -1,6 +1,9 @@
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// 平台主控制台左侧导航宽度，其他控制台侧栏复用该尺寸。
+const double platformConsoleSidebarWidth = 208;
+
 enum PlatformConsoleSection {
   workbench('workbench', label: '工作台', icon: Icons.grid_view_rounded),
   tasks('tasks', label: '任务', icon: Icons.assignment_outlined),
@@ -70,7 +73,7 @@ class PlatformSidebar extends StatelessWidget {
         theme.extension<RuQiThemeExtension>()?.inkMuted ??
         colorScheme.onSurfaceVariant;
     return Container(
-      width: 208,
+      width: platformConsoleSidebarWidth,
       decoration: BoxDecoration(
         color: colorScheme.surface,
         border: Border(right: BorderSide(color: colorScheme.outlineVariant)),

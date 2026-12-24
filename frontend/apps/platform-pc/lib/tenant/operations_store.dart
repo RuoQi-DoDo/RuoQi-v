@@ -6,21 +6,26 @@ import 'package:material_ui/material_ui.dart';
 /// 当前端内仍以原型数据为主，集中维护数据后，各菜单页面之间的
 /// 搜索、审核、启停、设置等操作可以保持一致并可跨页生效。
 class OperationsStore extends ChangeNotifier {
-  OperationsStore({AccessCredentialStore? credentialStore})
-    : credentialStore = credentialStore ?? AccessCredentialStore.shared,
-      customers = List.of(_initialCustomers),
-      members = List.of(_initialMembers),
-      onboardings = List.of(_initialOnboardings),
-      subscriptions = List.of(_initialSubscriptions),
-      billingRecords = List.of(_initialBillingRecords),
-      changeRequests = List.of(_initialChangeRequests),
-      cancelRequests = List.of(_initialCancelRequests),
-      teams = List.of(_initialTeams),
-      apps = List.of(_initialApps) {
+  OperationsStore({
+    AccessCredentialStore? credentialStore,
+    QualificationStore? qualificationStore,
+  }) : credentialStore = credentialStore ?? AccessCredentialStore.shared,
+       qualificationStore = qualificationStore ?? QualificationStore.shared,
+       customers = List.of(_initialCustomers),
+       members = List.of(_initialMembers),
+       onboardings = List.of(_initialOnboardings),
+       subscriptions = List.of(_initialSubscriptions),
+       billingRecords = List.of(_initialBillingRecords),
+       changeRequests = List.of(_initialChangeRequests),
+       cancelRequests = List.of(_initialCancelRequests),
+       teams = List.of(_initialTeams),
+       apps = List.of(_initialApps) {
     this.credentialStore.addListener(_credentialsChanged);
+    this.qualificationStore.addListener(_qualificationsChanged);
   }
 
   final AccessCredentialStore credentialStore;
+  final QualificationStore qualificationStore;
   final List<OperationsCustomer> customers;
   final List<OperationsMember> members;
   final List<OperationsOnboarding> onboardings;
@@ -36,11 +41,21 @@ class OperationsStore extends ChangeNotifier {
   int _appSequence = 100;
 
   void _credentialsChanged() => notifyListeners();
+  void _qualificationsChanged() => notifyListeners();
 
   @override
   void dispose() {
     credentialStore.removeListener(_credentialsChanged);
+    qualificationStore.removeListener(_qualificationsChanged);
     super.dispose();
+  }
+
+  CustomerQualification? qualificationForApp(String appId) {
+    return qualificationStore.qualificationForApplication(appId);
+  }
+
+  CustomerQualification? qualificationForCustomer(String customerName) {
+    return qualificationStore.qualificationForCustomer(customerName);
   }
 
   void updateCustomer(
@@ -51,7 +66,13 @@ class OperationsStore extends ChangeNotifier {
     String? timezone,
   }) {
     final customer = customers.firstWhere((item) => item.id == id);
-    if (name != null && name.trim().isNotEmpty) customer.name = name.trim();
+    final previousName = customer.name;
+    if (name != null && name.trim().isNotEmpty) {
+      customer.name = name.trim();
+    }
+    if (customer.name != previousName) {
+      qualificationStore.renameCustomer(previousName, customer.name);
+    }
     if (description != null) customer.description = description.trim();
     if (domain != null) customer.domain = domain.trim();
     if (timezone != null) customer.timezone = timezone;
@@ -211,33 +232,41 @@ class OperationsStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void createApp({
+  OperationsApp createApp({
     required String name,
     required String key,
     required String customerName,
     required String description,
   }) {
     _appSequence++;
-    apps.insert(
-      0,
-      OperationsApp(
-        id: 'APP-${_appSequence.toString().padLeft(4, '0')}',
-        name: name.trim(),
-        key: key.trim(),
-        customerName: customerName,
-        category: '自定义应用',
-        status: '运行中',
-        description: description.trim(),
-        createdAt: '刚刚',
-      ),
+    final app = OperationsApp(
+      id: 'APP-${_appSequence.toString().padLeft(4, '0')}',
+      name: name.trim(),
+      key: key.trim(),
+      customerName: customerName,
+      category: '自定义应用',
+      status: '运行中',
+      description: description.trim(),
+      createdAt: '刚刚',
+    );
+    apps.insert(0, app);
+    qualificationStore.linkApplication(
+      appId: app.id,
+      appName: app.name,
+      customerName: customerName,
+      qualificationId: qualificationStore
+          .qualificationForCustomer(customerName)
+          ?.id,
     );
     notifyListeners();
+    return app;
   }
 
   void updateApp(String id, {String? name, String? description}) {
     final app = apps.firstWhere((item) => item.id == id);
     if (name != null && name.trim().isNotEmpty) app.name = name.trim();
     if (description != null) app.description = description.trim();
+    qualificationStore.renameApplication(app.id, app.name);
     notifyListeners();
   }
 
@@ -252,11 +281,13 @@ class OperationsStore extends ChangeNotifier {
   void toggleAppStatus(String id) {
     final app = apps.firstWhere((item) => item.id == id);
     app.status = app.status == '运行中' ? '已停用' : '运行中';
+    qualificationStore.updateApplicationStatus(app.id, app.status);
     notifyListeners();
   }
 
   void deleteApp(String id) {
     apps.removeWhere((item) => item.id == id);
+    qualificationStore.unlinkApplication(id);
     notifyListeners();
   }
 

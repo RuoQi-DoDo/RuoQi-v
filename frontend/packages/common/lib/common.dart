@@ -3,6 +3,7 @@ library;
 export 'src/app_badge.dart';
 export 'src/access_credentials.dart';
 export 'src/brand_mark.dart';
+export 'src/qualifications.dart';
 export 'src/console_top_bar.dart';
 export 'src/console_content_theme.dart';
 export 'src/data_source.dart';

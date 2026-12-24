@@ -1,9 +1,11 @@
 import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ruoqi_platform_pc/console/review/review_store.dart';
 import 'package:ruoqi_platform_pc/main.dart';
 import 'package:ruoqi_platform_pc/tenant/api_auth_module/api_token_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_store.dart';
+import 'package:ruoqi_platform_pc/tenant/project_module/project_list_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/project_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/subscription_change_audit_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/subscription_list_page/index.dart';
@@ -136,6 +138,8 @@ void main() {
       find.byKey(const ValueKey('project-settings-name')),
       '蓝海商城',
     );
+    await tester.ensureVisible(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
     expect(store.apps.firstWhere((item) => item.id == 'APP-0002').name, '蓝海商城');
@@ -219,6 +223,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('客户门户'), findsOneWidget);
     expect(credentials.forOwner(AccessCredentialOwner.customer).length, 3);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('客户应用与企业资质状态联动并约束启用', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final qualifications = QualificationStore(
+      initialQualifications: initialCustomerQualifications,
+      initialLinks: initialQualificationApplicationLinks,
+    );
+    final reviewStore = PlatformReviewStore(qualificationStore: qualifications);
+    final store = OperationsStore(qualificationStore: qualifications);
+    addTearDown(() {
+      store.dispose();
+      reviewStore.dispose();
+      qualifications.dispose();
+    });
+
+    await tester.pumpWidget(wrap(ProjectListBody(store: store)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Growth Partner Ltd. · 审核通过'), findsOneWidget);
+    expect(find.text('Accra Growth Partner Ltd. · 审核中'), findsOneWidget);
+    expect(find.text('Tema Partner Ltd. · 审核未通过'), findsOneWidget);
+
+    reviewStore.approveQualification('Q-2026-0002');
+    await tester.pumpAndSettle();
+    expect(find.text('Accra Growth Partner Ltd. · 审核通过'), findsOneWidget);
+
+    final disabledAppRow = find.byKey(
+      const ValueKey('project-list-row-APP-0003'),
+    );
+    await tester.tap(
+      find.descendant(
+        of: disabledAppRow,
+        matching: find.byIcon(Icons.more_horiz),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('启用'));
+    await tester.pumpAndSettle();
+
+    expect(
+      store.apps.firstWhere((item) => item.id == 'APP-0003').status,
+      '已停用',
+    );
+    expect(find.textContaining('暂不能启用应用'), findsOneWidget);
+
+    final created = store.createApp(
+      name: 'Accra 运营中心',
+      key: 'accra-ops',
+      customerName: '蓝海贸易有限公司',
+      description: '资质通过后创建的客户应用',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      qualifications.linkForApplication(created.id)?.qualificationId,
+      'Q-2026-0002',
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey('project-list-row-${created.id}')),
+        matching: find.text('Accra Growth Partner Ltd. · 审核通过'),
+      ),
+      findsOneWidget,
+    );
+
+    store.deleteApp(created.id);
+    await tester.pumpAndSettle();
+    expect(qualifications.linkForApplication(created.id), isNull);
     expect(tester.takeException(), isNull);
   });
 

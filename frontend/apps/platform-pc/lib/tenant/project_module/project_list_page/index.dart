@@ -38,6 +38,7 @@ class _ProjectListBodyState extends State<ProjectListBody> {
   late bool _ownsStore;
   String _query = '';
   String _status = '全部';
+  String _qualificationStatus = '全部';
 
   @override
   void initState() {
@@ -72,11 +73,17 @@ class _ProjectListBodyState extends State<ProjectListBody> {
             .where(
               (app) =>
                   (_status == '全部' || app.status == _status) &&
+                  _matchesQualification(app) &&
                   _matches(app, _query),
             )
             .toList(growable: false);
         final running = _store.apps
             .where((item) => item.status == '运行中')
+            .length;
+        final qualified = _store.apps
+            .where(
+              (item) => _store.qualificationForApp(item.id)?.status == '审核通过',
+            )
             .length;
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
@@ -115,6 +122,11 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                     value: '${_store.apps.length - running}',
                     note: '停止对外提供服务',
                   ),
+                  ReviewMetricCard(
+                    label: '资质已通过',
+                    value: '$qualified',
+                    note: '客户企业资质核验完成',
+                  ),
                 ],
               ),
               const SizedBox(height: RuQiSpacing.md),
@@ -139,7 +151,7 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                             children: [
                               Expanded(
                                 child: RuQiSearchField(
-                                  hintText: '搜索应用名称、Key、客户或分类',
+                                  hintText: '搜索应用名称、Key、客户、企业资质或分类',
                                   controller: _searchController,
                                   onChanged: (value) =>
                                       setState(() => _query = value.trim()),
@@ -152,6 +164,7 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                                   setState(() {
                                     _query = '';
                                     _status = '全部';
+                                    _qualificationStatus = '全部';
                                   });
                                 },
                                 child: const Text('重置'),
@@ -171,6 +184,36 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                                       setState(() => _status = status),
                                 ),
                             ],
+                          ),
+                          const SizedBox(height: RuQiSpacing.sm),
+                          SizedBox(
+                            width: 220,
+                            child: RuQiSelectField<String>(
+                              key: const ValueKey(
+                                'project-list-qualification-filter',
+                              ),
+                              value: _qualificationStatus,
+                              label: '企业资质状态',
+                              options: const [
+                                RuQiSelectOption(value: '全部', label: '全部资质'),
+                                RuQiSelectOption(value: '审核通过', label: '审核通过'),
+                                RuQiSelectOption(value: '审核中', label: '审核中'),
+                                RuQiSelectOption(
+                                  value: '材料待补充',
+                                  label: '材料待补充',
+                                ),
+                                RuQiSelectOption(
+                                  value: '审核未通过',
+                                  label: '审核未通过',
+                                ),
+                                RuQiSelectOption(value: '未认证', label: '未认证'),
+                              ],
+                              onChanged: (value) {
+                                if (value != null) {
+                                  setState(() => _qualificationStatus = value);
+                                }
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -215,10 +258,24 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                               overflow: TextOverflow.ellipsis,
                               style: RuQiTextStyles.mono,
                             ),
-                            Text(
-                              app.customerName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  app.customerName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  _qualificationSummary(app),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: _qualificationColor(app),
+                                      ),
+                                ),
+                              ],
                             ),
                             Text(
                               app.status,
@@ -265,7 +322,30 @@ class _ProjectListBodyState extends State<ProjectListBody> {
       app.category,
       app.status,
       app.description,
+      _store.qualificationForApp(app.id)?.companyName ?? '',
+      _store.qualificationForApp(app.id)?.status ?? '',
     ].any((item) => item.toLowerCase().contains(value));
+  }
+
+  bool _matchesQualification(OperationsApp app) {
+    if (_qualificationStatus == '全部') return true;
+    final status = _store.qualificationForApp(app.id)?.status ?? '未认证';
+    return status == _qualificationStatus;
+  }
+
+  String _qualificationSummary(OperationsApp app) {
+    final qualification = _store.qualificationForApp(app.id);
+    if (qualification == null) return '未关联企业资质';
+    return '${qualification.companyName} · ${qualification.status}';
+  }
+
+  Color _qualificationColor(OperationsApp app) {
+    final status = _store.qualificationForApp(app.id)?.status;
+    return switch (status) {
+      '审核通过' => accountGreen,
+      '审核未通过' => accountRed,
+      _ => accountOrange,
+    };
   }
 
   void _showDetail(OperationsApp app) {
@@ -295,6 +375,17 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                   description: '应用分类',
                 ),
                 AccountInfoRow(
+                  icon: Icons.verified_outlined,
+                  title:
+                      _store.qualificationForApp(app.id)?.companyName ??
+                      '未关联企业资质',
+                  description:
+                      '资质状态：'
+                      '${_store.qualificationForApp(app.id)?.status ?? '未认证'} · '
+                      '关联应用 '
+                      '${_store.qualificationForApp(app.id) == null ? 0 : _store.qualificationStore.linksForQualification(_store.qualificationForApp(app.id)!.id).length} 个',
+                ),
+                AccountInfoRow(
                   icon: app.status == '运行中'
                       ? Icons.check_circle_outline_rounded
                       : Icons.pause_circle_outline_rounded,
@@ -304,8 +395,9 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                 const SizedBox(height: RuQiSpacing.sm),
                 Text(
                   app.description,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: accountMuted(context)),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: accountMuted(context)),
                 ),
               ],
             ),
@@ -325,6 +417,16 @@ class _ProjectListBodyState extends State<ProjectListBody> {
 
   Future<void> _toggle(OperationsApp app) async {
     final disabling = app.status == '运行中';
+    if (!disabling) {
+      final qualification = _store.qualificationForApp(app.id);
+      if (qualification?.status != '审核通过') {
+        showAccountToast(
+          context,
+          '客户企业资质${qualification?.status ?? '未认证'}，暂不能启用应用',
+        );
+        return;
+      }
+    }
     final confirmed = await showAccountConfirmDialog(
       context,
       title: disabling ? '停用应用' : '启用应用',
@@ -399,6 +501,16 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                     }
                   },
                 ),
+                const SizedBox(height: RuQiSpacing.xs),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _customerQualificationHint(customerName),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: _customerQualificationColor(customerName),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: RuQiSpacing.md),
                 RuQiTextField(
                   label: '应用描述',
@@ -420,6 +532,13 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                   showAccountToast(dialogContext, '请填写应用名称和 Key');
                   return;
                 }
+                if (_store.qualificationStore
+                        .qualificationForCustomer(customerName)
+                        ?.status !=
+                    '审核通过') {
+                  showAccountToast(dialogContext, '该客户企业资质尚未通过审核，不能创建应用');
+                  return;
+                }
                 Navigator.of(dialogContext).pop(true);
               },
               child: const Text('创建应用'),
@@ -437,5 +556,19 @@ class _ProjectListBodyState extends State<ProjectListBody> {
       );
       showAccountToast(context, '应用 ${name.trim()} 已创建');
     }
+  }
+
+  String _customerQualificationHint(String customerName) {
+    final qualification = _store.qualificationForCustomer(customerName);
+    if (qualification == null) return '企业资质：未提交';
+    return '企业资质：${qualification.companyName} · ${qualification.status}';
+  }
+
+  Color _customerQualificationColor(String customerName) {
+    return switch (_store.qualificationForCustomer(customerName)?.status) {
+      '审核通过' => accountGreen,
+      '审核未通过' => accountRed,
+      _ => accountOrange,
+    };
   }
 }

@@ -44,6 +44,7 @@ class _PlatformAppState extends State<PlatformApp> {
   late final ValueNotifier<(ThemeMode, Color)> _appearance;
   late GoRouter _router;
   late RuoQiDataSourceSelection _dataSource;
+  late final QualificationStore _qualificationStore;
   late final PlatformReviewStore _reviewStore;
   late final OperationsStore _operationsStore;
   final _retiredRouters = <GoRouter>[];
@@ -55,8 +56,9 @@ class _PlatformAppState extends State<PlatformApp> {
     _appearance = ValueNotifier((_themeMode, _accent));
     _dataSource =
         widget.initialDataSource ?? platformDataSourceFromEnvironment();
-    _reviewStore = PlatformReviewStore();
-    _operationsStore = OperationsStore();
+    _qualificationStore = QualificationStore();
+    _reviewStore = PlatformReviewStore(qualificationStore: _qualificationStore);
+    _operationsStore = OperationsStore(qualificationStore: _qualificationStore);
     _router = _createRouter();
   }
 
@@ -69,6 +71,7 @@ class _PlatformAppState extends State<PlatformApp> {
     _appearance.dispose();
     _reviewStore.dispose();
     _operationsStore.dispose();
+    _qualificationStore.dispose();
     super.dispose();
   }
 
