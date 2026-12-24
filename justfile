@@ -49,17 +49,18 @@ gen-frontend:
     cd frontend && melos gen
 
 # web 映射到 web-server；传入 linux、chrome 等值时直接作为 Flutter 设备使用。
+# Web 端统一使用本地 CanvasKit，避免受限网络访问 gstatic CDN 时页面一直加载。
 run-platform target="web" port="51000":
-    cd frontend/apps/platform-pc && flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port } else { "" } }}
+    cd frontend/apps/platform-pc && flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port + " --no-web-resources-cdn" } else { "" } }}
 
 run-business target="web" port="51002":
-    cd frontend/apps/business-pc && flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port } else { "" } }}
+    cd frontend/apps/business-pc && flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port + " --no-web-resources-cdn" } else { "" } }}
 
 # 不传 target 时交给 Flutter 选择设备；传 web 仍启动 Web。
 
 # 构建模式可直接传：just run-app --release / --profile / --debug
 run-app target="" port="51003":
-    cd frontend/apps/app-miniapp && flutter run{{ if target == "--release" { " --release" } else { if target == "--profile" { " --profile" } else { if target == "--debug" { " --debug" } else { if target == "web" { " -d web-server --web-port " + port } else { if target != "" { " -d " + target } else { "" } } } } } }}
+    cd frontend/apps/app-miniapp && flutter run{{ if target == "--release" { " --release" } else { if target == "--profile" { " --profile" } else { if target == "--debug" { " --debug" } else { if target == "web" { " -d web-server --web-port " + port + " --no-web-resources-cdn" } else { if target != "" { " -d " + target } else { "" } } } } } }}
 
 # 一条命令并行拉起全部 3 个原型 + 静态入口页（51090）。
 # 打开 http://localhost:51090 一页点进所有端；Ctrl-C 全部停止。
@@ -71,13 +72,13 @@ run-apps device=env_var_or_default("DEVICE", "web-server") base_port=env_var_or_
 
 # 构建目标写在命令末尾，如：just build-platform web、just build-app apk、just build-app aab。
 build-platform target="web":
-    cd frontend/apps/platform-pc && flutter build {{ target }}
+    cd frontend/apps/platform-pc && flutter build {{ target }}{{ if target == "web" { " --no-web-resources-cdn" } else { "" } }}
 
 build-business target="web":
-    cd frontend/apps/business-pc && flutter build {{ target }}
+    cd frontend/apps/business-pc && flutter build {{ target }}{{ if target == "web" { " --no-web-resources-cdn" } else { "" } }}
 
 build-app target="web":
-    cd frontend/apps/app-miniapp && flutter build {{ if target == "aab" { "appbundle" } else { target } }}{{ if target == "web" { "" } else { " --no-tree-shake-icons" } }}
+    cd frontend/apps/app-miniapp && flutter build {{ if target == "aab" { "appbundle" } else { target } }}{{ if target == "web" { " --no-web-resources-cdn" } else { " --no-tree-shake-icons" } }}
 
 # 依次构建全部 3 个前端 Web 产物。
 build-frontend:

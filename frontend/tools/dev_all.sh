@@ -131,7 +131,10 @@ for i in "${!ENTRIES[@]}"; do
   PORT="$port" setsid bash -c '
     cd "$1" || exit 1
     extra=()
-    [ -n "$WEB_HOSTNAME" ] && extra=(--web-hostname "$WEB_HOSTNAME")
+    case "$DEVICE" in
+      web-server|chrome|edge) extra+=(--no-web-resources-cdn) ;;
+    esac
+    [ -n "$WEB_HOSTNAME" ] && extra+=(--web-hostname "$WEB_HOSTNAME")
     exec "$FLUTTER" run -d "$DEVICE" --web-port "$PORT" "${extra[@]}"
   ' _ "$ROOT/$dir" >"$log" 2>&1 </dev/null &
   PIDS+=("$!")
