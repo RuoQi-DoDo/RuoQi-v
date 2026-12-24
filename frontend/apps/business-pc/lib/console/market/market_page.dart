@@ -3,42 +3,32 @@ import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import '../account_widgets.dart';
+import '../workspace_store.dart';
+import 'models/market_app.dart';
+import 'widgets/application_onboarding_view.dart';
 
-class MarketPage extends StatelessWidget {
-  const MarketPage({super.key});
+class MarketPage extends StatefulWidget {
+  const MarketPage({super.key, required this.consoleStore});
+
+  final BusinessConsoleStore consoleStore;
+
+  @override
+  State<MarketPage> createState() => _MarketPageState();
+}
+
+class _MarketPageState extends State<MarketPage> {
+  MarketApp? _applyingApp;
 
   @override
   Widget build(BuildContext context) {
-    const apps = [
-      (
-        'TospinoMall',
-        '面向跨境商家的店铺与站点经营平台',
-        Icons.storefront_rounded,
-        Color(0xFFDB2777),
-        '已授权',
-      ),
-      (
-        'TosWMS',
-        '仓储、库存与出入库操作中心',
-        Icons.warehouse_outlined,
-        Color(0xFFEA580C),
-        '已授权',
-      ),
-      (
-        'TosERP',
-        '订单、商品与供应链协同管理',
-        Icons.inventory_2_outlined,
-        Color(0xFF4F46E5),
-        '可添加',
-      ),
-      (
-        'Tos 快递',
-        '物流轨迹与配送运单管理',
-        Icons.local_shipping_outlined,
-        Color(0xFFD97706),
-        '可添加',
-      ),
-    ];
+    if (_applyingApp case final app?) {
+      return ApplicationOnboardingView(
+        app: app,
+        qualifications: widget.consoleStore.qualifications,
+        onExit: _closeOnboarding,
+        onSubmitted: _completeOnboarding,
+      );
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
@@ -64,7 +54,7 @@ class MarketPage extends StatelessWidget {
                 spacing: RuQiSpacing.md,
                 runSpacing: RuQiSpacing.md,
                 children: [
-                  for (final (name, description, icon, color, status) in apps)
+                  for (final app in marketApps)
                     SizedBox(
                       width: width,
                       child: AccountPanel(
@@ -77,15 +67,19 @@ class MarketPage extends StatelessWidget {
                                   width: 42,
                                   height: 42,
                                   decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.1),
+                                    color: app.color.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(9),
                                   ),
-                                  child: Icon(icon, color: color, size: 22),
+                                  child: Icon(
+                                    app.icon,
+                                    color: app.color,
+                                    size: 22,
+                                  ),
                                 ),
                                 const SizedBox(width: RuQiSpacing.sm),
                                 Expanded(
                                   child: Text(
-                                    name,
+                                    app.name,
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleMedium
@@ -93,8 +87,8 @@ class MarketPage extends StatelessWidget {
                                   ),
                                 ),
                                 AccountStatusDot(
-                                  label: status,
-                                  color: status == '已授权'
+                                  label: app.status,
+                                  color: app.authorized
                                       ? accountGreen
                                       : context.accountPrimary,
                                   filled: true,
@@ -103,7 +97,7 @@ class MarketPage extends StatelessWidget {
                             ),
                             const SizedBox(height: RuQiSpacing.md),
                             Text(
-                              description,
+                              app.description,
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
                                     color: accountMuted(context),
@@ -113,16 +107,14 @@ class MarketPage extends StatelessWidget {
                             const SizedBox(height: RuQiSpacing.lg),
                             Align(
                               alignment: Alignment.centerRight,
-                              child: status == '已授权'
+                              child: app.authorized
                                   ? AccountOutlineButton(
                                       label: '申请入驻',
-                                      onPressed: () =>
-                                          _openMarketItem(context, name),
+                                      onPressed: () => _startOnboarding(app),
                                     )
                                   : AccountPrimaryButton(
                                       label: '申请入驻',
-                                      onPressed: () =>
-                                          _openMarketItem(context, name),
+                                      onPressed: () => _startOnboarding(app),
                                     ),
                             ),
                           ],
@@ -138,115 +130,17 @@ class MarketPage extends StatelessWidget {
     );
   }
 
-  void _openMarketItem(BuildContext context, String name) {
-    if (name == 'TospinoMall') {
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('申请入驻 TospinoMall'),
-          content: const SizedBox(width: 560, child: _StoreSetupFlow()),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('稍后继续'),
-            ),
-            AccountPrimaryButton(
-              label: '开始申请',
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                showAccountToast(context, '已进入 TospinoMall 入驻资料填写');
-              },
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('申请入驻 $name'),
-        content: Text('确认提交 $name 的入驻申请吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
-          ),
-          AccountPrimaryButton(
-            label: '提交申请',
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              showAccountToast(context, '$name 入驻申请已提交');
-            },
-          ),
-        ],
-      ),
-    );
+  void _startOnboarding(MarketApp app) {
+    setState(() => _applyingApp = app);
   }
-}
 
-class _StoreSetupFlow extends StatelessWidget {
-  const _StoreSetupFlow();
+  void _closeOnboarding() {
+    setState(() => _applyingApp = null);
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    const steps = [('1', '站点资质'), ('2', '填写店铺信息'), ('3', '平台审核'), ('4', '完成')];
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            for (final (index, step) in steps.indexed) ...[
-              Column(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: index == 0
-                          ? context.accountPrimary
-                          : Theme.of(context).colorScheme.surfaceContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      step.$1,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: index == 0
-                            ? Theme.of(context).colorScheme.onPrimary
-                            : accountMuted(context),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(step.$2, style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-              if (index != steps.length - 1)
-                Expanded(
-                  child: Divider(
-                    indent: 8,
-                    endIndent: 8,
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                ),
-            ],
-          ],
-        ),
-        const SizedBox(height: RuQiSpacing.lg),
-        const AccountInfoRow(
-          icon: Icons.verified_outlined,
-          title: '站点资质',
-          description: '需要提交企业主体、店铺所在地和经营类目。',
-          status: AccountStatusDot(
-            label: '待填写',
-            color: accountOrange,
-            filled: true,
-          ),
-        ),
-      ],
-    );
+  void _completeOnboarding(BusinessApplicationDraft draft) {
+    widget.consoleStore.submitApplication(draft);
+    setState(() => _applyingApp = null);
+    showAccountToast(context, '${draft.appName} 入驻申请已提交');
   }
 }

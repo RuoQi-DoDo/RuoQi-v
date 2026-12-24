@@ -3,11 +3,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import '../../account_widgets.dart';
+import '../../workspace_store.dart';
 
 /// 直接占用控制台右侧内容区，左侧导航保持可见。
 class ApplicationRecordsView extends StatelessWidget {
-  const ApplicationRecordsView({super.key, required this.onBack});
+  const ApplicationRecordsView({
+    super.key,
+    required this.records,
+    required this.onBack,
+  });
 
+  final List<BusinessApplicationRecord> records;
   final VoidCallback onBack;
 
   @override
@@ -67,33 +73,57 @@ class ApplicationRecordsView extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
-            child: const AccountPanel(
+            child: AccountPanel(
               padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  AccountInfoRow(
-                    icon: Icons.hourglass_top_rounded,
-                    title: 'B2B · 专业版',
-                    description: '店铺授权申请 · 2025-03-04 09:26',
-                    status: AccountStatusDot(
-                      label: '等待审核',
-                      color: accountOrange,
-                      filled: true,
+              child: records.isEmpty
+                  ? const AccountEmptyState(
+                      icon: Icons.assignment_outlined,
+                      title: '暂无申请记录',
+                      description: '从应用市场提交入驻申请后，审核进度会显示在这里。',
+                    )
+                  : Column(
+                      children: [
+                        for (final (index, record) in records.indexed) ...[
+                          AccountInfoRow(
+                            icon: _statusIcon(record.status),
+                            title: '${record.appName} · ${record.entryName}',
+                            description:
+                                '${record.companyName} · '
+                                '${record.cooperationIdentity} · '
+                                '${record.submittedAt}',
+                            status: AccountStatusDot(
+                              label: record.status,
+                              color: _statusColor(record.status),
+                              filled: true,
+                            ),
+                          ),
+                          if (index != records.length - 1)
+                            const Divider(height: 1),
+                        ],
+                      ],
                     ),
-                  ),
-                  Divider(height: 1),
-                  AccountInfoRow(
-                    icon: Icons.check_circle_outline_rounded,
-                    title: 'B2C · 免费版',
-                    description: '已通过审核 · 2025-02-28 16:11',
-                    status: AccountStatusDot(label: '已通过', filled: true),
-                  ),
-                ],
-              ),
             ),
           ),
         ),
       ],
     );
+  }
+
+  IconData _statusIcon(String status) {
+    return switch (status) {
+      '审核通过' => Icons.check_circle_outline_rounded,
+      '审核未通过' => Icons.error_outline_rounded,
+      '材料待补充' => Icons.upload_file_outlined,
+      _ => Icons.hourglass_top_rounded,
+    };
+  }
+
+  Color _statusColor(String status) {
+    return switch (status) {
+      '审核通过' => accountGreen,
+      '审核未通过' => accountRed,
+      '材料待补充' => accountOrange,
+      _ => accountOrange,
+    };
   }
 }

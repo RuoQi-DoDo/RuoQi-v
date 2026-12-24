@@ -8,10 +8,18 @@ import '../catalog/models/console_entry.dart';
 import '../catalog/widgets/console_app_dialog.dart';
 import '../catalog/widgets/console_entry_card.dart';
 import '../team/management/team_management_dialog.dart';
+import '../workspace_store.dart';
 import 'widgets/application_records_view.dart';
 
 class ParticipationPage extends StatefulWidget {
-  const ParticipationPage({super.key, this.footer, this.onOpenApp});
+  const ParticipationPage({
+    super.key,
+    required this.consoleStore,
+    this.footer,
+    this.onOpenApp,
+  });
+
+  final BusinessConsoleStore consoleStore;
 
   /// 页面底部附加信息。
   final Widget? footer;
@@ -41,6 +49,7 @@ class _ParticipationPageState extends State<ParticipationPage> {
   Widget build(BuildContext context) {
     if (_showApplicationRecords) {
       return ApplicationRecordsView(
+        records: widget.consoleStore.applications,
         onBack: () => setState(() => _showApplicationRecords = false),
       );
     }

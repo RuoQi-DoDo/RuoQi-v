@@ -1,7 +1,7 @@
 // 运营后台左侧菜单面板（手写，勿被 rp2flutter 生成逻辑覆盖）。
 //
 // 左侧菜单为两级树形导航：一级为板块（租户 / 团队空间 / 项目 /
-// API授权），二级为主页面（真实业务页）。
+// 准入审核 / API授权），二级为主页面（真实业务页）。
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 

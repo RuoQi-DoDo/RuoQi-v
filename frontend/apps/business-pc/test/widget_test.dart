@@ -107,7 +107,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('business-nav-qualification')));
     await tester.pumpAndSettle();
     expect(find.text('资质管理'), findsWidgets);
-    expect(find.text('个人资质'), findsOneWidget);
+    expect(find.text('企业资质记录'), findsOneWidget);
+    expect(find.text('新增资质'), findsOneWidget);
+    expect(find.text('Growth Partner Ltd.'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
@@ -140,8 +142,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('申请记录'), findsOneWidget);
-    expect(find.text('等待审核'), findsOneWidget);
-    expect(find.text('已通过'), findsOneWidget);
+    expect(find.text('待审核'), findsOneWidget);
+    expect(find.text('审核通过'), findsOneWidget);
+    expect(find.text('材料待补充'), findsOneWidget);
     expect(find.text('WMS 货主端'), findsNothing);
 
     await tester.tap(find.byTooltip('返回工作台'));
@@ -154,7 +157,7 @@ void main() {
     );
   });
 
-  testWidgets('应用市场申请入驻提交申请', (tester) async {
+  testWidgets('应用市场申请入驻支持完整四步流程', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -166,12 +169,167 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '申请入驻').first);
     await tester.pumpAndSettle();
 
+    expect(find.byType(Dialog), findsNothing);
     expect(find.text('申请入驻 TosERP'), findsOneWidget);
-    expect(find.text('提交申请'), findsOneWidget);
+    expect(find.text('1. 合作身份'), findsOneWidget);
+    expect(find.text('2. 企业资料申请'), findsOneWidget);
+    expect(find.text('3. 业务联系人'), findsOneWidget);
+    expect(find.text('4. 业务准入审核'), findsOneWidget);
+    expect(find.text('合作身份'), findsWidgets);
+    expect(find.text('TosERP 申请信息'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('market-onboarding-field-0')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('market-onboarding-field-1')),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.widgetWithText(FilledButton, '提交申请'));
+    await tester.tap(find.byKey(const ValueKey('market-onboarding-next')));
     await tester.pumpAndSettle();
+    expect(find.text('入驻信息'), findsOneWidget);
+    expect(find.text('企业资质来源'), findsOneWidget);
+    expect(find.text('企业主体'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('market-onboarding-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('业务联系人'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('market-onboarding-contact-name')),
+      'Alex Mensah',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('market-onboarding-contact-email')),
+      'alex@growthpartner.example',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('market-onboarding-contact-phone')),
+      '+233 20 123 4567',
+    );
+    await tester.tap(find.byKey(const ValueKey('market-onboarding-next')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('准入审核已提交'), findsOneWidget);
+    expect(find.text('业务准入审核中'), findsOneWidget);
+    expect(find.text('Alex Mensah'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('market-onboarding-next')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('应用市场'), findsWidgets);
     expect(find.text('TosERP 入驻申请已提交'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('business-nav-participation')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-application-records')));
+    await tester.pumpAndSettle();
+    expect(find.text('TosERP · toserp-growth-partner-ltd'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('入驻流程步骤条可直接点击进入查看', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const BusinessApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('business-nav-market')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '申请入驻').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('3. 业务联系人'));
+    await tester.pumpAndSettle();
+    expect(find.text('业务联系人'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('market-onboarding-contact-name')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('2. 企业资料申请'));
+    await tester.pumpAndSettle();
+    expect(find.text('入驻信息'), findsOneWidget);
+
+    await tester.tap(find.text('4. 业务准入审核'));
+    await tester.pumpAndSettle();
+    expect(find.text('业务准入审核'), findsOneWidget);
+    expect(find.text('待提交'), findsOneWidget);
+    expect(find.text('提交申请'), findsOneWidget);
+    expect(find.text('准入审核已提交'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('资质管理支持新增企业资质并提交审核', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const BusinessApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('business-nav-qualification')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '新增资质'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('新增资质信息'), findsOneWidget);
+    expect(find.text('1. 法人证件'), findsOneWidget);
+    expect(find.text('证件信息（法人）'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('qualification-legal-name')),
+      'Ama Mensah',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('qualification-document-number')),
+      'GHA-778899001',
+    );
+    await tester.tap(find.byKey(const ValueKey('qualification-permanent')));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('qualification-handheld-upload')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('qualification-handheld-upload')),
+    );
+    await tester.tap(find.byKey(const ValueKey('qualification-front-upload')));
+    await tester.tap(find.byKey(const ValueKey('qualification-back-upload')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('qualification-next')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('企业信息'), findsWidgets);
+    await tester.enterText(
+      find.byKey(const ValueKey('qualification-company-name')),
+      'Lagos Partner Ltd.',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('qualification-registration-number')),
+      'NG-LAG-2026-088',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('qualification-license-upload')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('qualification-license-upload')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('qualification-next')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('提交审核'), findsWidgets);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('qualification-confirm')),
+    );
+    await tester.tap(find.byKey(const ValueKey('qualification-confirm')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('qualification-next')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('企业资质已提交审核'), findsOneWidget);
+    expect(find.text('Lagos Partner Ltd.'), findsOneWidget);
+    expect(find.text('审核中'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

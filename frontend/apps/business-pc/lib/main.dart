@@ -11,6 +11,7 @@ import 'console/team/data/team_fixtures.dart';
 import 'console/team/management/team_management_dialog.dart';
 import 'console/team/management/team_management_page.dart';
 import 'console/team/models/team_models.dart';
+import 'console/workspace_store.dart';
 import 'home_page.dart';
 
 void main() {
@@ -44,6 +45,7 @@ class _BusinessAppState extends State<BusinessApp> {
   late final ValueNotifier<(ThemeMode, Color)> _appearance;
   late GoRouter _router;
   late RuoQiDataSourceSelection _dataSource;
+  late final BusinessConsoleStore _consoleStore;
   final _retiredRouters = <GoRouter>[];
   var _routerGeneration = 0;
 
@@ -53,6 +55,7 @@ class _BusinessAppState extends State<BusinessApp> {
     _appearance = ValueNotifier((_themeMode, _accent));
     _dataSource =
         widget.initialDataSource ?? businessDataSourceFromEnvironment();
+    _consoleStore = BusinessConsoleStore();
     _router = _createRouter();
   }
 
@@ -63,6 +66,7 @@ class _BusinessAppState extends State<BusinessApp> {
       router.dispose();
     }
     _appearance.dispose();
+    _consoleStore.dispose();
     super.dispose();
   }
 
@@ -220,6 +224,7 @@ class _BusinessAppState extends State<BusinessApp> {
           onManageTeam: (TeamItem team) {
             context.go('/business/team-manage/projects/${team.id}');
           },
+          consoleStore: _consoleStore,
           themeMode: themeMode,
           onThemeModeChanged: _setThemeMode,
           accent: accent,

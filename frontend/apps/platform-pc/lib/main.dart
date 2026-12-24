@@ -5,6 +5,7 @@ import 'package:common/common.dart';
 import 'system/system_settings_dialog.dart';
 import 'appearance.dart';
 import 'bootstrap/data_source.dart';
+import 'console/review/review_store.dart';
 import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'home_page.dart';
@@ -42,6 +43,7 @@ class _PlatformAppState extends State<PlatformApp> {
   late final ValueNotifier<(ThemeMode, Color)> _appearance;
   late GoRouter _router;
   late RuoQiDataSourceSelection _dataSource;
+  late final PlatformReviewStore _reviewStore;
   final _retiredRouters = <GoRouter>[];
   var _routerGeneration = 0;
 
@@ -51,6 +53,7 @@ class _PlatformAppState extends State<PlatformApp> {
     _appearance = ValueNotifier((_themeMode, _accent));
     _dataSource =
         widget.initialDataSource ?? platformDataSourceFromEnvironment();
+    _reviewStore = PlatformReviewStore();
     _router = _createRouter();
   }
 
@@ -61,6 +64,7 @@ class _PlatformAppState extends State<PlatformApp> {
       router.dispose();
     }
     _appearance.dispose();
+    _reviewStore.dispose();
     super.dispose();
   }
 
@@ -144,6 +148,7 @@ class _PlatformAppState extends State<PlatformApp> {
                   onItemSelected: (itemId) {
                     context.go('/platform/tenant/$itemId');
                   },
+                  reviewStore: _reviewStore,
                   onExit: () =>
                       _leaveRoute(context, fallback: '/platform/workbench'),
                 );
@@ -215,6 +220,7 @@ class _PlatformAppState extends State<PlatformApp> {
           onThemeModeChanged: _setThemeMode,
           accent: accent,
           onAccentChanged: _setAccent,
+          reviewStore: _reviewStore,
         );
       },
     );

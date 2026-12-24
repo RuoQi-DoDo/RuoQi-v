@@ -11,6 +11,7 @@ import 'console/participation.dart';
 import 'console/shell/business_top_bar.dart';
 import 'console/team/models/team_models.dart';
 import 'console/team/team.dart';
+import 'console/workspace_store.dart';
 
 /// 业务端（PC）首页：工作台。
 ///
@@ -27,6 +28,7 @@ class HomePage extends StatefulWidget {
     this.onThemeModeChanged,
     this.accent = defaultAccentColor,
     this.onAccentChanged,
+    this.consoleStore,
   });
 
   final BusinessConsoleSection section;
@@ -37,6 +39,7 @@ class HomePage extends StatefulWidget {
   final ValueChanged<ThemeMode>? onThemeModeChanged;
   final Color accent;
   final ValueChanged<Color>? onAccentChanged;
+  final BusinessConsoleStore? consoleStore;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -44,6 +47,17 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late BusinessConsoleSection _section;
+  BusinessConsoleStore? _fallbackStore;
+
+  BusinessConsoleStore get _consoleStore {
+    return widget.consoleStore ?? (_fallbackStore ??= BusinessConsoleStore());
+  }
+
+  @override
+  void dispose() {
+    _fallbackStore?.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -95,6 +109,7 @@ class _HomePageState extends State<HomePage> {
                 onAccentChanged: widget.onAccentChanged,
                 onOpenApp: widget.onOpenApp,
                 onManageTeam: widget.onManageTeam,
+                consoleStore: _consoleStore,
               ),
             ),
           ),
@@ -138,6 +153,7 @@ class _ConsoleContent extends StatelessWidget {
     this.onAccentChanged,
     this.onOpenApp,
     this.onManageTeam,
+    required this.consoleStore,
   });
 
   final BusinessConsoleSection section;
@@ -147,12 +163,14 @@ class _ConsoleContent extends StatelessWidget {
   final ValueChanged<Color>? onAccentChanged;
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
   final ValueChanged<TeamItem>? onManageTeam;
+  final BusinessConsoleStore consoleStore;
 
   @override
   Widget build(BuildContext context) {
     final content = switch (section) {
       BusinessConsoleSection.participation => ParticipationPage(
         onOpenApp: onOpenApp,
+        consoleStore: consoleStore,
       ),
       BusinessConsoleSection.tasks => const TasksPage(),
       BusinessConsoleSection.activity => const ActivityPage(),
@@ -161,7 +179,7 @@ class _ConsoleContent extends StatelessWidget {
       BusinessConsoleSection.keys => const KeysPage(),
       BusinessConsoleSection.mfa => const MfaPage(),
       BusinessConsoleSection.security => const SecurityPage(),
-      BusinessConsoleSection.market => const MarketPage(),
+      BusinessConsoleSection.market => MarketPage(consoleStore: consoleStore),
       BusinessConsoleSection.theme => ThemePage(
         themeMode: themeMode,
         accent: accent,
@@ -169,7 +187,9 @@ class _ConsoleContent extends StatelessWidget {
         onAccentChanged: onAccentChanged,
       ),
       BusinessConsoleSection.profile => const ProfilePage(),
-      BusinessConsoleSection.qualification => const QualificationPage(),
+      BusinessConsoleSection.qualification => QualificationPage(
+        consoleStore: consoleStore,
+      ),
     };
     // 主题配置只作用于本地外观，不依赖业务 API。
     if (section == BusinessConsoleSection.theme) return content;

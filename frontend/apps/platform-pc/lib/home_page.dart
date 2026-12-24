@@ -9,6 +9,7 @@ import 'appearance.dart';
 import 'bootstrap/data_source.dart';
 import 'console/account_pages.dart';
 import 'console/catalog/widgets/platform_console_entry_card.dart';
+import 'console/review/review_store.dart';
 import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'console/team/list/team_list_page.dart';
@@ -30,6 +31,7 @@ class HomePage extends StatefulWidget {
     this.onThemeModeChanged,
     this.accent = defaultAccentColor,
     this.onAccentChanged,
+    this.reviewStore,
   });
 
   final PlatformConsoleSection initialSection;
@@ -48,12 +50,26 @@ class HomePage extends StatefulWidget {
   /// 切换强调色；为 null 时主题页仅在页内预览。
   final ValueChanged<Color>? onAccentChanged;
 
+  final PlatformReviewStore? reviewStore;
+
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
   late PlatformConsoleSection _section;
+  PlatformReviewStore? _fallbackReviewStore;
+
+  PlatformReviewStore get _reviewStore {
+    return widget.reviewStore ??
+        (_fallbackReviewStore ??= PlatformReviewStore());
+  }
+
+  @override
+  void dispose() {
+    _fallbackReviewStore?.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -153,6 +169,7 @@ class _HomePageState extends State<HomePage> {
                 entry.console,
                 themeMode: themeMode,
                 onThemeModeChanged: onThemeModeChanged,
+                reviewStore: _reviewStore,
               );
             },
           ),
@@ -213,9 +230,8 @@ Future<void> confirmPlatformExit(BuildContext context) async {
   if (confirmed != true || !context.mounted) {
     return;
   }
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(const SnackBar(content: Text('已退出登录（原型）')));
+  ScaffoldMessenger.of(context)
+      .showSnackBar(const SnackBar(content: Text('已退出登录（原型）')));
 }
 
 /// 左侧是品牌文案，右侧是背景模式切换 + 账号菜单。
@@ -279,7 +295,7 @@ const _entries = <_ConsoleEntry>[
     icon: Icons.dashboard_customize_outlined,
     title: '租户运营',
     subtitle: '租户管理后台',
-    modules: '租户 · 团队空间 · 项目 · API 授权',
+    modules: '租户 · 团队空间 · 项目 · API 授权 · 准入审核',
     tag: '运营域',
     console: PlatformConsoleDestination.operations,
   ),
@@ -298,6 +314,7 @@ Future<void> _openPlatformConsole(
   PlatformConsoleDestination selected, {
   ThemeMode? themeMode,
   ValueChanged<ThemeMode>? onThemeModeChanged,
+  PlatformReviewStore? reviewStore,
 }) {
   final labels = [
     for (final app in PlatformConsoleDestination.values) app.label,
@@ -308,6 +325,7 @@ Future<void> _openPlatformConsole(
       PlatformConsoleDestination.values[index],
       themeMode: themeMode,
       onThemeModeChanged: onThemeModeChanged,
+      reviewStore: reviewStore,
     );
   }
 
@@ -323,6 +341,7 @@ Future<void> _openPlatformConsole(
       appLabels: labels,
       selectedAppIndex: selected.index,
       onAppSelected: onAppSelected,
+      reviewStore: reviewStore,
     ),
     PlatformConsoleDestination.wms => WmsConsoleDialog.show(
       context,
@@ -338,6 +357,7 @@ void _switchPlatformConsole(
   PlatformConsoleDestination selected, {
   ThemeMode? themeMode,
   ValueChanged<ThemeMode>? onThemeModeChanged,
+  PlatformReviewStore? reviewStore,
 }) {
   Navigator.of(context).pop();
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -348,6 +368,7 @@ void _switchPlatformConsole(
           selected,
           themeMode: themeMode,
           onThemeModeChanged: onThemeModeChanged,
+          reviewStore: reviewStore,
         ),
       );
     }

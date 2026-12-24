@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import '../bootstrap/data_source.dart';
+import '../console/review/review_store.dart';
 import 'operations_nav.dart';
 import 'operations_sidebar.dart';
 
@@ -20,6 +21,7 @@ class OperationsConsoleDialog {
     List<String> appLabels = const [],
     int selectedAppIndex = -1,
     ValueChanged<int>? onAppSelected,
+    PlatformReviewStore? reviewStore,
   }) {
     return showDialog<void>(
       context: context,
@@ -28,6 +30,7 @@ class OperationsConsoleDialog {
         appLabels: appLabels,
         selectedAppIndex: selectedAppIndex,
         onAppSelected: onAppSelected,
+        reviewStore: reviewStore,
       ),
     );
   }
@@ -43,7 +46,7 @@ OperationsNavItem? operationsNavItemById(String? id) {
 }
 
 /// URL 路由模式下的租户运营控制台。
-class OperationsConsoleRoutePage extends StatelessWidget {
+class OperationsConsoleRoutePage extends StatefulWidget {
   const OperationsConsoleRoutePage({
     super.key,
     required this.selectedId,
@@ -52,6 +55,7 @@ class OperationsConsoleRoutePage extends StatelessWidget {
     required this.onExit,
     this.appLabels = const [],
     this.selectedAppIndex = -1,
+    this.reviewStore,
   });
 
   final String selectedId;
@@ -60,11 +64,32 @@ class OperationsConsoleRoutePage extends StatelessWidget {
   final VoidCallback onExit;
   final List<String> appLabels;
   final int selectedAppIndex;
+  final PlatformReviewStore? reviewStore;
+
+  @override
+  State<OperationsConsoleRoutePage> createState() =>
+      _OperationsConsoleRoutePageState();
+}
+
+class _OperationsConsoleRoutePageState
+    extends State<OperationsConsoleRoutePage> {
+  PlatformReviewStore? _fallbackReviewStore;
+
+  PlatformReviewStore get _reviewStore {
+    return widget.reviewStore ??
+        (_fallbackReviewStore ??= PlatformReviewStore());
+  }
+
+  @override
+  void dispose() {
+    _fallbackReviewStore?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final selected =
-        operationsNavItemById(selectedId) ??
+        operationsNavItemById(widget.selectedId) ??
         operationsNavSections.first.items.first;
     return Dialog(
       insetPadding: EdgeInsets.zero,
@@ -74,10 +99,10 @@ class OperationsConsoleRoutePage extends StatelessWidget {
           ConsoleTopBar(
             title: '租户运营',
             brandLabel: 'RuoQi-Platform',
-            onExit: onExit,
-            appLabels: appLabels,
-            selectedAppIndex: selectedAppIndex,
-            onAppSelected: onAppSelected,
+            onExit: widget.onExit,
+            appLabels: widget.appLabels,
+            selectedAppIndex: widget.selectedAppIndex,
+            onAppSelected: widget.onAppSelected,
           ),
           Expanded(
             child: Row(
@@ -85,16 +110,18 @@ class OperationsConsoleRoutePage extends StatelessWidget {
               children: [
                 OperationsSidebar(
                   selectedId: selected.label,
-                  onSelected: (item) => onItemSelected(item.id),
+                  onSelected: (item) => widget.onItemSelected(item.id),
                 ),
                 Expanded(
-                  child: RuoQiDataSourceGate(
-                    domainId: PlatformDataDomain.operations.id,
-                    child: ConsoleContentTheme(
-                      child: ColoredBox(
-                        key: ValueKey(selected.id),
-                        color: Theme.of(context).colorScheme.surface,
-                        child: selected.builder(context),
+                  child: ConsoleContentTheme(
+                    child: Scaffold(
+                      body: RuoQiDataSourceGate(
+                        domainId: PlatformDataDomain.operations.id,
+                        child: ColoredBox(
+                          key: ValueKey(selected.id),
+                          color: Theme.of(context).colorScheme.surface,
+                          child: selected.builder(context, _reviewStore),
+                        ),
                       ),
                     ),
                   ),
@@ -113,11 +140,13 @@ class _OperationsConsoleDialog extends StatefulWidget {
     this.appLabels = const [],
     this.selectedAppIndex = -1,
     this.onAppSelected,
+    this.reviewStore,
   });
 
   final List<String> appLabels;
   final int selectedAppIndex;
   final ValueChanged<int>? onAppSelected;
+  final PlatformReviewStore? reviewStore;
 
   @override
   State<_OperationsConsoleDialog> createState() =>
@@ -126,6 +155,12 @@ class _OperationsConsoleDialog extends StatefulWidget {
 
 class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
   OperationsNavItem? _selected;
+  PlatformReviewStore? _fallbackReviewStore;
+
+  PlatformReviewStore get _reviewStore {
+    return widget.reviewStore ??
+        (_fallbackReviewStore ??= PlatformReviewStore());
+  }
 
   @override
   void initState() {
@@ -133,6 +168,12 @@ class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
     // 默认打开第一个板块的第一个菜单项，与 管理后台 一致。
     final first = operationsNavSections.first;
     _selected = first.items.isEmpty ? null : first.items.first;
+  }
+
+  @override
+  void dispose() {
+    _fallbackReviewStore?.dispose();
+    super.dispose();
   }
 
   @override
@@ -163,18 +204,20 @@ class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
                 ),
                 // 右侧内容区：展示选中菜单项对应的真实业务页
                 Expanded(
-                  child: RuoQiDataSourceGate(
-                    domainId: PlatformDataDomain.operations.id,
-                    child: ConsoleContentTheme(
-                      child: selected == null
-                          ? ColoredBox(
-                              color: Theme.of(context).colorScheme.surface,
-                            )
-                          : ColoredBox(
-                              key: ValueKey(selected.label),
-                              color: Theme.of(context).colorScheme.surface,
-                              child: selected.builder(context),
-                            ),
+                  child: ConsoleContentTheme(
+                    child: Scaffold(
+                      body: RuoQiDataSourceGate(
+                        domainId: PlatformDataDomain.operations.id,
+                        child: selected == null
+                            ? ColoredBox(
+                                color: Theme.of(context).colorScheme.surface,
+                              )
+                            : ColoredBox(
+                                key: ValueKey(selected.label),
+                                color: Theme.of(context).colorScheme.surface,
+                                child: selected.builder(context, _reviewStore),
+                              ),
+                      ),
                     ),
                   ),
                 ),

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../console/review/application_review_page.dart';
+import '../console/review/qualification_review_page.dart';
+import '../console/review/review_store.dart';
 import 'api_auth_module/api_token_page/index.dart';
 import 'project_module/project_list_page/index.dart';
 import 'project_module/project_settings_page/index.dart';
@@ -21,7 +24,8 @@ class OperationsNavItem {
 
   final String label;
   final String id;
-  final WidgetBuilder builder;
+  final Widget Function(BuildContext context, PlatformReviewStore store)
+  builder;
 }
 
 /// 运营后台导航板块。
@@ -32,7 +36,7 @@ class OperationsNavSection {
   final List<OperationsNavItem> items;
 }
 
-/// 板块顺序与 运营后台 一致（租户 / 团队空间 / 项目 / API授权）。
+/// 板块顺序与 运营后台 一致（租户 / 团队空间 / 项目 / 准入审核 / API授权）。
 /// 个人中心模块已移除，不再挂在运营后台下。
 const operationsNavSections = [
   OperationsNavSection('租户', [
@@ -54,22 +58,41 @@ const operationsNavSections = [
     OperationsNavItem('变更审核', _build12, id: 'subscription-change-audit'),
     OperationsNavItem('退订审核', _build13, id: 'subscription-cancel-audit'),
   ]),
+  OperationsNavSection('准入审核', [
+    OperationsNavItem('资质审核', _build15, id: 'qualification-review'),
+    OperationsNavItem('应用入驻审核', _build16, id: 'application-review'),
+  ]),
   OperationsNavSection('API授权', [
     OperationsNavItem('API令牌', _build14, id: 'api-tokens'),
   ]),
 ];
 
-Widget _build1(BuildContext _) => const TenantListBody();
-Widget _build2(BuildContext _) => const MemberManageBody();
-Widget _build3(BuildContext _) => const TenantAuditBody();
-Widget _build4(BuildContext _) => const TenantSettingsBody();
-Widget _build5(BuildContext _) => const TeamSpaceBody();
-Widget _build6(BuildContext _) => const TeamRolePermissionsBody();
-Widget _build7(BuildContext _) => const TeamSettingsBody();
-Widget _build8(BuildContext _) => const ProjectListBody();
-Widget _build9(BuildContext _) => const ProjectSettingsBody();
-Widget _build10(BuildContext _) => const SubscriptionBillingBody();
-Widget _build11(BuildContext _) => const SubscriptionOpenAuditBody();
-Widget _build12(BuildContext _) => const SubscriptionChangeAuditBody();
-Widget _build13(BuildContext _) => const SubscriptionCancelAuditBody();
-Widget _build14(BuildContext _) => const ApiTokenBody();
+Widget _build1(BuildContext _, PlatformReviewStore _) => const TenantListBody();
+Widget _build2(BuildContext _, PlatformReviewStore _) =>
+    const MemberManageBody();
+Widget _build3(BuildContext _, PlatformReviewStore _) =>
+    const TenantAuditBody();
+Widget _build4(BuildContext _, PlatformReviewStore _) =>
+    const TenantSettingsBody();
+Widget _build5(BuildContext _, PlatformReviewStore _) => const TeamSpaceBody();
+Widget _build6(BuildContext _, PlatformReviewStore _) =>
+    const TeamRolePermissionsBody();
+Widget _build7(BuildContext _, PlatformReviewStore _) =>
+    const TeamSettingsBody();
+Widget _build8(BuildContext _, PlatformReviewStore _) =>
+    const ProjectListBody();
+Widget _build9(BuildContext _, PlatformReviewStore _) =>
+    const ProjectSettingsBody();
+Widget _build10(BuildContext _, PlatformReviewStore _) =>
+    const SubscriptionBillingBody();
+Widget _build11(BuildContext _, PlatformReviewStore _) =>
+    const SubscriptionOpenAuditBody();
+Widget _build12(BuildContext _, PlatformReviewStore _) =>
+    const SubscriptionChangeAuditBody();
+Widget _build13(BuildContext _, PlatformReviewStore _) =>
+    const SubscriptionCancelAuditBody();
+Widget _build14(BuildContext _, PlatformReviewStore _) => const ApiTokenBody();
+Widget _build15(BuildContext _, PlatformReviewStore store) =>
+    QualificationReviewPage(store: store);
+Widget _build16(BuildContext _, PlatformReviewStore store) =>
+    ApplicationReviewPage(store: store);
