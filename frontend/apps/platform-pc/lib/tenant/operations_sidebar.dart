@@ -1,11 +1,15 @@
 // 运营后台左侧菜单面板（手写，勿被 rp2flutter 生成逻辑覆盖）。
 //
-// 左侧菜单为两级树形导航：一级为板块（租户 / 团队空间 / 项目 /
-// API授权），二级为主页面（真实业务页）。
+// 左侧菜单为两级树形导航：一级为板块（客户 / 订阅与计费 / 团队空间 / 协作 /
+// 应用管理 / 资质管理 / API授权），二级为主页面（真实业务页）。
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
+import '../console/shell/platform_sidebar.dart';
 import 'operations_nav.dart';
+
+/// 商业运营控制台左侧菜单沿用平台主控制台宽度。
+const double operationsSidebarWidth = platformConsoleSidebarWidth;
 
 /// 树形菜单节点：一级为板块组（item 为 null），其余对应真实业务页。
 class _TreeNode {
@@ -102,7 +106,7 @@ class _OperationsSidebarState extends State<OperationsSidebar> {
     final roots = _filterTree(_buildFullTree(), _query);
 
     return Container(
-      width: 300,
+      width: operationsSidebarWidth,
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         border: Border(

@@ -5,6 +5,7 @@ import 'package:common/common.dart';
 import '../../../bootstrap/data_source.dart';
 import '../../catalog/data/console_catalog.dart';
 import '../../catalog/widgets/console_app_dialog.dart';
+import '../../workspace_store.dart';
 import '../models/team_models.dart';
 import 'team_management_page.dart';
 
@@ -13,19 +14,33 @@ const teamManagementRouteId = 'team-manage';
 class TeamManagementDialog {
   const TeamManagementDialog._();
 
-  static Future<void> show(BuildContext context) {
+  static Future<void> show(
+    BuildContext context, {
+    BusinessConsoleStore? consoleStore,
+    int initialTeamIndex = 0,
+  }) {
     return showDialog<void>(
       context: context,
       barrierColor: Theme.of(context).colorScheme.scrim,
-      builder: (_) => _TeamManagementDialogView(parentContext: context),
+      builder: (_) => _TeamManagementDialogView(
+        parentContext: context,
+        consoleStore: consoleStore,
+        initialTeamIndex: initialTeamIndex,
+      ),
     );
   }
 }
 
 class _TeamManagementDialogView extends StatefulWidget {
-  const _TeamManagementDialogView({required this.parentContext});
+  const _TeamManagementDialogView({
+    required this.parentContext,
+    this.consoleStore,
+    this.initialTeamIndex = 0,
+  });
 
   final BuildContext parentContext;
+  final BusinessConsoleStore? consoleStore;
+  final int initialTeamIndex;
 
   @override
   State<_TeamManagementDialogView> createState() =>
@@ -55,7 +70,10 @@ class _TeamManagementDialogViewState extends State<_TeamManagementDialogView> {
           Expanded(
             child: RuoQiDataSourceGate(
               domainId: BusinessDataDomain.console.id,
-              child: const TeamManagementPage(),
+              child: TeamManagementPage(
+                consoleStore: widget.consoleStore,
+                initialTeamIndex: widget.initialTeamIndex,
+              ),
             ),
           ),
         ],
@@ -75,7 +93,11 @@ class _TeamManagementDialogViewState extends State<_TeamManagementDialogView> {
         initialIndex: index,
         onTeamManagementSelected: () {
           if (parentContext.mounted) {
-            TeamManagementDialog.show(parentContext);
+            TeamManagementDialog.show(
+              parentContext,
+              consoleStore: widget.consoleStore,
+              initialTeamIndex: widget.initialTeamIndex,
+            );
           }
         },
       );
@@ -93,6 +115,7 @@ class TeamManagementRoutePage extends StatelessWidget {
     required this.onTeamSelected,
     required this.onAppSelected,
     required this.onExit,
+    this.consoleStore,
   });
 
   final int initialTab;
@@ -101,6 +124,7 @@ class TeamManagementRoutePage extends StatelessWidget {
   final ValueChanged<TeamItem> onTeamSelected;
   final ValueChanged<int> onAppSelected;
   final VoidCallback onExit;
+  final BusinessConsoleStore? consoleStore;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +156,7 @@ class TeamManagementRoutePage extends StatelessWidget {
                 initialTeamIndex: initialTeamIndex,
                 onTabSelected: onTabSelected,
                 onTeamSelected: onTeamSelected,
+                consoleStore: consoleStore,
               ),
             ),
           ),

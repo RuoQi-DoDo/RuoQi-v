@@ -22,7 +22,7 @@
 | 页面 | 路由 |
 | --- | --- |
 | 系统管理 | `/platform/system/:sectionId/:pageRouteId` |
-| 租户运营 | `/platform/tenant/:itemId` |
+| 商业运营 | `/platform/tenant/:itemId` |
 | WMS 管理 | `/platform/wms/:sectionId` |
 
 - `sectionId` 来自 `system_settings_dialog.dart` 的板块 ID。

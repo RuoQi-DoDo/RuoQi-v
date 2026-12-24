@@ -30,8 +30,8 @@ void main() {
     expect(find.text('RuoQi-Platform'), findsOneWidget);
     expect(find.text('系统管理'), findsOneWidget);
     expect(find.text('系统全局管理'), findsOneWidget);
-    expect(find.text('租户运营'), findsOneWidget);
-    expect(find.text('租户管理后台'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
+    expect(find.text('客户、订阅与准入管理'), findsOneWidget);
     expect(find.text('管理后台'), findsNothing);
     expect(find.text('一账通 ID'), findsNothing);
     expect(find.text('运营端'), findsNothing);
@@ -55,9 +55,52 @@ void main() {
     ]) {
       expect(find.text(label), findsWidgets, reason: '左侧导航应有 $label');
     }
+    for (final group in ['业务', '账号', '个人']) {
+      expect(
+        find.descendant(
+          of: find.byType(PlatformSidebar),
+          matching: find.text(group),
+        ),
+        findsOneWidget,
+        reason: '平台侧栏应有 $group 分组',
+      );
+    }
+    final groupLabel = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(PlatformSidebar),
+        matching: find.text('账号'),
+      ),
+    );
+    expect(groupLabel.style?.fontSize, 11);
+    expect(groupLabel.style?.fontWeight, FontWeight.w500);
+    final groupContext = tester.element(find.text('账号'));
+    expect(
+      groupLabel.style?.color,
+      Theme.of(groupContext).extension<RuQiThemeExtension>()?.inkMuted ??
+          Theme.of(groupContext).colorScheme.onSurfaceVariant,
+    );
+    Finder inPlatformSidebar(String label) => find.descendant(
+      of: find.byType(PlatformSidebar),
+      matching: find.text(label),
+    );
+    expect(
+      tester.getTopLeft(inPlatformSidebar('工作台')).dy,
+      lessThan(tester.getTopLeft(inPlatformSidebar('业务')).dy),
+      reason: '工作台应位于业务分组上方',
+    );
+    expect(
+      tester.getTopLeft(inPlatformSidebar('本土化')).dy,
+      greaterThan(tester.getTopLeft(inPlatformSidebar('安全')).dy),
+      reason: '本土化应位于账号分组之后',
+    );
+    expect(
+      tester.getTopLeft(inPlatformSidebar('本土化')).dy,
+      lessThan(tester.getTopLeft(inPlatformSidebar('主题')).dy),
+      reason: '本土化应放入个人分组',
+    );
     expect(find.text('3'), findsOneWidget);
     expect(find.text('系统后台'), findsNothing);
-    expect(find.text('租户后台'), findsNothing);
+    expect(find.text('客户后台'), findsNothing);
     expect(find.text('WMS 后台'), findsNothing);
     expect(find.text('资质档案'), findsNothing);
 
@@ -337,9 +380,9 @@ void main() {
     await tester.pumpWidget(const PlatformApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('租户运营'));
+    await tester.tap(find.text('商业运营'));
     await tester.pumpAndSettle();
-    expect(find.text('租户运营'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
     expect(find.byTooltip('返回工作台'), findsOneWidget);
     expect(_currentLocation(tester), '/platform/tenant/tenant-list');
 
@@ -365,9 +408,9 @@ void main() {
     expect(find.widgetWithText(MenuItemButton, '系统管理'), findsOneWidget);
     expect(find.widgetWithText(MenuItemButton, 'WMS管理'), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    await tester.tap(find.widgetWithText(MenuItemButton, '租户运营'));
+    await tester.tap(find.widgetWithText(MenuItemButton, '商业运营'));
     await tester.pumpAndSettle();
-    expect(find.text('租户运营'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
     expect(_currentLocation(tester), '/platform/tenant/tenant-list');
 
     await tester.tap(find.byTooltip('切换应用'));
@@ -456,7 +499,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('深链接可恢复租户运营角色权限页面', (tester) async {
+  testWidgets('深链接可恢复商业运营角色权限页面', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -465,7 +508,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('租户运营'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
     expect(find.text('角色权限'), findsWidgets);
     expect(find.text('团队所有者'), findsOneWidget);
     expect(_currentLocation(tester), '/platform/tenant/role-permissions');

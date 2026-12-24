@@ -1,0 +1,208 @@
+/// 业务端租户控制台与平台端商业运营之间的页面/状态映射。
+///
+/// `business-pc` 是租户侧工作台，展示当前租户的数据；
+/// `platform-pc` 的商业运营是平台侧管理端，默认查看全部租户，
+/// 再通过所属租户筛选或任务分发定位到具体租户。
+///
+/// 新增、改名或删除任一侧菜单时，必须同步更新此清单及对应测试，
+/// 避免两端出现同名不同语义或各自维护一套状态的问题。
+class TenantConsoleLinkage {
+  const TenantConsoleLinkage({
+    required this.businessSection,
+    required this.businessLabel,
+    required this.businessRoute,
+    required this.platformNavIds,
+    required this.platformLabels,
+    required this.stateSource,
+    required this.note,
+  });
+
+  /// `BusinessConsoleSection` 的枚举名。
+  final String businessSection;
+
+  /// 业务端菜单文案。
+  final String businessLabel;
+
+  /// 业务端路由地址。
+  final String businessRoute;
+
+  /// 对应的商业运营 `OperationsNavItem.id` 集合；为空表示租户自助页面。
+  final List<String> platformNavIds;
+
+  /// 对应的商业运营菜单文案，顺序与 [platformNavIds] 一致。
+  final List<String> platformLabels;
+
+  /// 两端共享的数据源或接口边界。
+  final String stateSource;
+
+  /// 页面职责和联动规则备注。
+  final String note;
+
+  bool get hasOperationsCounterpart => platformNavIds.isNotEmpty;
+}
+
+/// 业务端控制台全部菜单到商业运营的规范映射。
+const tenantConsoleLinkages = <TenantConsoleLinkage>[
+  TenantConsoleLinkage(
+    businessSection: 'participation',
+    businessLabel: '工作台',
+    businessRoute: '/business/workbench',
+    platformNavIds: ['tenant-list', 'subscription-list'],
+    platformLabels: ['客户列表', '订阅列表'],
+    stateSource: 'BusinessConsoleStore / OperationsStore',
+    note: '租户查看已开通和审核中的订阅；平台按客户聚合查看租户与订阅。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'subscription',
+    businessLabel: '我的订阅',
+    businessRoute: '/business/subscription',
+    platformNavIds: [
+      'subscription-list',
+      'subscription-open-audit',
+      'subscription-change-audit',
+      'subscription-cancel-audit',
+      'subscription-rules',
+    ],
+    platformLabels: ['订阅列表', '订阅审核', '变更审核', '退订审核', '订阅规则'],
+    stateSource: 'BusinessConsoleStore / OperationsStore + PlatformReviewStore',
+    note: '租户查看和提交订阅变更；平台查看全量订阅并处理准入、变更与退订审核。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'billing',
+    businessLabel: '订阅计费',
+    businessRoute: '/business/billing',
+    platformNavIds: ['billing'],
+    platformLabels: ['订阅计费'],
+    stateSource: 'BusinessConsoleStore / OperationsStore',
+    note: '租户查看自身账单；平台查看所有租户的订阅计费记录。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'qualification',
+    businessLabel: '资质管理',
+    businessRoute: '/business/qualification',
+    platformNavIds: [
+      'qualification-list',
+      'qualification-review',
+      'qualification-rules',
+    ],
+    platformLabels: ['资质列表', '资质审核', '资质规则'],
+    stateSource: 'QualificationStore.shared',
+    note: '资质状态、审核备注和关联客户应用必须在同一数据源内联动。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'market',
+    businessLabel: '应用市场',
+    businessRoute: '/business/market',
+    platformNavIds: [
+      'subscription-list',
+      'subscription-open-audit',
+      'subscription-rules',
+    ],
+    platformLabels: ['订阅列表', '订阅审核', '订阅规则'],
+    stateSource: 'BusinessConsoleStore / OperationsStore + PlatformReviewStore',
+    note: '商城等应用由用户授权后直接生效；WMS/ERP 等平台审核型应用进入平台订阅审核队列。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'team',
+    businessLabel: '团队',
+    businessRoute: '/business/team',
+    platformNavIds: ['team-space', 'role-permissions', 'team-settings'],
+    platformLabels: ['团队空间', '角色权限', '团队规则'],
+    stateSource: 'BusinessConsoleStore / OperationsStore',
+    note: '租户维护自己的团队；平台按租户查看团队空间、角色权限和策略。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'tasks',
+    businessLabel: '任务',
+    businessRoute: '/business/tasks',
+    platformNavIds: ['tasks'],
+    platformLabels: ['任务'],
+    stateSource: 'TaskManagementStore.shared',
+    note: '平台查看全租户任务并可分发；业务端只展示当前租户的任务。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'activity',
+    businessLabel: '动态',
+    businessRoute: '/business/activity',
+    platformNavIds: ['activity'],
+    platformLabels: ['动态'],
+    stateSource: 'ConsoleActivityStore.shared',
+    note: '业务端只看当前租户动态；商业运营看全租户动态并显示所属租户。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'keys',
+    businessLabel: '密钥',
+    businessRoute: '/business/keys',
+    platformNavIds: ['api-tokens', 'token-audit', 'token-rules'],
+    platformLabels: ['令牌列表', '令牌审核', '令牌规则'],
+    stateSource: 'AccessCredentialStore.shared',
+    note: '客户密钥按所属应用、审核状态和启停状态同步到商业运营令牌列表、审核与规则。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'mfa',
+    businessLabel: '多因素',
+    businessRoute: '/business/mfa',
+    platformNavIds: [],
+    platformLabels: [],
+    stateSource: '租户账号安全域',
+    note: '租户自助安全能力，当前商业运营不提供代管入口。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'security',
+    businessLabel: '安全',
+    businessRoute: '/business/security',
+    platformNavIds: [],
+    platformLabels: [],
+    stateSource: '租户账号安全域',
+    note: '租户自助安全能力，商业运营仅通过客户列表和客户规则管理账号状态。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'localization',
+    businessLabel: '本土化',
+    businessRoute: '/business/localization',
+    platformNavIds: [],
+    platformLabels: [],
+    stateSource: '租户本地外观配置',
+    note: '仅影响当前租户界面，不应写入商业运营业务状态。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'theme',
+    businessLabel: '主题',
+    businessRoute: '/business/theme',
+    platformNavIds: [],
+    platformLabels: [],
+    stateSource: '租户本地外观配置',
+    note: '仅影响当前租户界面，不应写入商业运营业务状态。',
+  ),
+  TenantConsoleLinkage(
+    businessSection: 'profile',
+    businessLabel: '个人档案',
+    businessRoute: '/business/profile',
+    platformNavIds: [],
+    platformLabels: [],
+    stateSource: '租户当前登录账号',
+    note: '只维护当前成员资料，不属于商业运营的租户级管理数据。',
+  ),
+];
+
+/// 仅存在于商业运营、没有直接业务端同名页面的管理入口。
+const platformOnlyOperationsNavIds = <String>{
+  'members',
+  'onboarding-audit',
+  'tenant-settings',
+  'project-list',
+  'project-settings',
+};
+
+TenantConsoleLinkage? tenantConsoleLinkageForBusinessSection(String section) {
+  for (final linkage in tenantConsoleLinkages) {
+    if (linkage.businessSection == section) return linkage;
+  }
+  return null;
+}
+
+List<TenantConsoleLinkage> tenantConsoleLinkagesForPlatformNav(String navId) {
+  return tenantConsoleLinkages
+      .where((linkage) => linkage.platformNavIds.contains(navId))
+      .toList(growable: false);
+}

@@ -1,12 +1,23 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:common/common.dart';
 
+import '../console/account_pages.dart';
+import '../console/review/qualification_review_page.dart';
+import '../console/review/review_store.dart';
 import 'api_auth_module/api_token_page/index.dart';
+import 'api_auth_module/token_audit_page/index.dart';
+import 'api_auth_module/token_rules_page/index.dart';
+import 'operations_store.dart';
 import 'project_module/project_list_page/index.dart';
 import 'project_module/project_settings_page/index.dart';
 import 'project_module/subscription_billing_page/index.dart';
 import 'project_module/subscription_cancel_audit_page/index.dart';
 import 'project_module/subscription_change_audit_page/index.dart';
+import 'project_module/subscription_list_page/index.dart';
 import 'project_module/subscription_open_audit_page/index.dart';
+import 'project_module/subscription_rules_page/index.dart';
+import 'qualification_module/qualification_rules_page/index.dart';
+import 'qualification_module/qualification_list_page/index.dart';
 import 'team_space_module/role_permissions_page/index.dart';
 import 'team_space_module/team_settings_page/index.dart';
 import 'team_space_module/team_space_page/index.dart';
@@ -15,13 +26,25 @@ import 'tenant_module/tenant_audit_page/index.dart';
 import 'tenant_module/tenant_list_page/index.dart';
 import 'tenant_module/tenant_settings_page/index.dart';
 
+/// 商业运营页面共享的数据上下文。
+class OperationsConsoleData {
+  const OperationsConsoleData({
+    required this.reviewStore,
+    required this.operationsStore,
+  });
+
+  final PlatformReviewStore reviewStore;
+  final OperationsStore operationsStore;
+}
+
 /// 运营后台导航项：标题 + 真实业务页正文 Builder。
 class OperationsNavItem {
   const OperationsNavItem(this.label, this.builder, {required this.id});
 
   final String label;
   final String id;
-  final WidgetBuilder builder;
+  final Widget Function(BuildContext context, OperationsConsoleData data)
+  builder;
 }
 
 /// 运营后台导航板块。
@@ -32,44 +55,98 @@ class OperationsNavSection {
   final List<OperationsNavItem> items;
 }
 
-/// 板块顺序与 运营后台 一致（租户 / 团队空间 / 项目 / API授权）。
+/// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 协作 / 应用管理 / 资质管理 / API授权）。
 /// 个人中心模块已移除，不再挂在运营后台下。
+/// 页面与业务端租户控制台的对应关系以 `tenantConsoleLinkages` 为唯一契约；
+/// 新增或重命名菜单时需同步更新共享契约及两端契约测试。
 const operationsNavSections = [
-  OperationsNavSection('租户', [
-    OperationsNavItem('租户列表', _build1, id: 'tenant-list'),
+  OperationsNavSection('客户', [
+    OperationsNavItem('客户列表', _build1, id: 'tenant-list'),
     OperationsNavItem('成员管理', _build2, id: 'members'),
     OperationsNavItem('开户审核', _build3, id: 'onboarding-audit'),
-    OperationsNavItem('租户设置', _build4, id: 'tenant-settings'),
+    OperationsNavItem('客户规则', _build4, id: 'tenant-settings'),
+  ]),
+  OperationsNavSection('订阅与计费', [
+    OperationsNavItem('订阅列表', _build17, id: 'subscription-list'),
+    OperationsNavItem('订阅计费', _build10, id: 'billing'),
+    OperationsNavItem('订阅审核', _build11, id: 'subscription-open-audit'),
+    OperationsNavItem('变更审核', _build12, id: 'subscription-change-audit'),
+    OperationsNavItem('退订审核', _build13, id: 'subscription-cancel-audit'),
+    OperationsNavItem('订阅规则', _build22, id: 'subscription-rules'),
   ]),
   OperationsNavSection('团队空间', [
     OperationsNavItem('团队空间', _build5, id: 'team-space'),
     OperationsNavItem('角色权限', _build6, id: 'role-permissions'),
-    OperationsNavItem('团队设置', _build7, id: 'team-settings'),
+    OperationsNavItem('团队规则', _build7, id: 'team-settings'),
   ]),
-  OperationsNavSection('项目', [
-    OperationsNavItem('项目列表', _build8, id: 'project-list'),
-    OperationsNavItem('项目设置', _build9, id: 'project-settings'),
-    OperationsNavItem('订阅计费', _build10, id: 'billing'),
-    OperationsNavItem('开通审核', _build11, id: 'subscription-open-audit'),
-    OperationsNavItem('变更审核', _build12, id: 'subscription-change-audit'),
-    OperationsNavItem('退订审核', _build13, id: 'subscription-cancel-audit'),
+  OperationsNavSection('协作', [
+    OperationsNavItem('任务', _build18, id: 'tasks'),
+    OperationsNavItem('动态', _build19, id: 'activity'),
+  ]),
+  OperationsNavSection('应用管理', [
+    OperationsNavItem('应用列表', _build8, id: 'project-list'),
+    OperationsNavItem('应用规则', _build9, id: 'project-settings'),
+  ]),
+  OperationsNavSection('资质管理', [
+    OperationsNavItem('资质列表', _build16, id: 'qualification-list'),
+    OperationsNavItem('资质审核', _build15, id: 'qualification-review'),
+    OperationsNavItem('资质规则', _build23, id: 'qualification-rules'),
   ]),
   OperationsNavSection('API授权', [
-    OperationsNavItem('API令牌', _build14, id: 'api-tokens'),
+    OperationsNavItem('令牌列表', _build14, id: 'api-tokens'),
+    OperationsNavItem('令牌审核', _build20, id: 'token-audit'),
+    OperationsNavItem('令牌规则', _build21, id: 'token-rules'),
   ]),
 ];
 
-Widget _build1(BuildContext _) => const TenantListBody();
-Widget _build2(BuildContext _) => const MemberManageBody();
-Widget _build3(BuildContext _) => const TenantAuditBody();
-Widget _build4(BuildContext _) => const TenantSettingsBody();
-Widget _build5(BuildContext _) => const TeamSpaceBody();
-Widget _build6(BuildContext _) => const TeamRolePermissionsBody();
-Widget _build7(BuildContext _) => const TeamSettingsBody();
-Widget _build8(BuildContext _) => const ProjectListBody();
-Widget _build9(BuildContext _) => const ProjectSettingsBody();
-Widget _build10(BuildContext _) => const SubscriptionBillingBody();
-Widget _build11(BuildContext _) => const SubscriptionOpenAuditBody();
-Widget _build12(BuildContext _) => const SubscriptionChangeAuditBody();
-Widget _build13(BuildContext _) => const SubscriptionCancelAuditBody();
-Widget _build14(BuildContext _) => const ApiTokenBody();
+Widget _build1(BuildContext _, OperationsConsoleData data) =>
+    TenantListBody(store: data.operationsStore);
+Widget _build2(BuildContext _, OperationsConsoleData data) =>
+    MemberManageBody(store: data.operationsStore);
+Widget _build3(BuildContext _, OperationsConsoleData data) =>
+    TenantAuditBody(store: data.operationsStore);
+Widget _build4(BuildContext _, OperationsConsoleData data) =>
+    TenantSettingsBody(store: data.operationsStore);
+Widget _build5(BuildContext _, OperationsConsoleData data) =>
+    TeamSpaceBody(store: data.operationsStore);
+Widget _build6(BuildContext _, OperationsConsoleData _) =>
+    const TeamRolePermissionsBody();
+Widget _build7(BuildContext _, OperationsConsoleData data) =>
+    TeamSettingsBody(store: data.operationsStore);
+Widget _build8(BuildContext _, OperationsConsoleData data) =>
+    ProjectListBody(store: data.operationsStore);
+Widget _build9(BuildContext _, OperationsConsoleData data) =>
+    ProjectSettingsBody(store: data.operationsStore);
+Widget _build10(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionBillingBody(store: data.operationsStore);
+Widget _build11(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionOpenAuditPage(store: data.reviewStore);
+Widget _build12(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionChangeAuditBody(store: data.operationsStore);
+Widget _build13(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionCancelAuditBody(store: data.operationsStore);
+Widget _build14(BuildContext _, OperationsConsoleData data) =>
+    ApiTokenBody(store: data.operationsStore);
+Widget _build15(BuildContext _, OperationsConsoleData data) =>
+    QualificationReviewPage(store: data.reviewStore);
+Widget _build16(BuildContext _, OperationsConsoleData data) =>
+    QualificationListPage(store: data.reviewStore);
+Widget _build17(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionListBody(store: data.operationsStore);
+Widget _build18(BuildContext _, OperationsConsoleData data) =>
+    TenantTaskManagementView(
+      store: TaskManagementStore.shared,
+      tenants: [
+        for (final customer in data.operationsStore.customers) customer.name,
+      ],
+    );
+Widget _build19(BuildContext _, OperationsConsoleData _) =>
+    const ActivityPage(tenantOperations: true);
+Widget _build20(BuildContext _, OperationsConsoleData data) =>
+    TokenAuditBody(store: data.operationsStore);
+Widget _build21(BuildContext _, OperationsConsoleData data) =>
+    TokenRulesBody(store: data.operationsStore);
+Widget _build22(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionRulesBody(store: data.operationsStore);
+Widget _build23(BuildContext _, OperationsConsoleData data) =>
+    QualificationRulesBody(store: data.operationsStore);

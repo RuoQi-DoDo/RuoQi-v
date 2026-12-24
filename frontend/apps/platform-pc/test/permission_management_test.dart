@@ -28,7 +28,7 @@ void main() {
     expect(find.text('工作台'), findsOneWidget);
     expect(find.text('团队管理'), findsOneWidget);
     expect(find.text('系统管理'), findsWidgets);
-    expect(find.text('租户运营'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
     expect(find.text('WMS管理'), findsOneWidget);
 
     // 表格头与默认 系统管理 范围模块
@@ -38,7 +38,7 @@ void main() {
     expect(find.text('查看'), findsOneWidget);
     expect(find.text('编辑'), findsOneWidget);
     expect(find.text('用户列表'), findsWidgets);
-    expect(find.text('租户列表'), findsNothing);
+    expect(find.text('客户列表'), findsNothing);
     expect(tester.takeException(), isNull);
 
     // 筛选到 用户管理 模块
@@ -55,11 +55,11 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('切换工作台 / 团队管理 / 系统管理 / 租户运营 / WMS管理范围', (tester) async {
+  testWidgets('切换工作台 / 团队管理 / 系统管理 / 商业运营 / WMS管理范围', (tester) async {
     await pumpBody(tester, const PermissionsBody());
 
     expect(find.text('用户列表'), findsWidgets);
-    expect(find.text('租户列表'), findsNothing);
+    expect(find.text('客户列表'), findsNothing);
 
     await tester.tap(find.text('工作台'));
     await tester.pumpAndSettle();
@@ -73,23 +73,52 @@ void main() {
     expect(find.text('成员管理'), findsWidgets);
     expect(find.text('工作台首页'), findsNothing);
 
-    await tester.tap(find.text('租户运营'));
+    await tester.tap(find.text('商业运营'));
     await tester.pumpAndSettle();
-    expect(find.text('租户列表'), findsWidgets);
-    expect(find.text('项目列表'), findsWidgets);
+    expect(find.text('客户列表'), findsWidgets);
+    expect(find.text('应用列表'), findsWidgets);
+    expect(find.text('资质列表'), findsWidgets);
     expect(find.text('用户列表'), findsNothing);
+    expect(find.text('订阅列表'), findsWidgets);
+    expect(find.text('订阅审核'), findsWidgets);
+    expect(find.text('任务'), findsWidgets);
+    expect(find.text('动态'), findsWidgets);
+    expect(find.text('令牌列表'), findsWidgets);
+    expect(find.text('令牌审核'), findsWidgets);
+    expect(find.text('令牌规则'), findsWidgets);
+    expect(find.text('客户规则'), findsWidgets);
+    expect(find.text('订阅规则'), findsWidgets);
+    expect(find.text('资质规则'), findsWidgets);
+    expect(find.text('应用入驻审核'), findsNothing);
 
-    // 租户运营范围下按模块筛选
-    await tester.tap(find.widgetWithText(ChoiceChip, '租户'));
+    // 商业运营范围下按模块筛选
+    await tester.tap(find.widgetWithText(ChoiceChip, '协作'));
     await tester.pumpAndSettle();
-    expect(find.text('租户列表'), findsWidgets);
-    expect(find.text('项目列表'), findsNothing);
+    expect(find.text('任务'), findsWidgets);
+    expect(find.text('动态'), findsWidgets);
+    expect(find.text('订阅列表'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '订阅与计费'));
+    await tester.pumpAndSettle();
+    expect(find.text('订阅列表'), findsWidgets);
+    expect(find.text('订阅计费'), findsWidgets);
+    expect(find.text('订阅审核'), findsWidgets);
+    expect(find.text('变更审核'), findsWidgets);
+    expect(find.text('退订审核'), findsWidgets);
+    expect(find.text('应用入驻审核'), findsNothing);
+    expect(find.text('应用列表'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '客户'));
+    await tester.pumpAndSettle();
+    expect(find.text('客户列表'), findsWidgets);
+    expect(find.text('订阅列表'), findsNothing);
+    expect(find.text('订阅计费'), findsNothing);
 
     await tester.tap(find.text('WMS管理'));
     await tester.pumpAndSettle();
     expect(find.text('出库作业'), findsWidgets);
     expect(find.text('入库作业'), findsWidgets);
-    expect(find.text('租户列表'), findsNothing);
+    expect(find.text('客户列表'), findsNothing);
 
     await tester.tap(find.text('系统管理').first);
     await tester.pumpAndSettle();

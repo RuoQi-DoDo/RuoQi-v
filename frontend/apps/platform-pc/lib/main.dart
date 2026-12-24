@@ -5,10 +5,12 @@ import 'package:common/common.dart';
 import 'system/system_settings_dialog.dart';
 import 'appearance.dart';
 import 'bootstrap/data_source.dart';
+import 'console/review/review_store.dart';
 import 'console/shell/application_groups.dart';
 import 'console/shell/platform_sidebar.dart';
 import 'home_page.dart';
 import 'tenant/operations_console_dialog.dart';
+import 'tenant/operations_store.dart';
 import 'wms/wms_console_dialog.dart';
 
 void main() {
@@ -42,6 +44,9 @@ class _PlatformAppState extends State<PlatformApp> {
   late final ValueNotifier<(ThemeMode, Color)> _appearance;
   late GoRouter _router;
   late RuoQiDataSourceSelection _dataSource;
+  late final QualificationStore _qualificationStore;
+  late final PlatformReviewStore _reviewStore;
+  late final OperationsStore _operationsStore;
   final _retiredRouters = <GoRouter>[];
   var _routerGeneration = 0;
 
@@ -51,6 +56,9 @@ class _PlatformAppState extends State<PlatformApp> {
     _appearance = ValueNotifier((_themeMode, _accent));
     _dataSource =
         widget.initialDataSource ?? platformDataSourceFromEnvironment();
+    _qualificationStore = QualificationStore();
+    _reviewStore = PlatformReviewStore(qualificationStore: _qualificationStore);
+    _operationsStore = OperationsStore(qualificationStore: _qualificationStore);
     _router = _createRouter();
   }
 
@@ -61,6 +69,9 @@ class _PlatformAppState extends State<PlatformApp> {
       router.dispose();
     }
     _appearance.dispose();
+    _reviewStore.dispose();
+    _operationsStore.dispose();
+    _qualificationStore.dispose();
     super.dispose();
   }
 
@@ -144,6 +155,8 @@ class _PlatformAppState extends State<PlatformApp> {
                   onItemSelected: (itemId) {
                     context.go('/platform/tenant/$itemId');
                   },
+                  reviewStore: _reviewStore,
+                  operationsStore: _operationsStore,
                   onExit: () =>
                       _leaveRoute(context, fallback: '/platform/workbench'),
                 );
@@ -215,6 +228,8 @@ class _PlatformAppState extends State<PlatformApp> {
           onThemeModeChanged: _setThemeMode,
           accent: accent,
           onAccentChanged: _setAccent,
+          reviewStore: _reviewStore,
+          operationsStore: _operationsStore,
         );
       },
     );

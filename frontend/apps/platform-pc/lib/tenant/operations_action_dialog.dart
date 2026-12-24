@@ -6,8 +6,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
-/// 左侧菜单宽度与顶部导航栏高度（与 运营后台 弹窗布局一致）。
-const _leftMenuWidth = 300.0;
+import 'operations_sidebar.dart';
+
+/// 顶部导航栏高度（与 运营后台 弹窗布局一致）。
 const _topBarHeight = 56.0;
 
 /// 打开主页面功能弹窗。
@@ -41,7 +42,7 @@ Future<void> showOperationsActionDialog(
         return Stack(
           children: [
             Positioned(
-              left: _leftMenuWidth,
+              left: operationsSidebarWidth,
               top: _topBarHeight,
               right: 0,
               bottom: 0,
@@ -87,9 +88,9 @@ Future<void> showOperationsActionDialog(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color:
-                        Theme.of(
-                          context,
-                        ).extension<RuQiThemeExtension>()?.hairlineStrong ??
+                        Theme.of(context)
+                            .extension<RuQiThemeExtension>()
+                            ?.hairlineStrong ??
                         Theme.of(context).colorScheme.outline,
                     width: 1,
                   ),
@@ -110,9 +111,9 @@ Future<void> showOperationsActionDialog(
               child: IconButton(
                 icon: const Icon(Icons.close),
                 color:
-                    Theme.of(
-                      context,
-                    ).extension<RuQiThemeExtension>()?.inkMuted ??
+                    Theme.of(context)
+                        .extension<RuQiThemeExtension>()
+                        ?.inkMuted ??
                     Theme.of(context).colorScheme.onSurfaceVariant,
                 tooltip: '关闭',
                 onPressed: () => Navigator.of(context).pop(),

@@ -1,6 +1,9 @@
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// 平台主控制台左侧导航宽度，其他控制台侧栏复用该尺寸。
+const double platformConsoleSidebarWidth = 208;
+
 enum PlatformConsoleSection {
   workbench('workbench', label: '工作台', icon: Icons.grid_view_rounded),
   tasks('tasks', label: '任务', icon: Icons.assignment_outlined),
@@ -24,6 +27,31 @@ enum PlatformConsoleSection {
   final IconData icon;
 }
 
+class _PlatformSidebarGroup {
+  const _PlatformSidebarGroup(this.label, this.sections);
+
+  final String label;
+  final List<PlatformConsoleSection> sections;
+}
+
+const _platformSidebarGroups = [
+  _PlatformSidebarGroup('业务', [
+    PlatformConsoleSection.tasks,
+    PlatformConsoleSection.activity,
+    PlatformConsoleSection.team,
+  ]),
+  _PlatformSidebarGroup('账号', [
+    PlatformConsoleSection.keys,
+    PlatformConsoleSection.mfa,
+    PlatformConsoleSection.security,
+  ]),
+  _PlatformSidebarGroup('个人', [
+    PlatformConsoleSection.localization,
+    PlatformConsoleSection.theme,
+    PlatformConsoleSection.profile,
+  ]),
+];
+
 /// 平台 console 左侧主导航。
 class PlatformSidebar extends StatelessWidget {
   const PlatformSidebar({
@@ -39,26 +67,51 @@ class PlatformSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final groupColor =
+        theme.extension<RuQiThemeExtension>()?.inkMuted ??
+        colorScheme.onSurfaceVariant;
     return Container(
-      width: 208,
+      width: platformConsoleSidebarWidth,
       decoration: BoxDecoration(
         color: colorScheme.surface,
         border: Border(right: BorderSide(color: colorScheme.outlineVariant)),
       ),
       child: ListView(
-        padding: const EdgeInsets.only(top: RuQiSpacing.md),
+        padding: const EdgeInsets.only(top: 4, bottom: 12),
         children: [
-          for (final section in PlatformConsoleSection.values)
-            _SidebarItem(
-              key: ValueKey('platform-nav-${section.name}'),
-              section: section,
-              selected: section == selected,
-              count: section == PlatformConsoleSection.workbench
-                  ? workbenchCount
-                  : null,
-              onTap: () => onSelected(section),
+          _SidebarItem(
+            key: ValueKey(
+              'platform-nav-${PlatformConsoleSection.workbench.name}',
             ),
+            section: PlatformConsoleSection.workbench,
+            selected: selected == PlatformConsoleSection.workbench,
+            count: workbenchCount,
+            onTap: () => onSelected(PlatformConsoleSection.workbench),
+          ),
+          for (final group in _platformSidebarGroups) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 16, 2),
+              child: Text(
+                group.label,
+                style: zh(
+                  theme.textTheme.labelSmall!.copyWith(
+                    color: groupColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+            for (final section in group.sections)
+              _SidebarItem(
+                key: ValueKey('platform-nav-${section.name}'),
+                section: section,
+                selected: section == selected,
+                onTap: () => onSelected(section),
+              ),
+          ],
         ],
       ),
     );
@@ -108,7 +161,7 @@ class _SidebarItemState extends State<_SidebarItem> {
         curve: RuQiMotion.easeOut,
         margin: const EdgeInsets.symmetric(
           horizontal: RuQiSpacing.sm,
-          vertical: 2,
+          vertical: 1,
         ),
         decoration: BoxDecoration(
           color: background,
@@ -124,7 +177,7 @@ class _SidebarItemState extends State<_SidebarItem> {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: RuQiSpacing.sm,
-                vertical: 10,
+                vertical: 8,
               ),
               child: Row(
                 children: [

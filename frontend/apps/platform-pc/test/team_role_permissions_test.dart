@@ -24,7 +24,7 @@ void main() {
     matching: find.text(label),
   );
 
-  testWidgets('展示租户团队的订阅应用、多个角色和唯一所有者', (tester) async {
+  testWidgets('展示客户团队的订阅应用、多个角色和唯一所有者', (tester) async {
     await pumpBody(tester);
 
     expect(find.text('角色权限'), findsOneWidget);
@@ -56,7 +56,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('切换租户后只展示该租户所属团队的数据', (tester) async {
+  testWidgets('切换客户后只展示该客户所属团队的数据', (tester) async {
     await pumpBody(tester);
 
     final tenantSearch = find.byKey(const ValueKey('tenant-星云科技有限公司'));

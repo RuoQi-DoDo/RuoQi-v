@@ -11,6 +11,7 @@ import 'console/team/data/team_fixtures.dart';
 import 'console/team/management/team_management_dialog.dart';
 import 'console/team/management/team_management_page.dart';
 import 'console/team/models/team_models.dart';
+import 'console/workspace_store.dart';
 import 'home_page.dart';
 
 void main() {
@@ -44,6 +45,8 @@ class _BusinessAppState extends State<BusinessApp> {
   late final ValueNotifier<(ThemeMode, Color)> _appearance;
   late GoRouter _router;
   late RuoQiDataSourceSelection _dataSource;
+  late final QualificationStore _qualificationStore;
+  late final BusinessConsoleStore _consoleStore;
   final _retiredRouters = <GoRouter>[];
   var _routerGeneration = 0;
 
@@ -53,6 +56,10 @@ class _BusinessAppState extends State<BusinessApp> {
     _appearance = ValueNotifier((_themeMode, _accent));
     _dataSource =
         widget.initialDataSource ?? businessDataSourceFromEnvironment();
+    _qualificationStore = QualificationStore();
+    _consoleStore = BusinessConsoleStore(
+      qualificationStore: _qualificationStore,
+    );
     _router = _createRouter();
   }
 
@@ -63,6 +70,8 @@ class _BusinessAppState extends State<BusinessApp> {
       router.dispose();
     }
     _appearance.dispose();
+    _consoleStore.dispose();
+    _qualificationStore.dispose();
     super.dispose();
   }
 
@@ -127,7 +136,7 @@ class _BusinessAppState extends State<BusinessApp> {
                     onTeamManagementSelected: () {
                       context.go(
                         '/business/team-manage/projects/'
-                        '${initialTeams.first.id}',
+                        '${_consoleStore.teams.first.id}',
                       );
                     },
                     onExit: () =>
@@ -140,10 +149,12 @@ class _BusinessAppState extends State<BusinessApp> {
               path: '$teamManagementRouteId/:tab/:teamId',
               pageBuilder: (context, state) {
                 final teamId = state.pathParameters['teamId'];
-                final teamIndex = initialTeams.indexWhere(
-                  (team) => team.id == teamId,
-                );
+                final teams = _consoleStore.teams;
+                final teamIndex = teams.indexWhere((team) => team.id == teamId);
                 final safeTeamIndex = teamIndex < 0 ? 0 : teamIndex;
+                final activeTeamId = teams.isEmpty
+                    ? initialTeams.first.id
+                    : teams[safeTeamIndex].id;
                 final tab = teamManagementTabIndex(
                   state.pathParameters['tab'] ?? 'projects',
                 );
@@ -152,11 +163,12 @@ class _BusinessAppState extends State<BusinessApp> {
                   child: TeamManagementRoutePage(
                     initialTab: tab,
                     initialTeamIndex: safeTeamIndex,
+                    consoleStore: _consoleStore,
                     onTabSelected: (nextTab) {
                       context.go(
                         '/business/team-manage/'
                         '${teamManagementTabRouteId(nextTab)}/'
-                        '${initialTeams[safeTeamIndex].id}',
+                        '$activeTeamId',
                       );
                     },
                     onTeamSelected: (team) {
@@ -220,6 +232,7 @@ class _BusinessAppState extends State<BusinessApp> {
           onManageTeam: (TeamItem team) {
             context.go('/business/team-manage/projects/${team.id}');
           },
+          consoleStore: _consoleStore,
           themeMode: themeMode,
           onThemeModeChanged: _setThemeMode,
           accent: accent,

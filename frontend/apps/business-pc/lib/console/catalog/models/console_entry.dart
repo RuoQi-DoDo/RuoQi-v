@@ -71,6 +71,28 @@ final class ConsoleAppEntry extends ConsoleEntry {
 
   final String dialogTitle;
   final Widget Function() builder;
+
+  ConsoleAppEntry copyWith({
+    String? title,
+    String? subtitle,
+    ConsoleEntryNotice? notice,
+  }) {
+    return ConsoleAppEntry(
+      id: id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      icon: icon,
+      accent: accent,
+      tag: tag,
+      status: status,
+      role: role,
+      notice: notice ?? this.notice,
+      ownerLabel: ownerLabel,
+      menuItems: menuItems,
+      dialogTitle: dialogTitle,
+      builder: builder,
+    );
+  }
 }
 
 final class ProjectEntry extends ConsoleEntry {
@@ -100,4 +122,30 @@ final class ProjectEntry extends ConsoleEntry {
 
   @override
   final bool locked;
+
+  ProjectEntry copyWith({
+    String? title,
+    String? subtitle,
+    ConsoleEntryNotice? notice,
+    bool? locked,
+  }) {
+    return ProjectEntry(
+      id: id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      icon: icon,
+      accent: accent,
+      tag: tag,
+      status: status,
+      role: role,
+      notice: notice ?? this.notice,
+      ownerLabel: ownerLabel,
+      menuItems: menuItems,
+      workspace: workspace,
+      environment: environment,
+      edition: edition,
+      authorized: authorized,
+      locked: locked ?? this.locked,
+    );
+  }
 }

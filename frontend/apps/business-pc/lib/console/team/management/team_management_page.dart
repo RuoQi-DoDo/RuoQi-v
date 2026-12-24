@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
 import '../../account_widgets.dart';
-import '../data/team_fixtures.dart';
+import '../../workspace_store.dart';
 import '../models/team_models.dart';
 import 'dialogs/invite_member_dialog.dart';
 import 'tabs/api_keys_tab.dart';
@@ -44,12 +44,14 @@ class TeamManagementPage extends StatefulWidget {
     this.initialTeamIndex = 0,
     this.onTabSelected,
     this.onTeamSelected,
+    this.consoleStore,
   });
 
   final int initialTab;
   final int initialTeamIndex;
   final ValueChanged<int>? onTabSelected;
   final ValueChanged<TeamItem>? onTeamSelected;
+  final BusinessConsoleStore? consoleStore;
 
   @override
   State<TeamManagementPage> createState() => _TeamManagementPageState();
@@ -57,15 +59,57 @@ class TeamManagementPage extends StatefulWidget {
 
 class _TeamManagementPageState extends State<TeamManagementPage> {
   late int _tab;
-  late int _selectedTeamIndex;
-  late final List<TeamMember> _members = List.of(initialMembers);
-  late final List<TeamRole> _roles = List.of(initialRoles);
+  late BusinessConsoleStore _store;
+  late bool _ownsStore;
+  String? _selectedTeamId;
 
   @override
   void initState() {
     super.initState();
     _tab = widget.initialTab;
-    _selectedTeamIndex = widget.initialTeamIndex;
+    _ownsStore = widget.consoleStore == null;
+    _store = widget.consoleStore ?? BusinessConsoleStore();
+    _selectInitialTeam();
+  }
+
+  @override
+  void didUpdateWidget(covariant TeamManagementPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.consoleStore != widget.consoleStore) {
+      if (_ownsStore) _store.dispose();
+      _ownsStore = widget.consoleStore == null;
+      _store = widget.consoleStore ?? BusinessConsoleStore();
+      _selectInitialTeam();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsStore) _store.dispose();
+    super.dispose();
+  }
+
+  void _selectInitialTeam() {
+    if (_store.teams.isEmpty) {
+      _selectedTeamId = null;
+      return;
+    }
+    final index = widget.initialTeamIndex.clamp(0, _store.teams.length - 1);
+    _selectedTeamId = _store.teams[index].id;
+    _store.ensureTeamWorkspace(_selectedTeamId!);
+  }
+
+  TeamItem? get _selectedTeam {
+    if (_store.teams.isEmpty) return null;
+    return _store.teams.firstWhere(
+      (team) => team.id == _selectedTeamId,
+      orElse: () => _store.teams.first,
+    );
+  }
+
+  int _selectedTeamIndex(List<TeamItem> teams, TeamItem current) {
+    final index = teams.indexWhere((team) => team.id == current.id);
+    return index < 0 ? 0 : index;
   }
 
   void _selectTab(int value) {
@@ -74,60 +118,85 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
   }
 
   void _selectTeam(int index) {
-    setState(() => _selectedTeamIndex = index);
-    widget.onTeamSelected?.call(initialTeams[index]);
+    if (index < 0 || index >= _store.teams.length) return;
+    final team = _store.teams[index];
+    setState(() => _selectedTeamId = team.id);
+    _store.ensureTeamWorkspace(team.id);
+    widget.onTeamSelected?.call(team);
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TeamManagementSidebar(
-          selected: _tab,
-          teams: initialTeams,
-          selectedTeamIndex: _selectedTeamIndex,
-          onTeamSelected: _selectTeam,
-          onSelected: _selectTab,
-          onCloneMembers: () => _showCloneMembers(context),
-          onCleanInvites: () => showAccountToast(context, '已清理 3 个过期邀请链接'),
-          onTransfer: () => _showTransferTeam(context),
-          onDissolve: () => _confirmDissolve(context),
-        ),
-        Expanded(
-          child: ColoredBox(
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final team = _selectedTeam;
+        if (team == null) {
+          return ColoredBox(
             color: theme.colorScheme.surface,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AccountPageHeader(
-                    title: _tabTitle,
-                    description: _tabDescription,
-                    actions: _pageActions(context),
+            child: const AccountEmptyState(
+              icon: Icons.groups_outlined,
+              title: '暂无可管理团队',
+              description: '请先新建团队，再配置项目、成员和角色权限。',
+            ),
+          );
+        }
+        _store.ensureTeamWorkspace(team.id);
+        final selectedIndex = _selectedTeamIndex(_store.teams, team);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TeamManagementSidebar(
+              selected: _tab,
+              teams: _store.teams,
+              selectedTeamIndex: selectedIndex,
+              onTeamSelected: _selectTeam,
+              onSelected: _selectTab,
+              onCloneMembers: () => _showCloneMembers(context, team),
+              onCleanInvites: () => showAccountToast(context, '已清理当前团队的过期邀请链接'),
+              onTransfer: () => _showTransferTeam(context, team),
+              onDissolve: () => _confirmDissolve(context, team),
+            ),
+            Expanded(
+              child: ColoredBox(
+                color: theme.colorScheme.surface,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AccountPageHeader(
+                        title: _tabTitle,
+                        description: _tabDescription,
+                        actions: _pageActions(context, team),
+                      ),
+                      const SizedBox(height: RuQiSpacing.lg),
+                      AnimatedSwitcher(
+                        duration: RuQiMotion.resolve(
+                          context,
+                          RuQiMotion.normal,
+                        ),
+                        switchInCurve: RuQiMotion.easeOut,
+                        layoutBuilder: (currentChild, previousChildren) =>
+                            Stack(
+                              fit: StackFit.passthrough,
+                              alignment: Alignment.topLeft,
+                              children: [...previousChildren, ?currentChild],
+                            ),
+                        child: KeyedSubtree(
+                          key: ValueKey('$_tab-${team.id}'),
+                          child: _tabContent(context, team),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: RuQiSpacing.lg),
-                  AnimatedSwitcher(
-                    duration: RuQiMotion.resolve(context, RuQiMotion.normal),
-                    switchInCurve: RuQiMotion.easeOut,
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      fit: StackFit.passthrough,
-                      alignment: Alignment.topLeft,
-                      children: [...previousChildren, ?currentChild],
-                    ),
-                    child: KeyedSubtree(
-                      key: ValueKey(_tab),
-                      child: _tabContent(context),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 
@@ -153,49 +222,66 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
     _ => '团队下面的所有项目展示在这里。',
   };
 
-  List<Widget> _pageActions(BuildContext context) {
+  List<Widget> _pageActions(BuildContext context, TeamItem team) {
     if (_tab == 0) {
       return [
         AccountPrimaryButton(
           label: '新项目',
           icon: Icons.add_rounded,
-          onPressed: () => _createProject(context),
+          onPressed: () => _createProject(context, team),
         ),
       ];
     }
     return const [];
   }
 
-  Widget _tabContent(BuildContext context) {
+  Widget _tabContent(BuildContext context, TeamItem team) {
     return switch (_tab) {
-      0 => ProjectsTab(onCreate: () => _createProject(context)),
-      1 => const TeamApplicationsTab(),
+      0 => ProjectsTab(
+        projects: List.of(_store.projectsFor(team.id)),
+        onCreate: () => _createProject(context, team),
+        onOpenProject: (project, action) =>
+            _openProject(context, team, project, action),
+      ),
+      1 => TeamApplicationsTab(
+        applications: _store.applicationsFor(team.id),
+        onApprove: (record) => _resolveApplication(context, team, record, true),
+        onReject: (record) => _resolveApplication(context, team, record, false),
+      ),
       2 => ApprovalTab(
-        onApprove: () => _handleApproval(context, true),
-        onReject: () => _handleApproval(context, false),
+        approvals: _store.approvalsFor(team.id),
+        onApprove: (record) => _handleApproval(context, team, record, true),
+        onReject: (record) => _handleApproval(context, team, record, false),
       ),
       3 => RolesTab(
-        roles: _roles,
-        onCreate: () => _createRole(context),
-        onEdit: () => _editRole(context),
-        onDelete: () => _deleteRole(context),
+        roles: _store.rolesFor(team.id),
+        onCreate: () => _createRole(context, team),
+        onEdit: (role) => _editRole(context, team, role),
+        onDelete: (role) => _deleteRole(context, team, role),
         onSave: () => showAccountToast(context, '角色权限已保存'),
       ),
       4 => const TeamApiKeysTab(),
       5 => MembersTab(
-        members: _members,
-        onInvite: () => _inviteMember(context),
-        onEdit: (member) => _editMember(context, member),
-        onRemove: (member) => _removeMember(context, member),
+        members: _store.membersFor(team.id),
+        onInvite: () => _inviteMember(context, team),
+        onEdit: (member) => _editMember(context, team, member),
+        onRemove: (member) => _removeMember(context, team, member),
         onRotateKey: () => _rotateTeamKey(context),
-        onJoinRequest: () => _showJoinRequest(context),
+        onJoinRequest: () => _showJoinRequest(context, team),
+        onEditProjects: (member) => _editMemberProjects(context, team, member),
       ),
-      6 => const TeamSettingsTab(),
+      6 => TeamSettingsTab(
+        key: ValueKey('team-settings-${team.id}'),
+        team: team,
+        initialDescription: _store.teamDescriptionFor(team.id),
+        onSave: (name, description) =>
+            _saveTeamSettings(context, team, name, description),
+      ),
       _ => const SizedBox.shrink(),
     };
   }
 
-  Future<void> _createProject(BuildContext context) async {
+  Future<void> _createProject(BuildContext context, TeamItem team) async {
     final name = await _showTextForm(
       context,
       title: '新建项目',
@@ -203,25 +289,116 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
       hint: '例如：TospinoMall · 加纳',
       confirmLabel: '创建项目',
     );
-    if (name != null && context.mounted) {
-      showAccountToast(context, '项目 $name 已创建');
-    }
+    if (name == null || !mounted || !context.mounted) return;
+    _store.createTeamProject(team.id, name: name);
+    showAccountToast(context, '项目 $name 已创建');
   }
 
-  Future<void> _handleApproval(BuildContext context, bool approve) async {
+  void _openProject(
+    BuildContext context,
+    TeamItem team,
+    BusinessTeamProjectRecord project,
+    String action,
+  ) {
+    if (action == '角色权限') {
+      _selectTab(3);
+      return;
+    }
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${project.name} · $action'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AccountInfoRow(
+                icon: Icons.storefront_outlined,
+                title: project.platform,
+                description: '${project.region} · ${project.status}',
+              ),
+              AccountInfoRow(
+                icon: Icons.business_outlined,
+                title: project.merchant,
+                description: project.owner,
+              ),
+              AccountInfoRow(
+                icon: Icons.groups_outlined,
+                title: project.members,
+                description: '所属团队：${team.name}',
+              ),
+              const SizedBox(height: RuQiSpacing.sm),
+              Text(
+                '当前原型会保留项目与成员状态；点击下方按钮模拟进入对应端。',
+                style: Theme.of(dialogContext).textTheme.bodySmall
+                    ?.copyWith(color: accountMuted(dialogContext)),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('关闭'),
+          ),
+          AccountPrimaryButton(
+            label: '打开$action',
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              showAccountToast(
+                context,
+                '已打开 ${team.name} · ${project.name} · $action',
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _resolveApplication(
+    BuildContext context,
+    TeamItem team,
+    BusinessTeamApplicationRecord record,
+    bool approve,
+  ) async {
     final confirmed = await showAccountConfirmDialog(
       context,
-      title: approve ? '同意申请' : '拒绝申请',
-      message: approve ? '同意后，该账号将加入团队并继承“普通成员”角色。' : '拒绝后，申请记录将保留，申请人可以重新提交。',
+      title: approve ? '同意团队申请' : '拒绝团队申请',
+      message: approve
+          ? '同意后，${record.applicant} 将加入 ${team.name} 并继承“普通成员”角色。'
+          : '拒绝后，申请记录会保留并标记为已拒绝。',
       confirmLabel: approve ? '同意' : '拒绝',
       danger: !approve,
     );
-    if (confirmed && context.mounted) {
-      showAccountToast(context, approve ? '已同意加入申请' : '已拒绝加入申请');
-    }
+    if (!confirmed || !mounted || !context.mounted) return;
+    _store.resolveTeamApplication(team.id, record.id, approved: approve);
+    showAccountToast(context, approve ? '已同意团队申请' : '已拒绝团队申请');
   }
 
-  Future<void> _createRole(BuildContext context) async {
+  Future<void> _handleApproval(
+    BuildContext context,
+    TeamItem team,
+    BusinessTeamApprovalRecord record,
+    bool approve,
+  ) async {
+    final confirmed = await showAccountConfirmDialog(
+      context,
+      title: approve ? '同意申请' : '拒绝申请',
+      message: approve
+          ? '同意后，${record.applicant} 将加入 ${team.name} 并继承“普通成员”角色。'
+          : '拒绝后，申请记录将保留，申请人可以重新提交。',
+      confirmLabel: approve ? '同意' : '拒绝',
+      danger: !approve,
+    );
+    if (!confirmed || !mounted || !context.mounted) return;
+    _store.resolveTeamApproval(team.id, record.id, approved: approve);
+    showAccountToast(context, approve ? '已同意加入申请' : '已拒绝加入申请');
+  }
+
+  Future<void> _createRole(BuildContext context, TeamItem team) async {
     final name = await _showTextForm(
       context,
       title: '创建角色',
@@ -229,57 +406,74 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
       hint: '例如：项目管理员',
       confirmLabel: '创建角色',
     );
-    if (name != null && context.mounted) {
-      _roles.insert(0, TeamRole(name, 0, '自定义角色'));
-      setState(() {});
-      showAccountToast(context, '角色 $name 已创建');
-    }
+    if (name == null || !mounted || !context.mounted) return;
+    _store.createTeamRole(team.id, name: name);
+    showAccountToast(context, '角色 $name 已创建');
   }
 
-  Future<void> _editRole(BuildContext context) async {
+  Future<void> _editRole(
+    BuildContext context,
+    TeamItem team,
+    TeamRole role,
+  ) async {
     final name = await _showTextForm(
       context,
       title: '编辑角色',
       label: '角色名称',
-      hint: '项目管理员',
+      hint: role.name,
+      initialValue: role.name,
       confirmLabel: '保存',
     );
-    if (name != null && context.mounted) showAccountToast(context, '角色名称已更新');
+    if (name == null || !mounted || !context.mounted) return;
+    _store.updateTeamRole(team.id, role.name, name: name);
+    showAccountToast(context, '角色名称已更新');
   }
 
-  Future<void> _deleteRole(BuildContext context) async {
+  Future<void> _deleteRole(
+    BuildContext context,
+    TeamItem team,
+    TeamRole role,
+  ) async {
+    if (role.name == '所有者' || role.name == '管理员') {
+      showAccountToast(context, '${role.name} 为系统角色，不能删除');
+      return;
+    }
     final confirmed = await showAccountConfirmDialog(
       context,
       title: '删除角色组',
-      message: '删除后，使用该角色的成员将失去对应权限。此操作不可撤销。',
+      message: '删除 ${role.name} 后，使用该角色的成员将失去对应权限。此操作不可撤销。',
       confirmLabel: '删除',
       danger: true,
     );
-    if (confirmed && context.mounted) showAccountToast(context, '角色组已删除');
+    if (!confirmed || !mounted || !context.mounted) return;
+    _store.deleteTeamRole(team.id, role.name);
+    showAccountToast(context, '角色组已删除');
   }
 
-  Future<void> _inviteMember(BuildContext context) async {
+  Future<void> _inviteMember(BuildContext context, TeamItem team) async {
     final result = await showDialog<InviteMemberValue>(
       context: context,
       builder: (_) => const InviteMemberDialog(),
     );
     if (result == null || !mounted || !context.mounted) return;
-    setState(() {
-      _members.insert(
-        0,
-        TeamMember(
-          name: result.email.split('@').first,
-          email: result.email,
-          role: result.role,
-          status: '等待接受',
-          projectCount: 0,
-        ),
-      );
-    });
+    _store.addTeamMember(
+      team.id,
+      TeamMember(
+        name: result.email.split('@').first,
+        email: result.email,
+        role: result.role,
+        status: '等待接受',
+        projectCount: 0,
+      ),
+    );
     showAccountToast(context, '邀请已发送至 ${result.email}');
   }
 
-  Future<void> _editMember(BuildContext context, TeamMember member) async {
+  Future<void> _editMember(
+    BuildContext context,
+    TeamItem team,
+    TeamMember member,
+  ) async {
     final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -307,23 +501,110 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
         ],
       ),
     );
-    if (result != null && context.mounted) {
-      showAccountToast(context, '${member.name} 的角色已更新为 $result');
-    }
+    if (result == null || !mounted || !context.mounted) return;
+    _store.updateTeamMember(team.id, member.email, role: result);
+    showAccountToast(context, '${member.name} 的角色已更新为 $result');
   }
 
-  Future<void> _removeMember(BuildContext context, TeamMember member) async {
+  Future<void> _removeMember(
+    BuildContext context,
+    TeamItem team,
+    TeamMember member,
+  ) async {
+    if (member.role == '所有者') {
+      showAccountToast(context, '团队所有者不能被移除');
+      return;
+    }
     final confirmed = await showAccountConfirmDialog(
       context,
       title: '移除成员',
-      message: '确定将 ${member.name} 从团队移除吗？',
+      message: '确定将 ${member.name} 从 ${team.name} 移除吗？',
       confirmLabel: '移除',
       danger: true,
     );
-    if (confirmed && context.mounted) {
-      setState(() => _members.remove(member));
-      showAccountToast(context, '已移除 ${member.name}');
-    }
+    if (!confirmed || !mounted || !context.mounted) return;
+    _store.removeTeamMember(team.id, member.email);
+    showAccountToast(context, '已移除 ${member.name}');
+  }
+
+  void _editMemberProjects(
+    BuildContext context,
+    TeamItem team,
+    TeamMember member,
+  ) {
+    final projects = _store.projectsFor(team.id);
+    final selected = <String>{
+      for (final (index, project) in projects.indexed)
+        if (index < member.projectCount) project.id,
+    };
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('设置 ${member.name} 的参与项目'),
+          content: SizedBox(
+            width: 520,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 420),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final project in projects)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: Text(project.name),
+                      subtitle: Text(project.platform),
+                      value: selected.contains(project.id),
+                      onChanged: (checked) {
+                        setDialogState(() {
+                          if (checked == true) {
+                            selected.add(project.id);
+                          } else {
+                            selected.remove(project.id);
+                          }
+                        });
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('取消'),
+            ),
+            AccountPrimaryButton(
+              label: '保存项目',
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _store.updateTeamMember(
+                  team.id,
+                  member.email,
+                  projectCount: selected.length,
+                );
+                showAccountToast(
+                  context,
+                  '${member.name} 已参与 ${selected.length} 个项目',
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _saveTeamSettings(
+    BuildContext context,
+    TeamItem team,
+    String name,
+    String description,
+  ) {
+    _store.updateTeam(team.id, name: name, description: description);
+    showAccountToast(context, '团队设置已保存');
   }
 
   Future<void> _rotateTeamKey(BuildContext context) async {
@@ -334,49 +615,48 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
       confirmLabel: '轮换密钥',
       danger: true,
     );
-    if (confirmed && context.mounted) {
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('新团队密钥'),
-          content: const SelectableText(
-            'team_sk_5f8b3d2a7c0e4b1f9d84a6c2e3107f62',
-            style: RuQiTextStyles.mono,
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('已复制'),
-            ),
-          ],
+    if (!confirmed || !mounted || !context.mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('新团队密钥'),
+        content: const SelectableText(
+          'team_sk_5f8b3d2a7c0e4b1f9d84a6c2e3107f62',
+          style: RuQiTextStyles.mono,
         ),
-      );
-    }
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('已复制'),
+          ),
+        ],
+      ),
+    );
   }
 
-  void _showJoinRequest(BuildContext context) {
+  void _showJoinRequest(BuildContext context, TeamItem team) {
+    var teamKey = '';
+    var note = '';
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('申请加入团队'),
-        content: const SizedBox(
+        content: SizedBox(
           width: 460,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
-                decoration: InputDecoration(
-                  labelText: '团队 ID 或邀请链接',
-                  hintText: '粘贴团队 ID / 邀请链接',
-                ),
+              RuQiTextField(
+                label: '团队 ID 或邀请链接',
+                hintText: '粘贴团队 ID / 邀请链接',
+                onChanged: (value) => teamKey = value,
               ),
-              SizedBox(height: RuQiSpacing.md),
-              TextField(
+              const SizedBox(height: RuQiSpacing.md),
+              RuQiTextField(
+                label: '申请说明',
+                hintText: '简要说明你的身份和申请原因',
                 maxLines: 3,
-                decoration: InputDecoration(
-                  labelText: '申请说明',
-                  hintText: '简要说明你的身份和申请原因',
-                ),
+                onChanged: (value) => note = value,
               ),
             ],
           ),
@@ -389,8 +669,12 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
           AccountPrimaryButton(
             label: '提交申请',
             onPressed: () {
+              if (teamKey.trim().isEmpty || note.trim().isEmpty) {
+                showAccountToast(dialogContext, '请填写团队标识和申请说明');
+                return;
+              }
               Navigator.of(dialogContext).pop();
-              showAccountToast(context, '申请已提交，等待团队管理员审核');
+              showAccountToast(context, '申请已提交，等待目标团队管理员审核');
             },
           ),
         ],
@@ -398,65 +682,107 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
     );
   }
 
-  void _showCloneMembers(BuildContext context) {
+  void _showCloneMembers(BuildContext context, TeamItem team) {
+    final targets = _store.teams
+        .where((item) => item.id != team.id)
+        .toList(growable: false);
+    if (targets.isEmpty) {
+      showAccountToast(context, '没有可克隆到的其它团队');
+      return;
+    }
+    var targetId = targets.first.id;
+    var syncRoles = true;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('克隆成员 · ${team.name}'),
+          content: SizedBox(
+            width: 440,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RuQiSelectField<String>(
+                  value: targetId,
+                  label: '目标团队',
+                  options: [
+                    for (final target in targets)
+                      RuQiSelectOption(value: target.id, label: target.name),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => targetId = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: RuQiSpacing.sm),
+                CheckboxListTile(
+                  value: syncRoles,
+                  onChanged: (value) =>
+                      setDialogState(() => syncRoles = value ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('同步成员角色'),
+                  subtitle: const Text('目标团队中已有的成员不会重复添加'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('取消'),
+            ),
+            AccountPrimaryButton(
+              label: '开始克隆',
+              onPressed: () {
+                final target = targets.firstWhere(
+                  (item) => item.id == targetId,
+                );
+                final existing = _store
+                    .membersFor(target.id)
+                    .map((member) => member.email)
+                    .toSet();
+                var added = 0;
+                for (final member in _store.membersFor(team.id)) {
+                  if (existing.contains(member.email)) continue;
+                  _store.addTeamMember(
+                    target.id,
+                    TeamMember(
+                      name: member.name,
+                      email: member.email,
+                      role: syncRoles ? member.role : '普通成员',
+                      status: '等待接受',
+                      projectCount: 0,
+                    ),
+                  );
+                  added++;
+                }
+                Navigator.of(dialogContext).pop();
+                showAccountToast(
+                  context,
+                  added == 0 ? '目标团队已包含全部成员' : '已克隆 $added 名成员到 ${target.name}',
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showTransferTeam(BuildContext context, TeamItem team) {
+    var email = '';
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('克隆成员到其它团队'),
+        title: Text('移交 ${team.name}'),
         content: SizedBox(
           width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: '苏州团队',
-                decoration: const InputDecoration(labelText: '目标团队'),
-                items: const [
-                  DropdownMenuItem(value: '苏州团队', child: Text('苏州团队')),
-                  DropdownMenuItem(value: '柳州团队', child: Text('柳州团队')),
-                ],
-                onChanged: null,
-              ),
-              const SizedBox(height: RuQiSpacing.md),
-              const CheckboxListTile(
-                value: true,
-                onChanged: null,
-                contentPadding: EdgeInsets.zero,
-                title: Text('同步成员角色'),
-                subtitle: Text('目标团队已存在的成员不会被重复添加'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
-          ),
-          AccountPrimaryButton(
-            label: '开始克隆',
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              showAccountToast(context, '成员已克隆到目标团队');
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showTransferTeam(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('移交团队'),
-        content: const SizedBox(
-          width: 440,
-          child: TextField(
-            decoration: InputDecoration(
-              labelText: '接收人邮箱',
-              hintText: 'owner@example.com',
-            ),
+          child: RuQiTextField(
+            label: '接收人邮箱',
+            isRequired: true,
+            hintText: 'owner@example.com',
+            onChanged: (value) => email = value,
           ),
         ),
         actions: [
@@ -467,8 +793,13 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
           AccountPrimaryButton(
             label: '发送移交确认',
             onPressed: () {
+              final target = email.trim();
+              if (!target.contains('@')) {
+                showAccountToast(dialogContext, '请输入有效邮箱');
+                return;
+              }
               Navigator.of(dialogContext).pop();
-              showAccountToast(context, '团队移交确认已发送');
+              showAccountToast(context, '团队移交确认已发送至 $target');
             },
           ),
         ],
@@ -476,15 +807,25 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
     );
   }
 
-  Future<void> _confirmDissolve(BuildContext context) async {
+  Future<void> _confirmDissolve(BuildContext context, TeamItem team) async {
+    if (_store.teams.length <= 1) {
+      showAccountToast(context, '至少需要保留一个团队');
+      return;
+    }
     final confirmed = await showAccountConfirmDialog(
       context,
       title: '解散团队',
-      message: '解散后团队应用、成员关系和项目关联将无法恢复。请输入团队名称确认。',
+      message: '解散 ${team.name} 后，团队项目、成员和角色权限将无法恢复。',
       confirmLabel: '解散团队',
       danger: true,
     );
-    if (confirmed && context.mounted) showAccountToast(context, '团队解散申请已提交');
+    if (!confirmed || !mounted || !context.mounted) return;
+    _store.leaveTeam(team.id);
+    final next = _store.teams.first;
+    setState(() => _selectedTeamId = next.id);
+    _store.ensureTeamWorkspace(next.id);
+    showAccountToast(context, '团队 ${team.name} 已解散');
+    widget.onTeamSelected?.call(next);
   }
 
   Future<String?> _showTextForm(
@@ -493,18 +834,20 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
     required String label,
     required String hint,
     required String confirmLabel,
+    String initialValue = '',
   }) {
-    final controller = TextEditingController();
+    var value = initialValue;
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
         content: SizedBox(
           width: 420,
-          child: TextField(
-            controller: controller,
+          child: TextFormField(
             autofocus: true,
+            initialValue: initialValue,
             decoration: InputDecoration(labelText: label, hintText: hint),
+            onChanged: (next) => value = next,
           ),
         ),
         actions: [
@@ -515,16 +858,16 @@ class _TeamManagementPageState extends State<TeamManagementPage> {
           AccountPrimaryButton(
             label: confirmLabel,
             onPressed: () {
-              final value = controller.text.trim();
-              if (value.isEmpty) {
+              final next = value.trim();
+              if (next.isEmpty) {
                 showAccountToast(dialogContext, '$label不能为空');
                 return;
               }
-              Navigator.of(dialogContext).pop(value);
+              Navigator.of(dialogContext).pop(next);
             },
           ),
         ],
       ),
-    ).whenComplete(controller.dispose);
+    );
   }
 }

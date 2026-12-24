@@ -1,7 +1,10 @@
 library;
 
+export 'src/activity_feed.dart';
 export 'src/app_badge.dart';
+export 'src/access_credentials.dart';
 export 'src/brand_mark.dart';
+export 'src/qualifications.dart';
 export 'src/console_top_bar.dart';
 export 'src/console_content_theme.dart';
 export 'src/data_source.dart';
@@ -15,6 +18,9 @@ export 'src/form_fields.dart';
 export 'src/localization_settings.dart';
 export 'src/theme_switch.dart';
 export 'src/task_management.dart';
+export 'src/tenant_application_access.dart';
+export 'src/tenant_context.dart';
+export 'src/tenant_console_linkage.dart';
 export 'src/user_menu.dart';
 export 'src/theme/buttons.dart';
 export 'src/theme/colors.dart';

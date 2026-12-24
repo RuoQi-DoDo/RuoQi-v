@@ -72,6 +72,7 @@ class _ConsoleAppDialogViewState extends State<_ConsoleAppDialogView> {
           ConsoleTopBar(
             title: _app.dialogTitle,
             brandLabel: 'RuoQi-Business',
+            exitTooltip: '返回工作台',
             appLabels: labels,
             selectedAppIndex: _index,
             onAppSelected: canSwitch ? _selectApp : null,
@@ -135,6 +136,7 @@ class ConsoleAppRoutePage extends StatelessWidget {
           ConsoleTopBar(
             title: app.dialogTitle,
             brandLabel: 'RuoQi-Business',
+            exitTooltip: '返回工作台',
             appLabels: labels,
             selectedAppIndex: initialIndex,
             onAppSelected: (index) {

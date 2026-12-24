@@ -4,7 +4,7 @@ import 'package:common/common.dart';
 enum PlatformDataDomain {
   console('console', '账户与团队'),
   system('system', '系统管理'),
-  operations('operations', '租户运营'),
+  operations('operations', '商业运营'),
   wms('wms', 'WMS 管理');
 
   const PlatformDataDomain(this.id, this.label);
@@ -16,7 +16,7 @@ enum PlatformDataDomain {
 const platformDataSourceDomains = <RuoQiDataSourceDomain>[
   RuoQiDataSourceDomain(id: 'console', label: '账户与团队', apiAvailable: false),
   RuoQiDataSourceDomain(id: 'system', label: '系统管理', apiAvailable: false),
-  RuoQiDataSourceDomain(id: 'operations', label: '租户运营', apiAvailable: false),
+  RuoQiDataSourceDomain(id: 'operations', label: '商业运营', apiAvailable: false),
   RuoQiDataSourceDomain(id: 'wms', label: 'WMS 管理', apiAvailable: false),
 ];
 
