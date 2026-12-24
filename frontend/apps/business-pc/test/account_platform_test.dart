@@ -28,16 +28,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('WMS 货主端'), findsOneWidget);
-    expect(find.text('我的订阅'), findsWidgets);
+    expect(find.text('工作台'), findsWidgets);
     expect(find.text('B2B · 专业版'), findsWidgets);
     expect(find.text('TosERP'), findsOneWidget);
     expect(find.text('创建'), findsNothing);
 
-    final recordsButton = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, '申请记录'),
-    );
-    final foreground = recordsButton.style?.foregroundColor?.resolve({});
-    expect(foreground, const Color(0xFF9333EA));
+    final enterLabel = tester.widget<Text>(find.text('进入').first);
+    expect(enterLabel.style?.color, const Color(0xFF9333EA));
     expect(tester.takeException(), isNull);
   });
 

@@ -9,7 +9,6 @@ import '../catalog/widgets/console_app_dialog.dart';
 import '../catalog/widgets/console_entry_card.dart';
 import '../team/management/team_management_dialog.dart';
 import '../workspace_store.dart';
-import 'widgets/application_records_view.dart';
 
 class ParticipationPage extends StatefulWidget {
   const ParticipationPage({
@@ -36,9 +35,6 @@ class ParticipationPage extends StatefulWidget {
 }
 
 class _ParticipationPageState extends State<ParticipationPage> {
-  String _filter = '全部';
-  bool _showApplicationRecords = false;
-
   @override
   void initState() {
     super.initState();
@@ -104,15 +100,6 @@ class _ParticipationPageState extends State<ParticipationPage> {
     ];
   }
 
-  List<ProjectEntry> get _visibleProjects {
-    return switch (_filter) {
-      '已订阅' => _projects.where((project) => project.authorized).toList(),
-      '待订阅' => _projects.where((project) => !project.authorized).toList(),
-      '异常' => _projects.where((project) => project.locked).toList(),
-      _ => _projects,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -121,95 +108,17 @@ class _ParticipationPageState extends State<ParticipationPage> {
         final apps = [
           for (final app in businessConsoleApps) _configuredApp(app),
         ];
-        final subscribedCount =
-            apps.length +
-            _projects.where((project) => project.authorized).length;
-        final pendingCount = _projects
-            .where((project) => !project.authorized)
-            .length;
-        if (_showApplicationRecords) {
-          return ApplicationRecordsView(
-            records: widget.consoleStore.applications,
-            onBack: () => setState(() => _showApplicationRecords = false),
-          );
-        }
-
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AccountPageHeader(
-                title: '我的订阅',
-                description: '查看已订阅的应用与项目，管理订阅状态、项目协作和申请记录。',
-                actions: [
-                  TextButton(
-                    key: const ValueKey('open-application-records'),
-                    onPressed: () =>
-                        setState(() => _showApplicationRecords = true),
-                    style: TextButton.styleFrom(
-                      foregroundColor: context.accountPrimary,
-                    ),
-                    child: const Text('申请记录'),
-                  ),
-                ],
+                title: '工作台',
+                description: '查看已成功订阅并开通的应用与项目，管理项目协作。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
-              const AccountSectionTitle(
-                title: '我的订阅',
-                description: '已订阅的应用和项目会展示在这里；其他应用可从应用市场申请订阅。',
-              ),
-              const SizedBox(height: RuQiSpacing.md),
-              Wrap(
-                spacing: RuQiSpacing.xs,
-                runSpacing: RuQiSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  AccountMetric(
-                    label: '已订阅',
-                    value: '$subscribedCount',
-                    selected: _filter == '已订阅',
-                    onTap: () => setState(() => _filter = '已订阅'),
-                  ),
-                  AccountMetric(
-                    label: '待订阅',
-                    value: '$pendingCount',
-                    selected: _filter == '待订阅',
-                    onTap: () => setState(() => _filter = '待订阅'),
-                  ),
-                  AccountMetric(
-                    label: '申请退出',
-                    value: '0',
-                    selected: _filter == '申请退出',
-                    onTap: () => setState(() => _filter = '申请退出'),
-                  ),
-                  AccountMetric(
-                    label: '已过期',
-                    value: '0',
-                    selected: _filter == '已过期',
-                    onTap: () => setState(() => _filter = '已过期'),
-                  ),
-                  AccountMetric(
-                    label: '已拒绝',
-                    value: '0',
-                    selected: _filter == '已拒绝',
-                    onTap: () => setState(() => _filter = '已拒绝'),
-                  ),
-                  AccountMetric(
-                    label: '异常',
-                    value: '1',
-                    selected: _filter == '异常',
-                    onTap: () => setState(() => _filter = '异常'),
-                  ),
-                  if (_filter != '全部')
-                    TextButton(
-                      onPressed: () => setState(() => _filter = '全部'),
-                      child: const Text('重置'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: RuQiSpacing.md),
-              if (_visibleProjects.isEmpty && businessConsoleApps.isEmpty)
+              if (_projects.isEmpty && apps.isEmpty)
                 const AccountPanel(
                   padding: EdgeInsets.zero,
                   child: AccountEmptyState(
@@ -244,7 +153,7 @@ class _ParticipationPageState extends State<ParticipationPage> {
                                   _handleAppAction(context, app, action),
                             ),
                           ),
-                        for (final project in _visibleProjects)
+                        for (final project in _projects)
                           SizedBox(
                             width: cardWidth,
                             child: ConsoleEntryCard(
@@ -628,7 +537,7 @@ class _ParticipationPageState extends State<ParticipationPage> {
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: '项目说明',
-                  hintText: '用于我的订阅展示的项目说明',
+                  hintText: '用于工作台展示的项目说明',
                 ),
                 onChanged: (value) => description = value,
               ),

@@ -6,14 +6,9 @@ import '../account_widgets.dart';
 import '../workspace_store.dart';
 
 class BillingPage extends StatefulWidget {
-  const BillingPage({
-    super.key,
-    required this.consoleStore,
-    this.onOpenSubscription,
-  });
+  const BillingPage({super.key, required this.consoleStore});
 
   final BusinessConsoleStore consoleStore;
-  final VoidCallback? onOpenSubscription;
 
   @override
   State<BillingPage> createState() => _BillingPageState();
@@ -69,13 +64,6 @@ class _BillingPageState extends State<BillingPage> {
               AccountPageHeader(
                 title: '订阅计费',
                 description: '查看团队订阅产生的扣费、续费和套餐变更账单。',
-                actions: [
-                  TextButton.icon(
-                    onPressed: widget.onOpenSubscription,
-                    icon: const Icon(Icons.layers_outlined, size: 17),
-                    label: const Text('查看我的订阅'),
-                  ),
-                ],
               ),
               const SizedBox(height: RuQiSpacing.lg),
               Wrap(

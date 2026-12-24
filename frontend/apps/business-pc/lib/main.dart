@@ -92,10 +92,6 @@ class _BusinessAppState extends State<BusinessApp> {
               builder: (context, _) =>
                   _buildHome(context, BusinessConsoleSection.participation),
             ),
-            GoRoute(
-              path: 'subscription',
-              redirect: (_, _) => '/business/workbench',
-            ),
             for (final section in BusinessConsoleSection.values)
               if (section != BusinessConsoleSection.participation &&
                   section != BusinessConsoleSection.team)
@@ -230,9 +226,6 @@ class _BusinessAppState extends State<BusinessApp> {
           },
           onManageTeam: (TeamItem team) {
             context.go('/business/team-manage/projects/${team.id}');
-          },
-          onOpenSubscription: () {
-            context.go('/business/workbench');
           },
           consoleStore: _consoleStore,
           themeMode: themeMode,

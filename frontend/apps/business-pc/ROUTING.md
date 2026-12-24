@@ -6,7 +6,8 @@
 
 | 页面 | 路由 |
 | --- | --- |
-| 我的订阅 | `/business/workbench` |
+| 工作台 | `/business/workbench` |
+| 我的订阅 | `/business/subscription` |
 | 任务 | `/business/tasks` |
 | 动态 | `/business/activity` |
 | 团队 | `/business/team` |
@@ -37,5 +38,5 @@
 Flutter Web 若使用默认哈希 URL 策略，地址栏中的实际形式可能是
 `/#/business/tasks`，路由语义与上表一致。
 
-“我的订阅”承载已订阅应用与项目，应用市场用于申请订阅。旧地址
-`/business/subscription` 会兼容重定向到 `/business/workbench`。
+工作台展示已成功订阅并开通的应用与项目；应用市场用于申请订阅；“我的订阅”
+管理订阅申请、续费、套餐变更与退订，“订阅计费”独立展示账单。

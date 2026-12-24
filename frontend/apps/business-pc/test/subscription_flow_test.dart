@@ -10,7 +10,7 @@ String _currentLocation(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('我的订阅与订阅计费分开展示', (tester) async {
+  testWidgets('工作台展示已开通订阅，我的订阅与订阅计费独立', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -18,20 +18,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
+      find.byKey(const ValueKey('business-nav-participation')),
+      findsOneWidget,
+    );
+    expect(
       find.byKey(const ValueKey('business-nav-subscription')),
-      findsNothing,
+      findsOneWidget,
     );
     expect(find.byKey(const ValueKey('business-nav-billing')), findsOneWidget);
-    expect(find.text('我的订阅'), findsWidgets);
+    expect(find.text('工作台'), findsWidgets);
     expect(find.text('AmieMall'), findsWidgets);
+    expect(find.text('待订阅'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('business-nav-subscription')));
+    await tester.pumpAndSettle();
+
+    expect(_currentLocation(tester), '/business/subscription');
+    expect(find.text('我的订阅'), findsWidgets);
+    expect(find.textContaining('AmieMall 主店铺'), findsOneWidget);
+    expect(find.text('已开通'), findsWidgets);
+    expect(find.text('待订阅'), findsOneWidget);
+    expect(find.text('申请退出'), findsOneWidget);
+    expect(find.text('已过期'), findsOneWidget);
+    expect(find.text('已拒绝'), findsOneWidget);
+    expect(find.text('异常'), findsOneWidget);
+    expect(find.text('进入工作台'), findsNothing);
+    expect(find.text('查看订阅计费'), findsNothing);
+
+    await tester.tap(find.widgetWithText(TextButton, '申请退订').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '提交申请'));
+    await tester.pumpAndSettle();
+    expect(find.text('退订申请已提交'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('business-nav-participation')));
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/business/workbench');
+    expect(find.text('工作台'), findsWidgets);
 
     await tester.tap(find.byKey(const ValueKey('business-nav-billing')));
     await tester.pumpAndSettle();
-
     expect(_currentLocation(tester), '/business/billing');
     expect(find.text('订阅计费'), findsWidgets);
     expect(find.text('账单记录'), findsOneWidget);
-    expect(find.text('TospinoMall'), findsWidgets);
 
     await tester.tap(find.widgetWithText(TextButton, '查看').first);
     await tester.pumpAndSettle();
@@ -39,9 +68,10 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, '关闭'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(TextButton, '查看我的订阅'));
+    expect(find.text('查看我的订阅'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('business-nav-subscription')));
     await tester.pumpAndSettle();
-    expect(_currentLocation(tester), '/business/workbench');
+    expect(_currentLocation(tester), '/business/subscription');
     expect(find.text('我的订阅'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -82,7 +112,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('旧订阅地址兼容重定向到工作台', (tester) async {
+  testWidgets('我的订阅页面可独立直达', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -91,8 +121,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(_currentLocation(tester), '/business/workbench');
+    expect(_currentLocation(tester), '/business/subscription');
     expect(find.text('我的订阅'), findsWidgets);
+    expect(find.textContaining('TospinoMall · AmieMall 主店铺'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

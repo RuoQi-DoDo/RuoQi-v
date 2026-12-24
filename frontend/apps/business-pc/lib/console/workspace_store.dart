@@ -218,7 +218,7 @@ class BusinessTeamApprovalRecord {
   String status;
 }
 
-/// 业务端控制台的轻量内存状态，供资质管理、应用市场和申请记录共享。
+/// 业务端控制台的轻量内存状态，供资质管理、应用市场和订阅管理共享。
 class BusinessConsoleStore extends ChangeNotifier {
   BusinessConsoleStore()
     : qualifications = List.of(_initialQualifications),
@@ -303,6 +303,31 @@ class BusinessConsoleStore extends ChangeNotifier {
       submittedAt: '刚刚',
     );
     applications.insert(0, record);
+    final monthlyPrice = switch (draft.appId) {
+      'tospinomall' => 999,
+      'toserp' => 1999,
+      _ => 499,
+    };
+    final plan = switch (draft.appId) {
+      'tospinomall' => '专业版',
+      'toserp' => '旗舰版',
+      _ => '基础版',
+    };
+    subscriptions.insert(
+      0,
+      BusinessSubscriptionRecord(
+        id: 'SUB-APP-${_applicationSequence.toString().padLeft(4, '0')}',
+        appId: draft.appId,
+        appName: draft.appName,
+        instanceName: draft.entryName,
+        plan: plan,
+        monthlyPrice: monthlyPrice,
+        status: '订阅审核中',
+        renewDate: '待开通',
+        autoRenew: false,
+        seats: 10,
+      ),
+    );
     notifyListeners();
     return record;
   }

@@ -10,6 +10,7 @@ import 'console/catalog/models/console_entry.dart';
 import 'console/market/market_page.dart';
 import 'console/participation.dart';
 import 'console/shell/business_top_bar.dart';
+import 'console/subscription/subscription_page.dart';
 import 'console/team/models/team_models.dart';
 import 'console/team/team.dart';
 import 'console/workspace_store.dart';
@@ -25,7 +26,6 @@ class HomePage extends StatefulWidget {
     this.onSectionSelected,
     this.onOpenApp,
     this.onManageTeam,
-    this.onOpenSubscription,
     this.themeMode = ThemeMode.light,
     this.onThemeModeChanged,
     this.accent = defaultAccentColor,
@@ -37,7 +37,6 @@ class HomePage extends StatefulWidget {
   final ValueChanged<BusinessConsoleSection>? onSectionSelected;
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
   final ValueChanged<TeamItem>? onManageTeam;
-  final VoidCallback? onOpenSubscription;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
   final Color accent;
@@ -112,9 +111,6 @@ class _HomePageState extends State<HomePage> {
                 onAccentChanged: widget.onAccentChanged,
                 onOpenApp: widget.onOpenApp,
                 onManageTeam: widget.onManageTeam,
-                onOpenSubscription:
-                    widget.onOpenSubscription ??
-                    () => _selectSection(BusinessConsoleSection.participation),
                 onOpenBilling: () =>
                     _selectSection(BusinessConsoleSection.billing),
                 consoleStore: _consoleStore,
@@ -128,7 +124,8 @@ class _HomePageState extends State<HomePage> {
 }
 
 enum BusinessConsoleSection {
-  participation('workbench', label: '我的订阅', icon: Icons.grid_view_rounded),
+  participation('workbench', label: '工作台', icon: Icons.grid_view_rounded),
+  subscription('subscription', label: '我的订阅', icon: Icons.layers_outlined),
   tasks('tasks', label: '任务', icon: Icons.assignment_outlined),
   activity('activity', label: '动态', icon: Icons.notifications_none_rounded),
   team('team', label: '团队', icon: Icons.groups_outlined),
@@ -153,6 +150,37 @@ enum BusinessConsoleSection {
   final IconData icon;
 }
 
+class _SidebarGroup {
+  const _SidebarGroup(this.label, this.sections);
+
+  final String label;
+  final List<BusinessConsoleSection> sections;
+}
+
+const _sidebarGroups = [
+  _SidebarGroup('业务', [
+    BusinessConsoleSection.subscription,
+    BusinessConsoleSection.billing,
+    BusinessConsoleSection.qualification,
+  ]),
+  _SidebarGroup('协作', [
+    BusinessConsoleSection.team,
+    BusinessConsoleSection.tasks,
+    BusinessConsoleSection.activity,
+  ]),
+  _SidebarGroup('账号', [
+    BusinessConsoleSection.keys,
+    BusinessConsoleSection.mfa,
+    BusinessConsoleSection.security,
+  ]),
+  _SidebarGroup('个人', [
+    BusinessConsoleSection.localization,
+    BusinessConsoleSection.theme,
+    BusinessConsoleSection.profile,
+  ]),
+  _SidebarGroup('发现', [BusinessConsoleSection.market]),
+];
+
 class _ConsoleContent extends StatelessWidget {
   const _ConsoleContent({
     required this.section,
@@ -162,7 +190,6 @@ class _ConsoleContent extends StatelessWidget {
     this.onAccentChanged,
     this.onOpenApp,
     this.onManageTeam,
-    this.onOpenSubscription,
     this.onOpenBilling,
     required this.consoleStore,
   });
@@ -174,7 +201,6 @@ class _ConsoleContent extends StatelessWidget {
   final ValueChanged<Color>? onAccentChanged;
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
   final ValueChanged<TeamItem>? onManageTeam;
-  final VoidCallback? onOpenSubscription;
   final VoidCallback? onOpenBilling;
   final BusinessConsoleStore consoleStore;
 
@@ -192,10 +218,10 @@ class _ConsoleContent extends StatelessWidget {
         consoleStore: consoleStore,
         onManageTeam: onManageTeam,
       ),
-      BusinessConsoleSection.billing => BillingPage(
+      BusinessConsoleSection.subscription => SubscriptionPage(
         consoleStore: consoleStore,
-        onOpenSubscription: onOpenSubscription,
       ),
+      BusinessConsoleSection.billing => BillingPage(consoleStore: consoleStore),
       BusinessConsoleSection.localization => const LocalizationPage(),
       BusinessConsoleSection.keys => const KeysPage(),
       BusinessConsoleSection.mfa => const MfaPage(),
@@ -221,7 +247,7 @@ class _ConsoleContent extends StatelessWidget {
   }
 }
 
-/// 账号管理侧栏。
+/// 业务端控制台侧栏。
 class _AccountSidebar extends StatelessWidget {
   const _AccountSidebar({required this.selected, required this.onSelected});
 
@@ -232,6 +258,9 @@ class _AccountSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final groupColor =
+        theme.extension<RuQiThemeExtension>()?.inkMuted ??
+        colorScheme.onSurfaceVariant;
 
     return Container(
       width: 208,
@@ -244,18 +273,47 @@ class _AccountSidebar extends StatelessWidget {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.only(top: RuQiSpacing.md),
+              padding: const EdgeInsets.only(top: 4, bottom: 12),
               children: [
-                for (final section in BusinessConsoleSection.values)
-                  _SidebarItem(
-                    key: ValueKey('business-nav-${section.name}'),
-                    section: section,
-                    selected: section == selected,
-                    count: section == BusinessConsoleSection.participation
-                        ? businessConsoleApps.length
-                        : null,
-                    onTap: () => onSelected(section),
+                _SidebarItem(
+                  key: ValueKey(
+                    'business-nav-${BusinessConsoleSection.participation.name}',
                   ),
+                  section: BusinessConsoleSection.participation,
+                  selected: selected == BusinessConsoleSection.participation,
+                  count: businessConsoleApps.length,
+                  onTap: () => onSelected(BusinessConsoleSection.participation),
+                ),
+                for (final (groupIndex, group) in _sidebarGroups.indexed) ...[
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      groupIndex == 0 ? 4 : 10,
+                      16,
+                      2,
+                    ),
+                    child: Text(
+                      group.label,
+                      style: zh(
+                        theme.textTheme.labelSmall!.copyWith(
+                          color: groupColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final section in group.sections)
+                    _SidebarItem(
+                      key: ValueKey('business-nav-${section.name}'),
+                      section: section,
+                      selected: section == selected,
+                      count: section == BusinessConsoleSection.participation
+                          ? businessConsoleApps.length
+                          : null,
+                      onTap: () => onSelected(section),
+                    ),
+                ],
               ],
             ),
           ),
@@ -311,7 +369,7 @@ class _SidebarItemState extends State<_SidebarItem> {
           curve: RuQiMotion.easeOut,
           margin: const EdgeInsets.symmetric(
             horizontal: RuQiSpacing.sm,
-            vertical: 2,
+            vertical: 1,
           ),
           decoration: BoxDecoration(
             color: background,
@@ -327,7 +385,7 @@ class _SidebarItemState extends State<_SidebarItem> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: RuQiSpacing.sm,
-                  vertical: 10,
+                  vertical: 8,
                 ),
                 child: Row(
                   children: [

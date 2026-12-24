@@ -13,7 +13,7 @@ String _currentLocation(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('我的订阅作为默认首页并合入业务域入口', (tester) async {
+  testWidgets('工作台作为默认首页并展示已开通订阅', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -54,7 +54,8 @@ void main() {
       ),
       reason: '应用市场应位于左侧菜单最下面',
     );
-    expect(find.text('我的订阅'), findsWidgets);
+    expect(find.text('工作台'), findsWidgets);
+    expect(find.text('申请记录'), findsNothing);
     expect(find.text('WMS 货主端'), findsOneWidget);
     expect(find.text('TMS商家'), findsNothing);
     expect(
@@ -71,9 +72,11 @@ void main() {
     }
     for (final section in [
       'participation',
+      'subscription',
       'tasks',
       'activity',
       'team',
+      'billing',
       'localization',
       'keys',
       'mfa',
@@ -89,6 +92,60 @@ void main() {
         reason: '应有 $section 账户菜单',
       );
     }
+    for (final group in ['业务', '协作', '账号', '个人', '发现']) {
+      expect(find.text(group), findsOneWidget, reason: '侧栏应有 $group 分组');
+    }
+    final groupLabel = tester.widget<Text>(find.text('账号'));
+    expect(groupLabel.style?.fontSize, 11);
+    expect(groupLabel.style?.fontWeight, FontWeight.w500);
+    final groupContext = tester.element(find.text('账号'));
+    expect(
+      groupLabel.style?.color,
+      Theme.of(groupContext).extension<RuQiThemeExtension>()?.inkMuted ??
+          Theme.of(groupContext).colorScheme.onSurfaceVariant,
+    );
+    double navTop(String name) =>
+        tester.getTopLeft(find.byKey(ValueKey('business-nav-$name'))).dy;
+    expect(
+      navTop('participation'),
+      lessThan(navTop('subscription')),
+      reason: '工作台应位于业务分组上方',
+    );
+    expect(
+      navTop('qualification'),
+      greaterThan(navTop('billing')),
+      reason: '资质管理应位于业务分组内',
+    );
+    expect(
+      navTop('team'),
+      greaterThan(navTop('qualification')),
+      reason: '协作分组应位于业务分组之后',
+    );
+    expect(
+      navTop('team'),
+      lessThan(navTop('tasks')),
+      reason: '协作分组应依次展示团队、任务、动态',
+    );
+    expect(
+      navTop('tasks'),
+      lessThan(navTop('activity')),
+      reason: '协作分组应依次展示团队、任务、动态',
+    );
+    expect(
+      navTop('activity'),
+      lessThan(navTop('keys')),
+      reason: '协作分组应位于账号分组之前',
+    );
+    expect(
+      navTop('localization'),
+      greaterThan(navTop('security')),
+      reason: '本土化应位于账号分组之后',
+    );
+    expect(
+      navTop('localization'),
+      lessThan(navTop('theme')),
+      reason: '本土化应位于个人分组内',
+    );
   });
 
   testWidgets('左侧账号菜单切换个人档案、资质管理和应用市场', (tester) async {
@@ -121,40 +178,9 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('business-nav-participation')));
     await tester.pumpAndSettle();
-    expect(find.text('我的订阅'), findsWidgets);
+    expect(find.text('工作台'), findsWidgets);
     expect(find.text('TMS商家'), findsNothing);
     expect(find.text('TOS广告主'), findsOneWidget);
-  });
-
-  testWidgets('申请记录作为我的订阅子视图打开并可返回', (tester) async {
-    tester.view.physicalSize = const Size(1600, 1000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const BusinessApp());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('open-application-records')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(Dialog), findsNothing);
-    expect(
-      find.byKey(const ValueKey('business-nav-participation')),
-      findsOneWidget,
-    );
-    expect(find.text('申请记录'), findsOneWidget);
-    expect(find.text('待审核'), findsOneWidget);
-    expect(find.text('审核通过'), findsOneWidget);
-    expect(find.text('材料待补充'), findsOneWidget);
-    expect(find.text('WMS 货主端'), findsNothing);
-
-    await tester.tap(find.byTooltip('返回我的订阅'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('WMS 货主端'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('open-application-records')),
-      findsOneWidget,
-    );
   });
 
   testWidgets('应用市场申请订阅支持完整四步流程', (tester) async {
@@ -221,11 +247,12 @@ void main() {
     expect(find.text('应用市场'), findsWidgets);
     expect(find.text('TosERP 订阅申请已提交'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('business-nav-participation')));
+    await tester.tap(find.byKey(const ValueKey('business-nav-subscription')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('open-application-records')));
+    await tester.tap(find.text('待订阅'));
     await tester.pumpAndSettle();
     expect(find.text('TosERP · toserp-growth-partner-ltd'), findsOneWidget);
+    expect(find.text('订阅审核中'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -396,7 +423,7 @@ void main() {
           .widget<Text>(
             find.descendant(
               of: find.byKey(const ValueKey('business-nav-participation')),
-              matching: find.text('我的订阅'),
+              matching: find.text('工作台'),
             ),
           )
           .style
@@ -486,15 +513,15 @@ void main() {
     await tester.tap(find.text('TOS店铺'));
     await tester.pumpAndSettle();
 
-    // 弹窗 = 控制台顶栏（标题 + 返回我的订阅）+ 原型正文
+    // 弹窗 = 控制台顶栏（标题 + 返回工作台）+ 原型正文
     expect(find.text('TOS店铺 PC — 店铺中心'), findsOneWidget);
-    expect(find.byTooltip('返回我的订阅'), findsOneWidget);
+    expect(find.byTooltip('返回工作台'), findsOneWidget);
     expect(_currentLocation(tester), '/business/apps/tos-store');
 
     await tester.tap(find.byIcon(Icons.radio_button_checked_rounded));
     await tester.pumpAndSettle();
     expect(find.text('TOS店铺 PC — 店铺中心'), findsNothing);
-    expect(find.text('我的订阅'), findsWidgets);
+    expect(find.text('工作台'), findsWidgets);
     expect(_currentLocation(tester), '/business/workbench');
   });
 
@@ -582,11 +609,11 @@ void main() {
     expect(app.darkTheme!.colorScheme.primary, purple);
   });
 
-  testWidgets('根地址重定向到我的订阅', (tester) async {
+  testWidgets('根地址重定向到工作台', (tester) async {
     await tester.pumpWidget(const BusinessApp(initialLocation: '/'));
     await tester.pumpAndSettle();
 
-    expect(find.text('我的订阅'), findsWidgets);
+    expect(find.text('工作台'), findsWidgets);
     expect(_currentLocation(tester), '/business/workbench');
     expect(tester.takeException(), isNull);
   });

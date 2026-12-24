@@ -24,6 +24,32 @@ enum PlatformConsoleSection {
   final IconData icon;
 }
 
+class _PlatformSidebarGroup {
+  const _PlatformSidebarGroup(this.label, this.sections);
+
+  final String label;
+  final List<PlatformConsoleSection> sections;
+}
+
+const _platformSidebarGroups = [
+  _PlatformSidebarGroup('业务', [
+    PlatformConsoleSection.workbench,
+    PlatformConsoleSection.tasks,
+    PlatformConsoleSection.activity,
+    PlatformConsoleSection.team,
+  ]),
+  _PlatformSidebarGroup('账号', [
+    PlatformConsoleSection.keys,
+    PlatformConsoleSection.mfa,
+    PlatformConsoleSection.security,
+  ]),
+  _PlatformSidebarGroup('个人', [
+    PlatformConsoleSection.localization,
+    PlatformConsoleSection.theme,
+    PlatformConsoleSection.profile,
+  ]),
+];
+
 /// 平台 console 左侧主导航。
 class PlatformSidebar extends StatelessWidget {
   const PlatformSidebar({
@@ -39,7 +65,11 @@ class PlatformSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final colorScheme = Theme.of(context).colorScheme;
+    final groupColor =
+        theme.extension<RuQiThemeExtension>()?.inkMuted ??
+        colorScheme.onSurfaceVariant;
     return Container(
       width: 208,
       decoration: BoxDecoration(
@@ -47,18 +77,33 @@ class PlatformSidebar extends StatelessWidget {
         border: Border(right: BorderSide(color: colorScheme.outlineVariant)),
       ),
       child: ListView(
-        padding: const EdgeInsets.only(top: RuQiSpacing.md),
+        padding: const EdgeInsets.only(top: 4, bottom: 12),
         children: [
-          for (final section in PlatformConsoleSection.values)
-            _SidebarItem(
-              key: ValueKey('platform-nav-${section.name}'),
-              section: section,
-              selected: section == selected,
-              count: section == PlatformConsoleSection.workbench
-                  ? workbenchCount
-                  : null,
-              onTap: () => onSelected(section),
+          for (final (groupIndex, group) in _platformSidebarGroups.indexed) ...[
+            Padding(
+              padding: EdgeInsets.fromLTRB(20, groupIndex == 0 ? 4 : 10, 16, 2),
+              child: Text(
+                group.label,
+                style: zh(
+                  theme.textTheme.labelSmall!.copyWith(
+                    color: groupColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
             ),
+            for (final section in group.sections)
+              _SidebarItem(
+                key: ValueKey('platform-nav-${section.name}'),
+                section: section,
+                selected: section == selected,
+                count: section == PlatformConsoleSection.workbench
+                    ? workbenchCount
+                    : null,
+                onTap: () => onSelected(section),
+              ),
+          ],
         ],
       ),
     );
@@ -108,7 +153,7 @@ class _SidebarItemState extends State<_SidebarItem> {
         curve: RuQiMotion.easeOut,
         margin: const EdgeInsets.symmetric(
           horizontal: RuQiSpacing.sm,
-          vertical: 2,
+          vertical: 1,
         ),
         decoration: BoxDecoration(
           color: background,
@@ -124,7 +169,7 @@ class _SidebarItemState extends State<_SidebarItem> {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: RuQiSpacing.sm,
-                vertical: 10,
+                vertical: 8,
               ),
               child: Row(
                 children: [
