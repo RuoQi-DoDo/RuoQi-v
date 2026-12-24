@@ -23,8 +23,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     return switch (status) {
       '全部' => true,
       '已开通' => _activeStatuses.contains(item.status),
-      '待订阅' => item.status == '订阅审核中',
-      '申请退出' => item.status == '退订审核中',
+      '审核中' => item.status == '订阅审核中',
+      '已退订' => item.status == '退订审核中',
       '已过期' => item.status == '已过期',
       '已拒绝' => item.status == '已拒绝',
       '异常' => item.status == '异常',
@@ -43,11 +43,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         final activeCount = widget.consoleStore.subscriptions
             .where((item) => _matchesStatus(item, '已开通'))
             .length;
-        final pendingCount = widget.consoleStore.subscriptions
-            .where((item) => _matchesStatus(item, '待订阅'))
+        final reviewingCount = widget.consoleStore.subscriptions
+            .where((item) => _matchesStatus(item, '审核中'))
             .length;
-        final cancelingCount = widget.consoleStore.subscriptions
-            .where((item) => _matchesStatus(item, '申请退出'))
+        final canceledCount = widget.consoleStore.subscriptions
+            .where((item) => _matchesStatus(item, '已退订'))
             .length;
         final expiredCount = widget.consoleStore.subscriptions
             .where((item) => _matchesStatus(item, '已过期'))
@@ -78,11 +78,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 children: [
                   for (final metric in [
                     ('已开通', activeCount),
-                    ('待订阅', pendingCount),
-                    ('申请退出', cancelingCount),
+                    ('审核中', reviewingCount),
                     ('已过期', expiredCount),
                     ('已拒绝', rejectedCount),
                     ('异常', abnormalCount),
+                    ('已退订', canceledCount),
                   ])
                     AccountMetric(
                       label: metric.$1,

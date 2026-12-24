@@ -84,6 +84,11 @@ void main() {
       matching: find.text(label),
     );
     expect(
+      tester.getTopLeft(inPlatformSidebar('工作台')).dy,
+      lessThan(tester.getTopLeft(inPlatformSidebar('业务')).dy),
+      reason: '工作台应位于业务分组上方',
+    );
+    expect(
       tester.getTopLeft(inPlatformSidebar('本土化')).dy,
       greaterThan(tester.getTopLeft(inPlatformSidebar('安全')).dy),
       reason: '本土化应位于账号分组之后',

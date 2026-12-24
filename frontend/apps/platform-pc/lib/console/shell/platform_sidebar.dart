@@ -33,7 +33,6 @@ class _PlatformSidebarGroup {
 
 const _platformSidebarGroups = [
   _PlatformSidebarGroup('业务', [
-    PlatformConsoleSection.workbench,
     PlatformConsoleSection.tasks,
     PlatformConsoleSection.activity,
     PlatformConsoleSection.team,
@@ -79,9 +78,18 @@ class PlatformSidebar extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.only(top: 4, bottom: 12),
         children: [
-          for (final (groupIndex, group) in _platformSidebarGroups.indexed) ...[
+          _SidebarItem(
+            key: ValueKey(
+              'platform-nav-${PlatformConsoleSection.workbench.name}',
+            ),
+            section: PlatformConsoleSection.workbench,
+            selected: selected == PlatformConsoleSection.workbench,
+            count: workbenchCount,
+            onTap: () => onSelected(PlatformConsoleSection.workbench),
+          ),
+          for (final group in _platformSidebarGroups) ...[
             Padding(
-              padding: EdgeInsets.fromLTRB(20, groupIndex == 0 ? 4 : 10, 16, 2),
+              padding: const EdgeInsets.fromLTRB(20, 10, 16, 2),
               child: Text(
                 group.label,
                 style: zh(
@@ -98,9 +106,6 @@ class PlatformSidebar extends StatelessWidget {
                 key: ValueKey('platform-nav-${section.name}'),
                 section: section,
                 selected: section == selected,
-                count: section == PlatformConsoleSection.workbench
-                    ? workbenchCount
-                    : null,
                 onTap: () => onSelected(section),
               ),
           ],

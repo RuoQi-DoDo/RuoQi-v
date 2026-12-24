@@ -28,7 +28,7 @@ void main() {
     expect(find.byKey(const ValueKey('business-nav-billing')), findsOneWidget);
     expect(find.text('工作台'), findsWidgets);
     expect(find.text('AmieMall'), findsWidgets);
-    expect(find.text('待订阅'), findsNothing);
+    expect(find.text('审核中'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('business-nav-subscription')));
     await tester.pumpAndSettle();
@@ -37,11 +37,17 @@ void main() {
     expect(find.text('我的订阅'), findsWidgets);
     expect(find.textContaining('AmieMall 主店铺'), findsOneWidget);
     expect(find.text('已开通'), findsWidgets);
-    expect(find.text('待订阅'), findsOneWidget);
-    expect(find.text('申请退出'), findsOneWidget);
+    expect(find.text('审核中'), findsOneWidget);
+    expect(find.text('已退出'), findsNothing);
+    expect(find.text('已退订'), findsOneWidget);
     expect(find.text('已过期'), findsOneWidget);
     expect(find.text('已拒绝'), findsOneWidget);
     expect(find.text('异常'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('已退订')).dx,
+      greaterThan(tester.getTopLeft(find.text('异常')).dx),
+      reason: '已退订应位于筛选栏最后',
+    );
     expect(find.text('进入工作台'), findsNothing);
     expect(find.text('查看订阅计费'), findsNothing);
 

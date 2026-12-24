@@ -249,7 +249,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('business-nav-subscription')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('待订阅'));
+    await tester.tap(find.text('审核中').first);
     await tester.pumpAndSettle();
     expect(find.text('TosERP · toserp-growth-partner-ltd'), findsOneWidget);
     expect(find.text('订阅审核中'), findsWidgets);
