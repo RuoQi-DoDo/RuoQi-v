@@ -50,17 +50,19 @@ gen-frontend:
 
 # web 映射到 web-server；传入 linux、chrome 等值时直接作为 Flutter 设备使用。
 # Web 端统一使用本地 CanvasKit，避免受限网络访问 gstatic CDN 时页面一直加载。
+# LUCI_CONTEXT 会让 Flutter Web Debug 将 DDC 并发模块池从 1000 降到 100，
+# 避免大模块图在 Chrome / DevTools 下因请求过并发而卡在启动阶段。
 run-platform target="web" port="51000":
-    cd frontend/apps/platform-pc && flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port + " --no-web-resources-cdn" } else { "" } }}
+    cd frontend/apps/platform-pc && LUCI_CONTEXT="${LUCI_CONTEXT:-1}" flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port + " --no-web-resources-cdn" } else { "" } }}
 
 run-business target="web" port="51002":
-    cd frontend/apps/business-pc && flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port + " --no-web-resources-cdn" } else { "" } }}
+    cd frontend/apps/business-pc && LUCI_CONTEXT="${LUCI_CONTEXT:-1}" flutter run -d {{ if target == "web" { "web-server" } else { target } }}{{ if target == "web" { " --web-port " + port + " --no-web-resources-cdn" } else { "" } }}
 
 # 不传 target 时交给 Flutter 选择设备；传 web 仍启动 Web。
 
 # 构建模式可直接传：just run-app --release / --profile / --debug
 run-app target="" port="51003":
-    cd frontend/apps/app-miniapp && flutter run{{ if target == "--release" { " --release" } else { if target == "--profile" { " --profile" } else { if target == "--debug" { " --debug" } else { if target == "web" { " -d web-server --web-port " + port + " --no-web-resources-cdn" } else { if target != "" { " -d " + target } else { "" } } } } } }}
+    cd frontend/apps/app-miniapp && LUCI_CONTEXT="${LUCI_CONTEXT:-1}" flutter run{{ if target == "--release" { " --release" } else { if target == "--profile" { " --profile" } else { if target == "--debug" { " --debug" } else { if target == "web" { " -d web-server --web-port " + port + " --no-web-resources-cdn" } else { if target != "" { " -d " + target } else { "" } } } } } }}
 
 # 一条命令并行拉起全部 3 个原型 + 静态入口页（51090）。
 # 打开 http://localhost:51090 一页点进所有端；Ctrl-C 全部停止。
