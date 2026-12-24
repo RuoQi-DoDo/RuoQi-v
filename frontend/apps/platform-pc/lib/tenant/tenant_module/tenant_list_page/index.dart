@@ -1,20 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
-/// 租户列表（运营后台）——业务静态页。
+/// 客户列表（运营后台）——业务静态页。
 class TenantListPage extends StatelessWidget {
   const TenantListPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('租户列表')),
+      appBar: AppBar(title: const Text('客户列表')),
       body: const TenantListBody(),
     );
   }
 }
 
-/// 租户列表正文（供运营后台对话框右侧内容区内嵌展示）。
+/// 客户列表正文（供运营后台对话框右侧内容区内嵌展示）。
 class TenantListBody extends StatelessWidget {
   const TenantListBody({super.key});
 
@@ -28,7 +28,7 @@ class TenantListBody extends StatelessWidget {
           children: [
             SizedBox(
               width: 260,
-              child: RuQiSearchField(labelText: '租户名称', hintText: '搜索租户名称'),
+              child: RuQiSearchField(labelText: '客户名称', hintText: '搜索客户名称'),
             ),
             const SizedBox(width: RuQiSpacing.md),
             TextButton(
@@ -66,7 +66,7 @@ class TenantListBody extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: DataTable(
               columns: const [
-                DataColumn(label: Text('租户名称')),
+                DataColumn(label: Text('客户名称')),
                 DataColumn(label: Text('状态')),
                 DataColumn(label: Text('创建时间')),
                 DataColumn(label: Text('操作')),

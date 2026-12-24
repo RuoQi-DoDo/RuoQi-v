@@ -293,9 +293,9 @@ const _entries = <_ConsoleEntry>[
   ),
   _ConsoleEntry(
     icon: Icons.dashboard_customize_outlined,
-    title: '租户运营',
-    subtitle: '租户管理后台',
-    modules: '租户 · 团队空间 · 项目 · API 授权 · 准入审核',
+    title: '客户运营',
+    subtitle: '平台客户与订阅管理',
+    modules: '客户 · 团队空间 · 项目 · API 授权 · 准入审核',
     tag: '运营域',
     console: PlatformConsoleDestination.operations,
   ),

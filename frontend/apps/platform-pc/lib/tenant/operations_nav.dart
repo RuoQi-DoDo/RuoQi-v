@@ -36,14 +36,14 @@ class OperationsNavSection {
   final List<OperationsNavItem> items;
 }
 
-/// 板块顺序与 运营后台 一致（租户 / 团队空间 / 项目 / 准入审核 / API授权）。
+/// 板块顺序与 运营后台 一致（客户 / 团队空间 / 项目 / 准入审核 / API授权）。
 /// 个人中心模块已移除，不再挂在运营后台下。
 const operationsNavSections = [
-  OperationsNavSection('租户', [
-    OperationsNavItem('租户列表', _build1, id: 'tenant-list'),
+  OperationsNavSection('客户', [
+    OperationsNavItem('客户列表', _build1, id: 'tenant-list'),
     OperationsNavItem('成员管理', _build2, id: 'members'),
     OperationsNavItem('开户审核', _build3, id: 'onboarding-audit'),
-    OperationsNavItem('租户设置', _build4, id: 'tenant-settings'),
+    OperationsNavItem('客户设置', _build4, id: 'tenant-settings'),
   ]),
   OperationsNavSection('团队空间', [
     OperationsNavItem('团队空间', _build5, id: 'team-space'),

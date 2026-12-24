@@ -4,20 +4,20 @@ import 'package:common/common.dart';
 import '../../operations_action_dialog.dart';
 import '../project_settings_page/index.dart';
 
-/// 租户项目（运营后台）——业务静态页。
+/// 客户项目（运营后台）——业务静态页。
 class ProjectListPage extends StatelessWidget {
   const ProjectListPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('租户项目')),
+      appBar: AppBar(title: const Text('客户项目')),
       body: const ProjectListBody(),
     );
   }
 }
 
-/// 租户项目正文（供运营后台对话框右侧内容区内嵌展示）。
+/// 客户项目正文（供运营后台对话框右侧内容区内嵌展示）。
 class ProjectListBody extends StatelessWidget {
   const ProjectListBody({super.key});
 
@@ -48,7 +48,7 @@ class ProjectListBody extends StatelessWidget {
             child: DataTable(
               columns: const [
                 DataColumn(label: Text('项目名称')),
-                DataColumn(label: Text('所属租户')),
+                DataColumn(label: Text('所属客户')),
                 DataColumn(label: Text('状态')),
                 DataColumn(label: Text('创建时间')),
                 DataColumn(label: Text('操作')),

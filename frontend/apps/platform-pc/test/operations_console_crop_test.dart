@@ -49,20 +49,20 @@ void main() {
   testWidgets('左侧菜单为两级树形，板块可展开/折叠', (tester) async {
     await openDialog(tester);
 
-    // 当前选中页所在板块（租户）默认展开
-    expect(find.text('租户列表').hitTestable(), findsWidgets);
+    // 当前选中页所在板块（客户）默认展开
+    expect(find.text('客户列表').hitTestable(), findsWidgets);
     expect(find.text('开户审核').hitTestable(), findsWidgets);
 
-    // 折叠 租户 板块：页面项隐藏
-    await tester.tap(find.text('租户').hitTestable().first);
+    // 折叠 客户 板块：页面项隐藏
+    await tester.tap(find.text('客户').hitTestable().first);
     await tester.pumpAndSettle();
-    expect(find.text('租户列表').hitTestable(), findsNothing);
+    expect(find.text('客户列表').hitTestable(), findsNothing);
     expect(find.text('开户审核').hitTestable(), findsNothing);
 
     // 再次点击展开：页面项恢复可见
-    await tester.tap(find.text('租户').hitTestable().first);
+    await tester.tap(find.text('客户').hitTestable().first);
     await tester.pumpAndSettle();
-    expect(find.text('租户列表').hitTestable(), findsWidgets);
+    expect(find.text('客户列表').hitTestable(), findsWidgets);
     expect(find.text('开户审核').hitTestable(), findsWidgets);
     expect(tester.takeException(), isNull);
     tester.view.reset();
@@ -74,7 +74,7 @@ void main() {
     await tester.tap(inSidebar('项目').first);
     await tester.pumpAndSettle();
 
-    expect(inSidebar('租户列表'), findsOneWidget);
+    expect(inSidebar('客户列表'), findsOneWidget);
     expect(inSidebar('开户审核'), findsOneWidget);
     expect(inSidebar('项目列表'), findsOneWidget);
     expect(inSidebar('变更审核'), findsOneWidget);

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 /// 平台控制台中的可切换应用。
 enum PlatformConsoleDestination {
   system('系统管理', Icons.admin_panel_settings_outlined),
-  operations('租户运营', Icons.dashboard_customize_outlined),
+  operations('客户运营', Icons.dashboard_customize_outlined),
   wms('WMS管理', Icons.warehouse_outlined);
 
   const PlatformConsoleDestination(this.label, this.icon);
@@ -54,7 +54,7 @@ const platformApplicationGroups = <PlatformApplicationGroup>[
       ),
       PlatformApplicationEntry(
         id: 'platform-operations',
-        label: '租户运营',
+        label: '客户运营',
         icon: Icons.dashboard_customize_outlined,
       ),
       PlatformApplicationEntry(

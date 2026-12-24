@@ -1,20 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
-/// 租户团队（运营后台）——业务静态页。
+/// 客户团队（运营后台）——业务静态页。
 class TeamSpacePage extends StatelessWidget {
   const TeamSpacePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('租户团队')),
+      appBar: AppBar(title: const Text('客户团队')),
       body: const TeamSpaceBody(),
     );
   }
 }
 
-/// 租户团队正文（供运营后台对话框右侧内容区内嵌展示）。
+/// 客户团队正文（供运营后台对话框右侧内容区内嵌展示）。
 class TeamSpaceBody extends StatelessWidget {
   const TeamSpaceBody({super.key});
 
@@ -45,7 +45,7 @@ class TeamSpaceBody extends StatelessWidget {
             child: DataTable(
               columns: const [
                 DataColumn(label: Text('成员')),
-                DataColumn(label: Text('所属租户')),
+                DataColumn(label: Text('所属客户')),
                 DataColumn(label: Text('角色')),
                 DataColumn(label: Text('状态')),
                 DataColumn(label: Text('操作')),

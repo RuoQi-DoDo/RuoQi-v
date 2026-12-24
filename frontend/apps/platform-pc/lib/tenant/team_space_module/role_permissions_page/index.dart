@@ -1,7 +1,7 @@
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 租户团队角色权限（运营后台）——业务静态页。
+/// 客户团队角色权限（运营后台）——业务静态页。
 class TeamRolePermissionsPage extends StatelessWidget {
   const TeamRolePermissionsPage({super.key});
 
@@ -14,7 +14,7 @@ class TeamRolePermissionsPage extends StatelessWidget {
   }
 }
 
-/// 查看租户所属团队的角色、订阅应用与应用权限。
+/// 查看客户所属团队的角色、订阅应用与应用权限。
 class TeamRolePermissionsBody extends StatefulWidget {
   const TeamRolePermissionsBody({super.key});
 
@@ -80,7 +80,7 @@ class _TeamRolePermissionsBodyState extends State<TeamRolePermissionsBody> {
         ),
         const SizedBox(height: RuQiSpacing.xs),
         Text(
-          '查看租户所属团队的角色及订阅实例权限。每个团队可以订阅多个应用，'
+          '查看客户所属团队的角色及订阅实例权限。每个团队可以订阅多个应用，'
           '店铺等应用还支持开通多个实例；团队可配置多个角色，'
           '并且有且仅有一个所有者。',
           style: theme.textTheme.bodyMedium?.copyWith(
@@ -173,8 +173,8 @@ class _TeamSelector extends StatelessWidget {
                   child: DropdownMenu<String>(
                     key: ValueKey('tenant-$tenant'),
                     initialSelection: tenant,
-                    label: const Text('所属租户'),
-                    hintText: '搜索并选择租户',
+                    label: const Text('所属客户'),
+                    hintText: '搜索并选择客户',
                     leadingIcon: const Icon(Icons.domain_outlined, size: 18),
                     enableFilter: true,
                     enableSearch: true,

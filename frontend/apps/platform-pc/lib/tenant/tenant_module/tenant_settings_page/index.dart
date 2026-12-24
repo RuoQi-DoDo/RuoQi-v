@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-/// 租户设置（运营后台）——业务静态页。
+/// 客户设置（运营后台）——业务静态页。
 class TenantSettingsPage extends StatelessWidget {
   const TenantSettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('租户设置')),
+      appBar: AppBar(title: const Text('客户设置')),
       body: const TenantSettingsBody(),
     );
   }
 }
 
-/// 租户设置正文（供运营后台对话框右侧内容区内嵌展示）。
+/// 客户设置正文（供运营后台对话框右侧内容区内嵌展示）。
 class TenantSettingsBody extends StatelessWidget {
   const TenantSettingsBody({super.key});
 
@@ -35,14 +35,14 @@ class TenantSettingsBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 _field(
-                  label: '租户名称',
+                  label: '客户名称',
                   child: const TextField(
                     decoration: InputDecoration(hintText: '星云科技有限公司'),
                   ),
                 ),
                 const SizedBox(height: 16),
                 _field(
-                  label: '租户描述',
+                  label: '客户描述',
                   child: const TextField(
                     maxLines: 3,
                     decoration: InputDecoration(

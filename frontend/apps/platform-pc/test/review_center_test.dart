@@ -5,7 +5,7 @@ import 'package:ruoqi_platform_pc/main.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_sidebar.dart';
 
 void main() {
-  testWidgets('准入审核入口位于租户运营控制台', (tester) async {
+  testWidgets('准入审核入口位于客户运营控制台', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -27,7 +27,7 @@ void main() {
       findsNothing,
     );
 
-    await tester.tap(find.text('租户运营').first);
+    await tester.tap(find.text('客户运营').first);
     await tester.pumpAndSettle();
     expect(find.byType(OperationsSidebar), findsOneWidget);
     expect(find.text('准入审核'), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('租户运营'), findsOneWidget);
+    expect(find.text('客户运营'), findsOneWidget);
     expect(find.byType(OperationsSidebar), findsOneWidget);
     expect(find.text('资质审核'), findsWidgets);
     expect(find.text('企业资质审核列表'), findsOneWidget);
@@ -111,7 +111,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('租户运营'), findsOneWidget);
+    expect(find.text('客户运营'), findsOneWidget);
     expect(find.byType(OperationsSidebar), findsOneWidget);
     expect(find.text('应用入驻审核'), findsWidgets);
     expect(find.text('应用入驻申请列表'), findsOneWidget);

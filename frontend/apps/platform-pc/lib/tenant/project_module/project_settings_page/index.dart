@@ -60,7 +60,7 @@ class ProjectSettingsBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 _field(
-                  label: '所属租户',
+                  label: '所属客户',
                   child: const TextField(
                     enabled: false,
                     decoration: InputDecoration(hintText: '星云科技有限公司'),

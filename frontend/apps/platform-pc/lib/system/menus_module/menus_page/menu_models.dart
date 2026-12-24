@@ -345,7 +345,7 @@ const menuItemsByApplication = <String, List<MenuItem>>{
   'platform-system': menuItems,
   'platform-operations': [
     MenuItem(
-      name: '租户运营',
+      name: '客户运营',
       type: '顶菜单',
       parent: '根目录',
       sort: 1,
@@ -353,9 +353,9 @@ const menuItemsByApplication = <String, List<MenuItem>>{
       componentPath: '/tenant',
     ),
     MenuItem(
-      name: '租户',
+      name: '客户',
       type: '左菜单',
-      parent: '租户运营',
+      parent: '客户运营',
       sort: 1,
       icon: 'tenant',
       componentPath: '/tenant/list',
@@ -364,7 +364,7 @@ const menuItemsByApplication = <String, List<MenuItem>>{
     MenuItem(
       name: '团队空间',
       type: '左菜单',
-      parent: '租户运营',
+      parent: '客户运营',
       sort: 2,
       icon: 'team',
       componentPath: '/tenant/team-space',
@@ -373,7 +373,7 @@ const menuItemsByApplication = <String, List<MenuItem>>{
     MenuItem(
       name: '项目',
       type: '左菜单',
-      parent: '租户运营',
+      parent: '客户运营',
       sort: 3,
       icon: 'project',
       componentPath: '/tenant/projects',
@@ -382,7 +382,7 @@ const menuItemsByApplication = <String, List<MenuItem>>{
     MenuItem(
       name: '准入审核',
       type: '左菜单',
-      parent: '租户运营',
+      parent: '客户运营',
       sort: 4,
       icon: 'fact_check',
       componentPath: '/tenant/admission-review',
@@ -391,7 +391,7 @@ const menuItemsByApplication = <String, List<MenuItem>>{
     MenuItem(
       name: 'API授权',
       type: '左菜单',
-      parent: '租户运营',
+      parent: '客户运营',
       sort: 5,
       icon: 'key',
       componentPath: '/tenant/api-tokens',
