@@ -11,6 +11,7 @@ import model.schema_tenant { TnMember, TnTenant }
 import common.api
 import common.auth.api_token
 import common.auth.access_token
+import common.auth.realm as auth_realm
 import adapter.repository.middle
 
 const sig_skew_seconds = i64(300) // ±5 分钟时间戳偏差
@@ -35,14 +36,15 @@ fn iam_auth_scoped(mut ctx Context) bool {
 	// Bearer token → JWT（验证身份 + 租户成员校验）
 	if auth_header.starts_with('Bearer ') {
 		token := auth_header.all_after('Bearer ').trim_space()
-		return authenticate_jwt_identity(mut ctx, token) && require_realm(mut ctx, 'external')
+		return authenticate_jwt_identity(mut ctx, token) && require_realm(mut ctx, auth_realm.external)
 			&& authorize_tenant_membership(mut ctx)
 	}
 
 	// X-Access-Key → HMAC 签名模式（AK/SK 自带 scope + 隔离）
 	access_key := ctx.req.header.get_custom(api_token.header_access_key) or { '' }
 	if access_key.len > 0 {
-		return authenticate_aksk_signature(mut ctx, access_key) && require_realm(mut ctx, 'external')
+		return authenticate_aksk_signature(mut ctx, access_key)
+			&& require_realm(mut ctx, auth_realm.external)
 	}
 
 	ctx.json(api.json_error(
@@ -67,7 +69,7 @@ fn iam_auth_tenant_owner(mut ctx Context) bool {
 	}
 
 	token := auth_header.all_after('Bearer ').trim_space()
-	return authenticate_jwt_identity(mut ctx, token) && require_realm(mut ctx, 'external')
+	return authenticate_jwt_identity(mut ctx, token) && require_realm(mut ctx, auth_realm.external)
 		&& authorize_tenant_owner(mut ctx)
 }
 
@@ -95,7 +97,7 @@ fn iam_auth_tenant_team(mut ctx Context) bool {
 	if !authenticate_jwt_identity(mut ctx, token) {
 		return false
 	}
-	if !require_realm(mut ctx, 'external') {
+	if !require_realm(mut ctx, auth_realm.external) {
 		return false
 	}
 
@@ -196,10 +198,10 @@ fn iam_auth_platform_team(mut ctx Context) bool {
 		return false
 	}
 	token := auth_header.all_after('Bearer ').trim_space()
-	if !authenticate_jwt_identity(mut ctx, token) || !authorize_team_permission(mut ctx, token) {
+	if !authenticate_jwt_identity(mut ctx, token) || !require_realm(mut ctx, auth_realm.platform) {
 		return false
 	}
-	if !require_realm(mut ctx, 'sys') {
+	if !authorize_team_permission(mut ctx, token) {
 		return false
 	}
 
@@ -279,6 +281,32 @@ fn iam_auth_identity(mut ctx Context) bool {
 	return false
 }
 
+// iam_auth_external_identity — 仅允许外部商业账号访问。
+// 用于商业端自服务接口，只校验身份和 realm，不要求租户/团队上下文。
+fn iam_auth_external_identity(mut ctx Context) bool {
+	log.debug('${@METHOD}  ${@MOD}.${@FILE_LINE}')
+
+	auth_header := ctx.get_header(.authorization) or { '' }
+
+	if auth_header.starts_with('Bearer ') {
+		token := auth_header.all_after('Bearer ').trim_space()
+		return authenticate_jwt_identity(mut ctx, token)
+			&& require_realm(mut ctx, auth_realm.external)
+	}
+
+	access_key := ctx.req.header.get_custom(api_token.header_access_key) or { '' }
+	if access_key.len > 0 {
+		return authenticate_aksk_signature(mut ctx, access_key)
+			&& require_realm(mut ctx, auth_realm.external)
+	}
+
+	ctx.json(api.json_error(
+		code: api.err_common_auth
+		msg:  'Authentication required to access this resource'
+	))
+	return false
+}
+
 // iam_auth_full — 平台运营账号认证 + 平台 RBAC 校验
 // 用于：平台用户、菜单、API、平台团队等管理端点
 fn iam_auth_full(mut ctx Context) bool {
@@ -289,7 +317,7 @@ fn iam_auth_full(mut ctx Context) bool {
 	// Bearer token → JWT（验证平台身份 + 平台权限）
 	if auth_header.starts_with('Bearer ') {
 		token := auth_header.all_after('Bearer ').trim_space()
-		if !authenticate_jwt_identity(mut ctx, token) || !require_realm(mut ctx, 'sys')
+		if !authenticate_jwt_identity(mut ctx, token) || !require_realm(mut ctx, auth_realm.platform)
 			|| !authorize_team_permission(mut ctx, token) {
 			return false
 		}
@@ -304,7 +332,8 @@ fn iam_auth_full(mut ctx Context) bool {
 	// X-Access-Key → HMAC 签名模式（AK/SK 自带 scope 校验）
 	access_key := ctx.req.header.get_custom(api_token.header_access_key) or { '' }
 	if access_key.len > 0 {
-		return authenticate_aksk_signature(mut ctx, access_key) && require_realm(mut ctx, 'sys')
+		return authenticate_aksk_signature(mut ctx, access_key)
+			&& require_realm(mut ctx, auth_realm.platform)
 	}
 
 	ctx.json(api.json_error(
@@ -370,8 +399,16 @@ fn authenticate_jwt_identity(mut ctx Context, token string) bool {
 		))
 		return false
 	}
+	realm := auth_realm.normalize(payload.realm)
+	if !auth_realm.is_valid(realm) {
+		ctx.json(api.json_error(
+			code: api.err_common_auth
+			msg:  'Token realm is invalid'
+		))
+		return false
+	}
 	ctx.svc_iam.user_id = payload.sub
-	ctx.svc_iam.active_realm = if payload.realm == '' { 'external' } else { payload.realm }
+	ctx.svc_iam.active_realm = realm
 	ctx.svc_iam.token_jwt = token
 	return true
 }
@@ -640,7 +677,15 @@ fn populate_aksk_context(mut ctx Context, key IamApiKey) bool {
 		ctx.json(api.json_error(code: api.err_common_auth, msg: 'API key owner not found'))
 		return false
 	}
-	ctx.svc_iam.active_realm = if users[0].realm == '' { 'external' } else { users[0].realm }
+	api_key_realm := auth_realm.normalize(users[0].realm)
+	if !auth_realm.is_valid(api_key_realm) {
+		ctx.json(api.json_error(
+			code: api.err_common_auth
+			msg:  'API key owner realm is invalid'
+		))
+		return false
+	}
+	ctx.svc_iam.active_realm = api_key_realm
 	ctx.svc_iam.apikey_id = key.id
 	ctx.svc_iam.tenant_ids = tenants
 	ctx.svc_iam.subproduct_ids = subproducts
@@ -769,6 +814,7 @@ $if debug {
 
 		// 赋予全部权限 — tenant_ids/subproduct_ids/subportal_ids 为空表示不限隔离
 		ctx.svc_iam.user_id = 'debug-admin'
+		ctx.svc_iam.active_realm = auth_realm.platform
 		ctx.svc_iam.apikey_id = 'debug-apikey-id'
 		ctx.svc_iam.tenant_ids = []
 		ctx.svc_iam.subproduct_ids = []
@@ -787,6 +833,14 @@ fn reject(mut ctx Context, err api.ApiErrorResponse) bool {
 pub fn iam_identity_middleware() veb.MiddlewareOptions[Context] {
 	return veb.MiddlewareOptions[Context]{
 		handler: iam_auth_identity
+		after:   false
+	}
+}
+
+// iam_external_identity_middleware — 外部商业账号认证，不要求租户/团队上下文。
+pub fn iam_external_identity_middleware() veb.MiddlewareOptions[Context] {
+	return veb.MiddlewareOptions[Context]{
+		handler: iam_auth_external_identity
 		after:   false
 	}
 }

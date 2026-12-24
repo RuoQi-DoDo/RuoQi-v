@@ -9,6 +9,7 @@ import model { Context }
 import model.schema_iam { IamUser }
 import common.api
 import common.encrypt
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '使用账号密码注册。']
@@ -94,6 +95,7 @@ fn signup_by_account_repo(mut ctx Context, req SignupByAccountReq) !SignupByAcco
 	}
 	user := IamUser{
 		id:         user_id
+		realm:      auth_realm.external
 		username:   req.username
 		password:   password_hash
 		nickname:   req.nickname

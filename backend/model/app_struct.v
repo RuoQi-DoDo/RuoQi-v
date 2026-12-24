@@ -77,6 +77,7 @@ pub mut:
 pub fn (mut ctx Context) acquire_scoped() !(orm.DB, &pool.ConnectionPoolable) {
 	ctx.scope_sc.dbpool = ctx.dbpool
 	ctx.scope_sc.user_id = ctx.svc_iam.user_id
+	ctx.scope_sc.realm = ctx.svc_iam.active_realm
 	// AK/SK: 将当前请求的租户/产品/门户信息传递到 datascope 层，用于 SQL WHERE 过滤
 	if ctx.svc_iam.active_tenant_id != '' {
 		ctx.scope_sc.tenant_id = ctx.svc_iam.active_tenant_id

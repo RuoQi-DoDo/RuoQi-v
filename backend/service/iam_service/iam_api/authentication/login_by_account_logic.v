@@ -10,6 +10,7 @@ import service.iam_service.iam_api.iam_token
 import model.schema_iam { IamToken, IamUser }
 import common.api
 import common.encrypt
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '使用账号密码登录。']
@@ -88,10 +89,14 @@ fn login_by_account_repo(mut ctx Context, req LoginByAccountReq) !LoginByAccount
 	if !encrypt.bcrypt_verify(req.password, user_info[0].password) {
 		return error('UserName or Password error')
 	}
+	user_realm := auth_realm.normalize(user_info[0].realm)
+	if !auth_realm.is_valid(user_realm) {
+		return error('account realm is invalid')
+	}
 	expired_at := time.now().add_days(30)
 	token_jwt := iam_token.generate_iam_token(mut ctx, user_info[0].id, req.username, req.login_ip or {
 		''
-	}, req.device_id or { '' }, user_info[0].realm) or { return error('Failed to generate token') }
+	}, req.device_id or { '' }, user_realm) or { return error('Failed to generate token') }
 	t := IamToken{
 		id:         rand.uuid_v7()
 		status:     req.status

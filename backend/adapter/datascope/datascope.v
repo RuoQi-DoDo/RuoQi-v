@@ -4,6 +4,7 @@ import orm
 import log
 import pool
 import adapter.dbpool
+import common.auth.realm as auth_realm
 
 // =============================================================================
 // Data Scope 类型定义
@@ -15,6 +16,7 @@ pub enum ScopeField {
 	subportal_id
 	team_id
 	user_id
+	realm
 }
 
 pub struct ScopeConfig {
@@ -26,6 +28,7 @@ pub mut:
 	team_id       string
 	subproduct_id string
 	subportal_id  string
+	realm         string
 }
 
 // =============================================================================
@@ -43,6 +46,7 @@ pub mut:
 	subproduct_id  string
 	subportal_id   string
 	user_id        string
+	realm          string
 	// Svc 上下文
 	svc_sys_user_id  string
 	svc_sys_role_ids []string
@@ -57,6 +61,7 @@ pub fn from_scope_config(cfg ScopeConfig) ScopeContext {
 		subportal_id:   cfg.subportal_id
 		user_id:        cfg.user_id
 		tenant_id:      cfg.tenant_id
+		realm:          cfg.realm
 	}
 }
 
@@ -72,18 +77,17 @@ fn is_root_user(sc &ScopeContext) bool {
 // 带数据范围的 DB 连接获取
 // =============================================================================
 
-// acquire_scoped 根据 ScopeContext 获取带数据范围的 DB 连接
-pub fn acquire_scoped(mut sc ScopeContext) !(orm.DB, &pool.ConnectionPoolable) {
-	raw_conn, pool_conn := sc.dbpool.acquire() or {
-		return error('Failed to acquire DB conn: ${err}')
-	}
-
-	if is_root_user(&sc) {
-		return orm.new_db(raw_conn, orm.DataScope{ filters: [] }).unscoped(), pool_conn
+fn build_filters(sc &ScopeContext) ![]orm.QueryFilter {
+	if ScopeField.realm in sc.enabled_fields && !auth_realm.is_valid(sc.realm) {
+		return error('datascope: realm filter requires a valid realm')
 	}
 
 	mut filters := []orm.QueryFilter{}
 	for field in sc.enabled_fields {
+		// 平台超级管理员可以跨租户/团队，但不能跨账号域。
+		if is_root_user(sc) && field != .realm {
+			continue
+		}
 		skip := match field {
 			.tenant_id {
 				false
@@ -99,6 +103,9 @@ pub fn acquire_scoped(mut sc ScopeContext) !(orm.DB, &pool.ConnectionPoolable) {
 			}
 			.user_id {
 				sc.user_id == ''
+			}
+			.realm {
+				false
 			}
 		}
 
@@ -121,6 +128,9 @@ pub fn acquire_scoped(mut sc ScopeContext) !(orm.DB, &pool.ConnectionPoolable) {
 			.user_id {
 				orm.Primitive(sc.user_id)
 			}
+			.realm {
+				orm.Primitive(sc.realm)
+			}
 		}
 
 		filters << orm.QueryFilter{
@@ -129,7 +139,15 @@ pub fn acquire_scoped(mut sc ScopeContext) !(orm.DB, &pool.ConnectionPoolable) {
 			mode:  .dynamic
 		}
 	}
+	return filters
+}
 
+// acquire_scoped 根据 ScopeContext 获取带数据范围的 DB 连接
+pub fn acquire_scoped(mut sc ScopeContext) !(orm.DB, &pool.ConnectionPoolable) {
+	filters := build_filters(&sc)!
+	raw_conn, pool_conn := sc.dbpool.acquire() or {
+		return error('Failed to acquire DB conn: ${err}')
+	}
 	filter_count := filters.len
 	scope := orm.DataScope{ filters: filters }
 	scoped_db := orm.new_db(raw_conn, scope)

@@ -8,6 +8,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '更新个人资料。']
@@ -58,8 +59,10 @@ pub struct UpdateProfileReq {
 fn update_profile_repo(mut ctx Context, req UpdateProfileReq) ! {
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
+	user_realm := auth_realm.normalize(ctx.svc_iam.active_realm)
 	sql db {
 		update IamUser set nickname = req.nickname, email = req.email, mobile = req.mobile,
-		avatar = req.avatar, description = req.description, updated_at = time.now() where id == ctx.svc_iam.user_id
+		avatar = req.avatar, description = req.description, updated_at = time.now()
+		where id == ctx.svc_iam.user_id && realm == user_realm
 	}!
 }

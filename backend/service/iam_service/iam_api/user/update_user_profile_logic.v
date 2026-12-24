@@ -7,6 +7,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
+import common.auth.realm as auth_realm
 import time
 
 // ═══ Handler ═══
@@ -81,5 +82,6 @@ fn update_user_profile_repo(mut ctx Context, req UpdateUserProfileReq) ! {
 	// vfmt on
 	sql db {
 		dynamic update IamUser set up_expr where id == ctx.svc_iam.user_id
+		&& realm == auth_realm.platform
 	}!
 }

@@ -78,7 +78,7 @@ internal/
 ## 边界
 
 ```text
-Platform  → realm=sys      → /platform/*
+Platform  → realm=platform → /platform/*
 Business  → realm=external → /business/*
 Shared    → 跨平面公共能力，权限由具体接口控制
 Internal  → 不属于前端工作台的内部运维入口
@@ -90,7 +90,7 @@ Tenant 是 Business 平面内的资源所有权范围；Team 是 Tenant 或 Plat
 基础数据已经拆分管理和只读入口：
 
 ```text
-/platform/system/base/*   平台维护，realm=sys
+/platform/system/base/*   平台维护，realm=platform
 /base/*                  各端只读，共用同一份基础数据
 ```
 

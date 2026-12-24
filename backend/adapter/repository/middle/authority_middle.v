@@ -10,6 +10,7 @@ import model.schema_iam {
 }
 import model.schema_team { TmMemberRole, TmRole, TmRoleApi }
 import model.schema_platform { PfApi }
+import common.auth.realm as auth_realm
 import log
 
 // get_userapilist_from_token 根据 token 获取用户 API 权限列表（Sys 认证用）。
@@ -64,9 +65,12 @@ pub fn find_user_apis_by_token(mut ctx Context, req_token string) ![]string {
 	if users.len != 1 {
 		return error('Account not found')
 	}
-	realm := if users[0].realm == '' { 'external' } else { users[0].realm }
+	realm := auth_realm.normalize(users[0].realm)
+	if !auth_realm.is_valid(realm) {
+		return error('Account realm is invalid')
+	}
 
-	if realm == 'sys' {
+	if auth_realm.is_platform(realm) {
 		user_roles := sql db {
 			select from IamPlatformUserRole where user_id == user_id
 		} or { return error('Failed to query platform roles: \${err}') }

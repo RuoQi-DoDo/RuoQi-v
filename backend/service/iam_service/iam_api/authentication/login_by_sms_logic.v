@@ -8,6 +8,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamToken, IamUser }
 import common.api
+import common.auth.realm as auth_realm
 import service.iam_service.iam_api.iam_token
 
 // ═══ Handler ═══
@@ -80,8 +81,12 @@ fn login_by_sms_repo(mut ctx Context, req LoginBySmsReq) !LoginBySmsResp {
 	if user_info.len == 0 {
 		return error('mobile not exist')
 	}
+	user_realm := auth_realm.normalize(user_info[0].realm)
+	if !auth_realm.is_valid(user_realm) {
+		return error('account realm is invalid')
+	}
 	expired_at := time.now().add_days(30)
-	token_jwt := iam_token.generate_iam_token(mut ctx, user_info[0].id, user_info[0].username, req.login_ip, req.device_id, user_info[0].realm) or { return error('Failed to generate token') }
+	token_jwt := iam_token.generate_iam_token(mut ctx, user_info[0].id, user_info[0].username, req.login_ip, req.device_id, user_realm) or { return error('Failed to generate token') }
 	t := IamToken{
 		id:         rand.uuid_v7()
 		status:     req.status

@@ -15,7 +15,7 @@ pub struct AuthPayload {
 pub:
 	client_ip string // 客户端 IP
 	device_id string // 设备 ID
-	realm     string @[default: 'external'] // 账号域：sys / external
+	realm     string @[default: 'external'] // 账号域：platform / external
 }
 
 // generate 签发认证 JWT access token。

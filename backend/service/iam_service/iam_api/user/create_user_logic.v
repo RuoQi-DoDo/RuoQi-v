@@ -10,6 +10,7 @@ import model { Context }
 import model.schema_iam { IamUser }
 import common.api
 import common.encrypt
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '创建用户账号。']
@@ -49,14 +50,14 @@ fn create_user_domain(req &CreateUserReq) ! {
 	if req.username == '' || req.password == '' {
 		return error('username and password cannot be empty')
 	}
-	if req.realm != '' && req.realm !in ['sys', 'external'] {
-		return error("realm must be 'sys' or 'external'")
+	if req.realm != '' && !auth_realm.is_platform(req.realm) {
+		return error('platform user realm must be platform')
 	}
 }
 
 // ═══ DTO ═══
 pub struct CreateUserReq {
-	realm        string    @[json: 'realm'; description: '账号域：sys 平台运营 / external 外部账号']
+	realm        string    @[json: 'realm'; description: '账号域：platform 平台运营 / external 外部账号']
 	avatar       string    @[json: 'avatar'; description: '头像地址']
 	description  string    @[json: 'description'; description: '描述']
 	mobile       string    @[json: 'mobile'; description: '手机号']
@@ -77,7 +78,7 @@ fn create_user_repo(mut ctx Context, req CreateUserReq, user_id string, password
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
 	user := IamUser{
 		id:          user_id
-		realm:       if req.realm == '' { 'external' } else { req.realm }
+		realm:       auth_realm.platform
 		username:    req.username
 		password:    password_hash
 		nickname:    req.nickname

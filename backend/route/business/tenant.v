@@ -2,7 +2,7 @@ module business
 
 import route.runtime {
 	AliasApp,
-	register_routes_authenticated,
+	register_routes_business_identity,
 	register_routes_business_tenant_owner,
 }
 import log
@@ -34,7 +34,8 @@ pub fn routes_business_tenant(mut app AliasApp, mut ctx Context) {
 	})
 
 	// 当前账号可访问的租户和团队上下文
-	register_routes_authenticated[TenantPortal](mut app, mut &TenantPortal{}, '/business', mut ctx)
+	register_routes_business_identity[TenantPortal](mut app, mut &TenantPortal{}, '/business',
+		mut ctx)
 
 	// 产品订阅
 	register_routes_business_tenant_owner[TenantSubProduct](mut app, mut &TenantSubProduct{},

@@ -7,7 +7,7 @@ import time
 pub struct IamUser {
 pub:
 	id          string     @[comment: 'UUID'; immutable; primary; sql: 'id'; sql_type: 'CHAR(36)']
-	realm       string     @[comment: '账号域：sys 平台运营 / external 外部账号'; default: 'external'; index: 'idx_iam_user_realm'; sql_type: 'VARCHAR(32)']
+	realm       string     @[comment: '账号域：platform 平台运营 / external 外部账号'; immutable; default: 'external'; index: 'idx_iam_user_realm'; sql_type: 'VARCHAR(32)']
 	username    string     @[comment: '登录名'; sql_type: 'VARCHAR(255)'; unique: 'username']
 	password    string     @[comment: '密码'; sql_type: 'VARCHAR(255)']
 	nickname    string     @[comment: '昵称'; sql_type: 'VARCHAR(255)']
