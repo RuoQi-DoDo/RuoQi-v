@@ -5,6 +5,7 @@ import log
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '查询当前用户资料。']
@@ -52,7 +53,8 @@ fn find_user_profile_repo(mut ctx Context) !UserProfileResp {
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
 	user := sql db {
-		select from IamUser where id == ctx.svc_iam.user_id && del_flag == 0 limit 1
+		select from IamUser where id == ctx.svc_iam.user_id && realm == auth_realm.platform
+		&& del_flag == 0 limit 1
 	} or { return error('Failed: ${err}') }
 	if user.len == 0 {
 		return error('user not found')

@@ -177,7 +177,11 @@ class _HomePageState extends State<HomePage> {
       ),
       PlatformConsoleSection.profile => const ProfilePage(),
     };
-    if (_section == PlatformConsoleSection.workbench) return content;
+    // 工作台与主题配置不依赖业务 API，API 模式下也应保持可用。
+    if (_section == PlatformConsoleSection.workbench ||
+        _section == PlatformConsoleSection.theme) {
+      return content;
+    }
     return RuoQiDataSourceGate(
       domainId: PlatformDataDomain.console.id,
       child: content,
@@ -209,8 +213,9 @@ Future<void> confirmPlatformExit(BuildContext context) async {
   if (confirmed != true || !context.mounted) {
     return;
   }
-  ScaffoldMessenger.of(context)
-      .showSnackBar(const SnackBar(content: Text('已退出登录（原型）')));
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(const SnackBar(content: Text('已退出登录（原型）')));
 }
 
 /// 左侧是品牌文案，右侧是背景模式切换 + 账号菜单。

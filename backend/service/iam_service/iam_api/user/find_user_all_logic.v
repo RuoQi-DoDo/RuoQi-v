@@ -5,6 +5,7 @@ import log
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '查询用户列表。']
@@ -32,7 +33,7 @@ fn find_user_all_repo(mut ctx Context) ![]IamUser {
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
 	users := sql db {
-		select from IamUser where del_flag == 0
+		select from IamUser where realm == auth_realm.platform && del_flag == 0
 	} or { return error('Failed: ${err}') }
 	return users
 }

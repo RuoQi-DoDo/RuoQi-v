@@ -134,12 +134,16 @@ tm_*   团队、团队成员、角色、部门、岗位和权限
 JWT payload 携带已签名的 `realm`：
 
 ```text
-sys       平台运营账号，可访问 /platform/*
+platform  平台运营账号，可访问 /platform/*
 external  外部账号，可访问 /business/*
 ```
 
-平台团队和管理路由要求 `realm=sys`；租户所有者、Tenant Team 和门户成员接口要求
+平台团队和管理路由要求 `realm=platform`；租户所有者、Tenant Team 和门户成员接口要求
 `realm=external`。realm 不能由 Header 或请求体覆盖。
+
+所有认证后的平台、商业和共享路由都启用 `datascope` 的 `realm` 过滤；
+查询 `IamUser` 时 ORM 自动追加当前账号域条件。平台超级管理员可以跨租户/团队，
+但不能绕过 realm 边界。
 
 平台 RBAC 使用独立模型：
 
@@ -150,7 +154,7 @@ iam_platform_role_api
 iam_platform_role_menu
 ```
 
-`platform_super_admin` 只在 `realm=sys` 的权限计算中映射为 `all`。外部账号始终使用
+`platform_super_admin` 只在 `realm=platform` 的权限计算中映射为 `all`。外部账号始终使用
 `tm_member_role` 和 `tm_role_api`，不会进入平台 RBAC 链。
 
 ## 项目架构：Hexagonal DDD

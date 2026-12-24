@@ -191,6 +191,14 @@ flutter run -d chrome \
 `RuoQiDataSourceScope` 的模式选择 mock / API 实现，再将该域的 `apiAvailable`
 改为 `true`。
 
+### Web 本地资源
+
+Flutter Web 默认从 `www.gstatic.com` 加载 CanvasKit。受限网络下终端虽然已提示
+`lib/main.dart is being served`，浏览器仍可能一直停留在加载状态。
+`just run-platform`、`just run-business`、`just run-app web` 及各 Web 构建命令已自动传入
+`--no-web-resources-cdn`，改由本地服务提供渲染引擎；直接执行 `flutter run -d chrome`
+或 `flutter build web` 时也需要加上该参数。
+
 `app-miniapp` 当前包含 `customer`、`tospino`、`ats`、`hr`、`merchant` 和
 `platform` 数据域。HR 已同时支持原型和真实 API；Tospino 目前只有真实 API 实现，
 因此在原型模式下会继续使用测试环境。其他小程序的真实 API 尚未接入。

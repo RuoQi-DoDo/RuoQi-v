@@ -1,7 +1,6 @@
 // 工作台应用目录原型数据。
 import 'package:material_ui/material_ui.dart';
 
-import '../../../tms_merchant/marketing_page.dart';
 import '../../../tos_advertiser/home_page.dart';
 import '../../../tos_store/home_page.dart';
 import '../models/console_entry.dart';
@@ -13,24 +12,6 @@ const _projectMenuItems = ['项目设置', '团队成员', '订阅与计费'];
 const teamManagementLabel = '团队管理';
 
 const businessConsoleApps = <ConsoleAppEntry>[
-  ConsoleAppEntry(
-    id: 'tms-merchant',
-    title: 'TMS商家',
-    subtitle: '商家端',
-    icon: Icons.storefront_outlined,
-    accent: _businessAccent,
-    tag: '商家域',
-    status: ConsoleEntryStatus(label: '活跃', tone: ConsoleEntryTone.success),
-    role: '所有者',
-    notice: ConsoleEntryNotice(
-      icon: Icons.workspace_premium_outlined,
-      message: '首屏 · 功能 · 对比 · 定价 · 收尾 CTA',
-      tone: ConsoleEntryTone.warning,
-    ),
-    menuItems: _appMenuItems,
-    dialogTitle: 'TMS商家 PC — 营销落地页',
-    builder: _tmsMerchantApp,
-  ),
   ConsoleAppEntry(
     id: 'tos-advertiser',
     title: 'TOS广告主',
@@ -134,6 +115,5 @@ const initialProjectEntries = <ProjectEntry>[
   ),
 ];
 
-Widget _tmsMerchantApp() => const TmsMerchantMarketingPage(embedded: true);
 Widget _tosAdvertiserApp() => const TosAdvertiserHomePage(embedded: true);
 Widget _tosStoreApp() => const TosStoreHomePage(embedded: true);

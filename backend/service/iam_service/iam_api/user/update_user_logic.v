@@ -8,6 +8,7 @@ import model { Context }
 import model.schema_iam { IamUser }
 import common.api
 import common.encrypt
+import common.auth.realm as auth_realm
 import time
 
 // ═══ Handler ═══
@@ -103,6 +104,6 @@ fn update_user_repo(mut ctx Context, req UpdateUserReq, password_hash string) ! 
 	}
 	// vfmt on
 	sql db {
-		dynamic update IamUser set up_expr where id == req.user_id
+		dynamic update IamUser set up_expr where id == req.user_id && realm == auth_realm.platform
 	}!
 }

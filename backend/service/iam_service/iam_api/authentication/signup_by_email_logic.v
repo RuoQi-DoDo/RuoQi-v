@@ -9,6 +9,7 @@ import model { Context }
 import model.schema_iam { IamUser }
 import common.api
 import common.encrypt
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '使用邮箱验证码注册。']
@@ -93,6 +94,7 @@ fn signup_by_email_repo(mut ctx Context, req SignupByEmailReq) !SignupByEmailRes
 	}
 	user := IamUser{
 		id:         user_id
+		realm:      auth_realm.external
 		username:   req.username
 		password:   password_hash
 		nickname:   req.nickname

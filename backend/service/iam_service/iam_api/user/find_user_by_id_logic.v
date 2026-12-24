@@ -7,6 +7,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '按 ID 查询用户详情。']
@@ -46,7 +47,8 @@ fn find_user_by_id_repo(mut ctx Context, req dto.IdReq) !IamUser {
 	db, conn := ctx.acquire_scoped() or { return error('Failed to acquire DB conn: ${err}') }
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
 	users := sql db {
-		select from IamUser where id == req.id && del_flag == 0 limit 1
+		select from IamUser where id == req.id && realm == auth_realm.platform
+		&& del_flag == 0 limit 1
 	} or { return error('Failed: ${err}') }
 	if users.len == 0 {
 		return error('user not found')

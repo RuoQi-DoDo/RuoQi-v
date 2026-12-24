@@ -56,15 +56,16 @@ void main() {
     );
     expect(find.text('工作台'), findsWidgets);
     expect(find.text('WMS 货主端'), findsOneWidget);
+    expect(find.text('TMS商家'), findsNothing);
     expect(
-      tester.getTopLeft(find.text('TMS商家')).dy,
+      tester.getTopLeft(find.text('TOS广告主')).dy,
       lessThan(tester.getTopLeft(find.text('WMS 货主端')).dy),
     );
-    expect(find.text('进入'), findsNWidgets(6));
+    expect(find.text('进入'), findsNWidgets(5));
     expect(find.text('所有者'), findsWidgets);
     expect(find.text('成员'), findsWidgets);
     expect(find.text('business-pc · v1.0.0'), findsNothing);
-    for (final title in ['TMS商家', 'TOS广告主', 'TOS店铺']) {
+    for (final title in ['TOS广告主', 'TOS店铺']) {
       expect(find.text(title), findsOneWidget, reason: '应有 $title 入口');
     }
     for (final section in [
@@ -116,7 +117,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('business-nav-participation')));
     await tester.pumpAndSettle();
     expect(find.text('工作台'), findsWidgets);
-    expect(find.text('TMS商家'), findsOneWidget);
+    expect(find.text('TMS商家'), findsNothing);
+    expect(find.text('TOS广告主'), findsOneWidget);
   });
 
   testWidgets('侧栏悬停只加深图标文字，选中项保持主色容器', (tester) async {
@@ -332,11 +334,13 @@ void main() {
 
     await tester.tap(find.byTooltip('切换应用'));
     await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, 'TMS商家'), findsNothing);
+    expect(find.widgetWithText(MenuItemButton, 'TOS广告主'), findsOneWidget);
     expect(find.widgetWithText(MenuItemButton, 'TOS店铺'), findsOneWidget);
     expect(find.widgetWithText(MenuItemButton, '团队管理'), findsOneWidget);
-    await tester.tap(find.widgetWithText(MenuItemButton, 'TMS商家'));
+    await tester.tap(find.widgetWithText(MenuItemButton, 'TOS广告主'));
     await tester.pumpAndSettle();
-    expect(find.text('TMS商家 PC — 营销落地页'), findsOneWidget);
+    expect(find.text('TOS广告主 PC — IDM 租户业务'), findsOneWidget);
     expect(find.text('TOS店铺 PC — 店铺中心'), findsNothing);
 
     await tester.tap(find.byTooltip('切换应用'));
@@ -347,7 +351,7 @@ void main() {
 
     await tester.tap(find.byTooltip('切换应用'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('console-app-option-3')));
+    await tester.tap(find.byKey(const ValueKey('console-app-option-2')));
     await tester.pumpAndSettle();
     expect(
       _currentLocation(tester),

@@ -7,6 +7,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamPlatformUserRole, IamUser }
 import common.api
+import common.auth.realm as auth_realm
 
 @[description: '设置平台运营账号的角色。']
 @[veb.OpenApiSummary('设置平台运营账号的角色')]
@@ -22,7 +23,7 @@ pub fn (app &PlatformRole) assign_user_roles_handler(mut ctx Context) veb.Result
 			msg:  'user_id is required'
 		))
 	}
-	mut db, conn := ctx.dbpool.acquire() or {
+	mut db, conn := ctx.acquire_scoped() or {
 		return ctx.json(api.json_error(
 			code: api.err_common_server
 			msg:  '${err}'
@@ -30,9 +31,10 @@ pub fn (app &PlatformRole) assign_user_roles_handler(mut ctx Context) veb.Result
 	}
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
 	users := sql db {
-		select from IamUser where id == req.user_id && del_flag == 0 limit 1
+		select from IamUser where id == req.user_id && realm == auth_realm.platform
+		&& del_flag == 0 limit 1
 	} or { return ctx.json(api.json_error(code: api.err_common_server, msg: '${err}')) }
-	if users.len == 0 || users[0].realm != 'sys' {
+	if users.len == 0 || !auth_realm.is_platform(users[0].realm) {
 		return ctx.json(api.json_error(
 			code: api.err_common_param_invalid
 			msg:  'target user is not a platform account'

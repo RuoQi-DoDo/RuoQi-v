@@ -26,6 +26,22 @@ pub fn register_routes_authenticated[T](mut app AliasApp, mut ctrl T, url_path s
 	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
 	ctrl.use(middleware.iam_identity_middleware())
 	common_middleware(mut ctrl.App, mut ctx)
+	ctrl.use(middleware.datascope_middleware(ScopeConfig{
+		enabled_fields: [ScopeField.realm]
+	}))
+	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
+	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
+}
+
+// register_routes_business_identity — 外部账号认证 + realm 隔离。
+// 用于仅需要确定外部账号身份、暂不要求租户/团队上下文的商业端接口。
+pub fn register_routes_business_identity[T](mut app AliasApp, mut ctrl T, url_path string, mut ctx Context) {
+	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
+	ctrl.use(middleware.iam_external_identity_middleware())
+	common_middleware(mut ctrl.App, mut ctx)
+	ctrl.use(middleware.datascope_middleware(ScopeConfig{
+		enabled_fields: [ScopeField.realm]
+	}))
 	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
 }
@@ -34,7 +50,9 @@ pub fn register_routes_platform[T](mut app AliasApp, mut ctrl T, url_path string
 	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
 	ctrl.use(middleware.iam_full_middleware())
 	common_middleware(mut ctrl.App, mut ctx)
-	ctrl.use(middleware.datascope_middleware(ScopeConfig{ enabled_fields: []ScopeField{} }))
+	ctrl.use(middleware.datascope_middleware(ScopeConfig{
+		enabled_fields: [ScopeField.realm]
+	}))
 	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
 }
@@ -43,7 +61,9 @@ pub fn register_routes_shared[T](mut app AliasApp, mut ctrl T, url_path string, 
 	app.openapi_controller_security[typeof(ctrl).name.trim_left('&')] = openapi_secured_security()
 	ctrl.use(middleware.iam_shared_middleware())
 	common_middleware(mut ctrl.App, mut ctx)
-	ctrl.use(middleware.datascope_middleware(ScopeConfig{ enabled_fields: []ScopeField{} }))
+	ctrl.use(middleware.datascope_middleware(ScopeConfig{
+		enabled_fields: [ScopeField.realm]
+	}))
 	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
 }
@@ -55,7 +75,7 @@ pub fn register_routes_scoped[T](mut app AliasApp, mut ctrl T, url_path string, 
 	ctrl.use(middleware.iam_scoped_middleware())
 	common_middleware(mut ctrl.App, mut ctx)
 	ctrl.use(middleware.datascope_middleware(ScopeConfig{
-		enabled_fields: [ScopeField.tenant_id]
+		enabled_fields: [ScopeField.tenant_id, ScopeField.realm]
 	}))
 	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
@@ -68,7 +88,7 @@ pub fn register_routes_business_tenant_owner[T](mut app AliasApp, mut ctrl T, ur
 	ctrl.use(middleware.iam_tenant_owner_middleware())
 	common_middleware(mut ctrl.App, mut ctx)
 	ctrl.use(middleware.datascope_middleware(ScopeConfig{
-		enabled_fields: [ScopeField.tenant_id]
+		enabled_fields: [ScopeField.tenant_id, ScopeField.realm]
 	}))
 	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())
@@ -82,6 +102,7 @@ pub fn register_routes_business_team[T](mut app AliasApp, mut ctrl T, url_path s
 		enabled_fields: [
 			ScopeField.tenant_id,
 			ScopeField.team_id,
+			ScopeField.realm,
 		]
 	}))
 	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
@@ -93,7 +114,7 @@ pub fn register_routes_platform_team[T](mut app AliasApp, mut ctrl T, url_path s
 	ctrl.use(middleware.iam_platform_team_middleware())
 	common_middleware(mut ctrl.App, mut ctx)
 	ctrl.use(middleware.datascope_middleware(ScopeConfig{
-		enabled_fields: [ScopeField.team_id]
+		enabled_fields: [ScopeField.team_id, ScopeField.realm]
 	}))
 	app.register_controller[T, Context](url_path, mut ctrl) or { log.error('${err}') }
 	ctrl.route_use('${url_path}/*', veb.encode_auto[Context]())

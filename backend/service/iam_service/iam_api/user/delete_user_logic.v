@@ -8,6 +8,7 @@ import json2 as json
 import model { Context }
 import model.schema_iam { IamUser }
 import common.api
+import common.auth.realm as auth_realm
 
 // ═══ Handler ═══
 @[description: '删除用户账号。']
@@ -54,6 +55,6 @@ fn delete_user_repo(mut ctx Context, req dto.IdReq) ! {
 	defer { ctx.dbpool.release(conn) or { log.warn('Failed to release conn: ${err}') } }
 	sql db {
 		update IamUser set del_flag = -1, updated_at = time.now(), updater_id = ctx.svc_iam.user_id
-		where id == req.id && del_flag == 0
+		where id == req.id && realm == auth_realm.platform && del_flag == 0
 	} or { return error('Failed to delete user: ${err}') }
 }

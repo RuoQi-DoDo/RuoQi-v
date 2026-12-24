@@ -121,6 +121,9 @@ json.dump({"apps": apps}, sys.stdout, ensure_ascii=False, indent=2)
 ' >"$HUB_DIR/apps.json"
 
 export DEVICE FLUTTER WEB_HOSTNAME
+# Flutter Web Debug 默认并发请求 1000 个 DDC 模块，Chrome 在资源紧张或打开
+# DevTools 时可能停在这个阶段。LUCI_CONTEXT 会让 Flutter 将并发池降到 100。
+export LUCI_CONTEXT="${LUCI_CONTEXT:-1}"
 
 echo "启动 ${#ENTRIES[@]} 个 Flutter 原型（DEVICE=$DEVICE）…"
 for i in "${!ENTRIES[@]}"; do
@@ -131,7 +134,10 @@ for i in "${!ENTRIES[@]}"; do
   PORT="$port" setsid bash -c '
     cd "$1" || exit 1
     extra=()
-    [ -n "$WEB_HOSTNAME" ] && extra=(--web-hostname "$WEB_HOSTNAME")
+    case "$DEVICE" in
+      web-server|chrome|edge) extra+=(--no-web-resources-cdn) ;;
+    esac
+    [ -n "$WEB_HOSTNAME" ] && extra+=(--web-hostname "$WEB_HOSTNAME")
     exec "$FLUTTER" run -d "$DEVICE" --web-port "$PORT" "${extra[@]}"
   ' _ "$ROOT/$dir" >"$log" 2>&1 </dev/null &
   PIDS+=("$!")
