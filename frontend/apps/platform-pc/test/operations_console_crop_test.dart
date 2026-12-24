@@ -71,13 +71,17 @@ void main() {
   testWidgets('展开新板块时保留其它已展开板块', (tester) async {
     await openDialog(tester);
 
+    await tester.tap(inSidebar('订阅与计费').first);
+    await tester.pumpAndSettle();
     await tester.tap(inSidebar('项目').first);
     await tester.pumpAndSettle();
 
     expect(inSidebar('客户列表'), findsOneWidget);
     expect(inSidebar('开户审核'), findsOneWidget);
-    expect(inSidebar('项目列表'), findsOneWidget);
+    expect(inSidebar('订阅计费'), findsOneWidget);
     expect(inSidebar('变更审核'), findsOneWidget);
+    expect(inSidebar('项目列表'), findsOneWidget);
+    expect(inSidebar('项目设置'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });
@@ -85,8 +89,8 @@ void main() {
   testWidgets('变更审核的通过/拒绝/查看分别打开对应状态弹窗', (tester) async {
     await openDialog(tester);
 
-    // 展开 项目 板块并打开 变更审核 主页面
-    await tester.tap(find.text('项目').hitTestable().first);
+    // 展开 订阅与计费 板块并打开 变更审核 主页面
+    await tester.tap(find.text('订阅与计费').hitTestable().first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('变更审核').hitTestable().first);
     await tester.pumpAndSettle();

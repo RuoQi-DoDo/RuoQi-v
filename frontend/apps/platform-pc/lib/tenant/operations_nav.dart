@@ -36,7 +36,7 @@ class OperationsNavSection {
   final List<OperationsNavItem> items;
 }
 
-/// 板块顺序与 运营后台 一致（客户 / 团队空间 / 项目 / 准入审核 / API授权）。
+/// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 项目 / 准入审核 / API授权）。
 /// 个人中心模块已移除，不再挂在运营后台下。
 const operationsNavSections = [
   OperationsNavSection('客户', [
@@ -44,6 +44,12 @@ const operationsNavSections = [
     OperationsNavItem('成员管理', _build2, id: 'members'),
     OperationsNavItem('开户审核', _build3, id: 'onboarding-audit'),
     OperationsNavItem('客户设置', _build4, id: 'tenant-settings'),
+  ]),
+  OperationsNavSection('订阅与计费', [
+    OperationsNavItem('订阅计费', _build10, id: 'billing'),
+    OperationsNavItem('开通审核', _build11, id: 'subscription-open-audit'),
+    OperationsNavItem('变更审核', _build12, id: 'subscription-change-audit'),
+    OperationsNavItem('退订审核', _build13, id: 'subscription-cancel-audit'),
   ]),
   OperationsNavSection('团队空间', [
     OperationsNavItem('团队空间', _build5, id: 'team-space'),
@@ -53,10 +59,6 @@ const operationsNavSections = [
   OperationsNavSection('项目', [
     OperationsNavItem('项目列表', _build8, id: 'project-list'),
     OperationsNavItem('项目设置', _build9, id: 'project-settings'),
-    OperationsNavItem('订阅计费', _build10, id: 'billing'),
-    OperationsNavItem('开通审核', _build11, id: 'subscription-open-audit'),
-    OperationsNavItem('变更审核', _build12, id: 'subscription-change-audit'),
-    OperationsNavItem('退订审核', _build13, id: 'subscription-cancel-audit'),
   ]),
   OperationsNavSection('准入审核', [
     OperationsNavItem('资质审核', _build15, id: 'qualification-review'),

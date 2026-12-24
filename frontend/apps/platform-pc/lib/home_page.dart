@@ -293,10 +293,10 @@ const _entries = <_ConsoleEntry>[
   ),
   _ConsoleEntry(
     icon: Icons.dashboard_customize_outlined,
-    title: '客户运营',
-    subtitle: '平台客户与订阅管理',
-    modules: '客户 · 团队空间 · 项目 · API 授权 · 准入审核',
-    tag: '运营域',
+    title: '商业运营',
+    subtitle: '客户、订阅与准入管理',
+    modules: '客户 · 订阅与计费 · 团队空间 · 项目 · 准入审核 · API 授权',
+    tag: '商业域',
     console: PlatformConsoleDestination.operations,
   ),
   _ConsoleEntry(

@@ -30,8 +30,8 @@ void main() {
     expect(find.text('RuoQi-Platform'), findsOneWidget);
     expect(find.text('系统管理'), findsOneWidget);
     expect(find.text('系统全局管理'), findsOneWidget);
-    expect(find.text('客户运营'), findsOneWidget);
-    expect(find.text('平台客户与订阅管理'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
+    expect(find.text('客户、订阅与准入管理'), findsOneWidget);
     expect(find.text('管理后台'), findsNothing);
     expect(find.text('一账通 ID'), findsNothing);
     expect(find.text('运营端'), findsNothing);
@@ -337,9 +337,9 @@ void main() {
     await tester.pumpWidget(const PlatformApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('客户运营'));
+    await tester.tap(find.text('商业运营'));
     await tester.pumpAndSettle();
-    expect(find.text('客户运营'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
     expect(find.byTooltip('返回工作台'), findsOneWidget);
     expect(_currentLocation(tester), '/platform/tenant/tenant-list');
 
@@ -365,9 +365,9 @@ void main() {
     expect(find.widgetWithText(MenuItemButton, '系统管理'), findsOneWidget);
     expect(find.widgetWithText(MenuItemButton, 'WMS管理'), findsOneWidget);
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-    await tester.tap(find.widgetWithText(MenuItemButton, '客户运营'));
+    await tester.tap(find.widgetWithText(MenuItemButton, '商业运营'));
     await tester.pumpAndSettle();
-    expect(find.text('客户运营'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
     expect(_currentLocation(tester), '/platform/tenant/tenant-list');
 
     await tester.tap(find.byTooltip('切换应用'));
@@ -456,7 +456,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('深链接可恢复客户运营角色权限页面', (tester) async {
+  testWidgets('深链接可恢复商业运营角色权限页面', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -465,7 +465,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('客户运营'), findsOneWidget);
+    expect(find.text('商业运营'), findsOneWidget);
     expect(find.text('角色权限'), findsWidgets);
     expect(find.text('团队所有者'), findsOneWidget);
     expect(_currentLocation(tester), '/platform/tenant/role-permissions');

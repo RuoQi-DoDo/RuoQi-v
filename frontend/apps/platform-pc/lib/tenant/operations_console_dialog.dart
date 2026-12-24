@@ -14,7 +14,7 @@ import 'operations_sidebar.dart';
 
 const tenantConsoleRouteId = 'tenant';
 
-/// 运营后台（平台客户与订阅管理）入口弹窗。
+/// 商业运营控制台入口弹窗。
 class OperationsConsoleDialog {
   static Future<void> show(
     BuildContext context, {
@@ -45,7 +45,7 @@ OperationsNavItem? operationsNavItemById(String? id) {
   return null;
 }
 
-/// URL 路由模式下的客户运营控制台。
+/// URL 路由模式下的商业运营控制台。
 class OperationsConsoleRoutePage extends StatefulWidget {
   const OperationsConsoleRoutePage({
     super.key,
@@ -97,7 +97,7 @@ class _OperationsConsoleRoutePageState
       child: Column(
         children: [
           ConsoleTopBar(
-            title: '客户运营',
+            title: '商业运营',
             brandLabel: 'RuoQi-Platform',
             onExit: widget.onExit,
             appLabels: widget.appLabels,
@@ -186,7 +186,7 @@ class _OperationsConsoleDialogState extends State<_OperationsConsoleDialog> {
         children: [
           // 顶部导航栏：品牌 + 退出
           ConsoleTopBar(
-            title: '客户运营',
+            title: '商业运营',
             brandLabel: 'RuoQi-Platform',
             onExit: () => Navigator.of(context).pop(),
             appLabels: widget.appLabels,
