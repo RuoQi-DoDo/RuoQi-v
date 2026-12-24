@@ -8,8 +8,7 @@ import '../catalog/models/console_entry.dart';
 import '../catalog/widgets/console_app_dialog.dart';
 import '../catalog/widgets/console_entry_card.dart';
 import '../team/management/team_management_dialog.dart';
-import 'models/new_project_value.dart';
-import 'widgets/create_project_dialog.dart';
+import 'widgets/application_records_view.dart';
 
 class ParticipationPage extends StatefulWidget {
   const ParticipationPage({super.key, this.footer, this.onOpenApp});
@@ -27,6 +26,7 @@ class ParticipationPage extends StatefulWidget {
 class _ParticipationPageState extends State<ParticipationPage> {
   late final List<ProjectEntry> _projects = List.of(initialProjectEntries);
   String _filter = '全部';
+  bool _showApplicationRecords = false;
 
   List<ProjectEntry> get _visibleProjects {
     return switch (_filter) {
@@ -39,6 +39,12 @@ class _ParticipationPageState extends State<ParticipationPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showApplicationRecords) {
+      return ApplicationRecordsView(
+        onBack: () => setState(() => _showApplicationRecords = false),
+      );
+    }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
       child: Column(
@@ -51,15 +57,12 @@ class _ParticipationPageState extends State<ParticipationPage> {
                 '不同用户池之间的权限、应用、组织完全隔离。',
             actions: [
               TextButton(
-                onPressed: () => _showApplicationRecords(context),
+                key: const ValueKey('open-application-records'),
+                onPressed: () => setState(() => _showApplicationRecords = true),
                 style: TextButton.styleFrom(
                   foregroundColor: context.accountPrimary,
                 ),
                 child: const Text('申请记录'),
-              ),
-              AccountPrimaryButton(
-                label: '创建',
-                onPressed: () => _createProject(context),
               ),
             ],
           ),
@@ -119,7 +122,7 @@ class _ParticipationPageState extends State<ParticipationPage> {
               child: AccountEmptyState(
                 icon: Icons.layers_outlined,
                 title: '没有符合条件的项目',
-                description: '调整上方筛选条件，或创建一个新的项目。',
+                description: '调整上方筛选条件后重试。',
               ),
             )
           else
@@ -195,43 +198,6 @@ class _ParticipationPageState extends State<ParticipationPage> {
     );
   }
 
-  Future<void> _createProject(BuildContext context) async {
-    final result = await showDialog<NewProjectValue>(
-      context: context,
-      builder: (_) => const CreateProjectDialog(),
-    );
-    if (result == null || !mounted || !context.mounted) return;
-    setState(() {
-      _projects.insert(
-        0,
-        ProjectEntry(
-          id: 'project-${DateTime.now().microsecondsSinceEpoch}',
-          title: result.name,
-          subtitle: '${result.workspace} · 运营端',
-          icon: Icons.storefront_rounded,
-          accent: context.accountPrimary,
-          tag: result.edition,
-          status: const ConsoleEntryStatus(
-            label: '待授权',
-            tone: ConsoleEntryTone.warning,
-          ),
-          role: '所有者',
-          notice: const ConsoleEntryNotice(
-            icon: Icons.workspace_premium_outlined,
-            message: '等待管理员完成项目授权',
-            tone: ConsoleEntryTone.warning,
-          ),
-          menuItems: const ['项目设置', '团队成员', '订阅与计费'],
-          workspace: result.workspace,
-          edition: result.edition,
-          environment: '运营端',
-          authorized: false,
-        ),
-      );
-    });
-    showAccountToast(context, '项目 ${result.name} 已创建，等待授权');
-  }
-
   void _openConsoleApp(BuildContext context, int initialIndex) {
     final onOpenApp = widget.onOpenApp;
     if (onOpenApp != null) {
@@ -274,47 +240,5 @@ class _ParticipationPageState extends State<ParticipationPage> {
     String action,
   ) {
     showAccountToast(context, '${project.title} · $action');
-  }
-
-  Future<void> _showApplicationRecords(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('申请记录'),
-        content: const SizedBox(
-          width: 520,
-          child: AccountPanel(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AccountInfoRow(
-                  icon: Icons.hourglass_top_rounded,
-                  title: 'B2B · 专业版',
-                  description: '店铺授权申请 · 2025-03-04 09:26',
-                  status: AccountStatusDot(
-                    label: '等待审核',
-                    color: accountOrange,
-                    filled: true,
-                  ),
-                ),
-                Divider(height: 1),
-                AccountInfoRow(
-                  icon: Icons.check_circle_outline_rounded,
-                  title: 'B2C · 免费版',
-                  description: '已通过审核 · 2025-02-28 16:11',
-                  status: AccountStatusDot(label: '已通过', filled: true),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
-    );
   }
 }

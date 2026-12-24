@@ -115,12 +115,12 @@ class MarketPage extends StatelessWidget {
                               alignment: Alignment.centerRight,
                               child: status == '已授权'
                                   ? AccountOutlineButton(
-                                      label: '管理应用',
+                                      label: '申请入驻',
                                       onPressed: () =>
                                           _openMarketItem(context, name),
                                     )
                                   : AccountPrimaryButton(
-                                      label: '添加应用',
+                                      label: '申请入驻',
                                       onPressed: () =>
                                           _openMarketItem(context, name),
                                     ),
@@ -143,7 +143,7 @@ class MarketPage extends StatelessWidget {
       showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('TospinoMall 站点接入'),
+          title: const Text('申请入驻 TospinoMall'),
           content: const SizedBox(width: 560, child: _StoreSetupFlow()),
           actions: [
             TextButton(
@@ -151,10 +151,10 @@ class MarketPage extends StatelessWidget {
               child: const Text('稍后继续'),
             ),
             AccountPrimaryButton(
-              label: '开始配置',
+              label: '开始申请',
               onPressed: () {
                 Navigator.of(dialogContext).pop();
-                showAccountToast(context, '已进入 TospinoMall 站点资质配置');
+                showAccountToast(context, '已进入 TospinoMall 入驻资料填写');
               },
             ),
           ],
@@ -166,18 +166,18 @@ class MarketPage extends StatelessWidget {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('添加 $name'),
-        content: Text('确认将 $name 添加到当前团队的应用市场吗？'),
+        title: Text('申请入驻 $name'),
+        content: Text('确认提交 $name 的入驻申请吗？'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('取消'),
           ),
           AccountPrimaryButton(
-            label: '添加应用',
+            label: '提交申请',
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              showAccountToast(context, '$name 已添加到应用市场');
+              showAccountToast(context, '$name 入驻申请已提交');
             },
           ),
         ],

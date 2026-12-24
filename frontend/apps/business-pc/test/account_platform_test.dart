@@ -31,12 +31,13 @@ void main() {
     expect(find.text('工作台'), findsWidgets);
     expect(find.text('B2B · 专业版'), findsWidgets);
     expect(find.text('TosERP'), findsOneWidget);
+    expect(find.text('创建'), findsNothing);
 
-    final createButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, '创建'),
+    final recordsButton = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, '申请记录'),
     );
-    final background = createButton.style?.backgroundColor?.resolve({});
-    expect(background, const Color(0xFF9333EA));
+    final foreground = recordsButton.style?.foregroundColor?.resolve({});
+    expect(foreground, const Color(0xFF9333EA));
     expect(tester.takeException(), isNull);
   });
 

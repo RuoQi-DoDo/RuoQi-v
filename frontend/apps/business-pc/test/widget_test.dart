@@ -64,6 +64,7 @@ void main() {
     expect(find.text('进入'), findsNWidgets(5));
     expect(find.text('所有者'), findsWidgets);
     expect(find.text('成员'), findsWidgets);
+    expect(find.text('创建'), findsNothing);
     expect(find.text('business-pc · v1.0.0'), findsNothing);
     for (final title in ['TOS广告主', 'TOS店铺']) {
       expect(find.text(title), findsOneWidget, reason: '应有 $title 入口');
@@ -112,13 +113,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('应用市场'), findsWidgets);
     expect(find.text('TospinoMall'), findsOneWidget);
-    expect(find.text('管理应用'), findsNWidgets(2));
+    expect(find.text('申请入驻'), findsNWidgets(4));
+    expect(find.text('管理应用'), findsNothing);
+    expect(find.text('添加应用'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('business-nav-participation')));
     await tester.pumpAndSettle();
     expect(find.text('工作台'), findsWidgets);
     expect(find.text('TMS商家'), findsNothing);
     expect(find.text('TOS广告主'), findsOneWidget);
+  });
+
+  testWidgets('申请记录作为工作台子视图打开并可返回', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const BusinessApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('open-application-records')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Dialog), findsNothing);
+    expect(
+      find.byKey(const ValueKey('business-nav-participation')),
+      findsOneWidget,
+    );
+    expect(find.text('申请记录'), findsOneWidget);
+    expect(find.text('等待审核'), findsOneWidget);
+    expect(find.text('已通过'), findsOneWidget);
+    expect(find.text('WMS 货主端'), findsNothing);
+
+    await tester.tap(find.byTooltip('返回工作台'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('WMS 货主端'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('open-application-records')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('应用市场申请入驻提交申请', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const BusinessApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('business-nav-market')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '申请入驻').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('申请入驻 TosERP'), findsOneWidget);
+    expect(find.text('提交申请'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '提交申请'));
+    await tester.pumpAndSettle();
+    expect(find.text('TosERP 入驻申请已提交'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('侧栏悬停只加深图标文字，选中项保持主色容器', (tester) async {
