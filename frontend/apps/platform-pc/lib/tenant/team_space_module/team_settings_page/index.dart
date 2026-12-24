@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../console/account_widgets.dart';
 import '../../operations_store.dart';
 
-/// 团队设置（运营后台）——按团队维护基础资料、安全策略和操作记录。
+/// 团队规则（运营后台）——按团队维护基础资料、安全规则和操作记录。
 class TeamSettingsPage extends StatelessWidget {
   const TeamSettingsPage({super.key, this.store});
 
@@ -13,13 +13,13 @@ class TeamSettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('团队设置')),
+      appBar: AppBar(title: const Text('团队规则')),
       body: TeamSettingsBody(store: store),
     );
   }
 }
 
-/// 团队设置正文（供运营后台对话框右侧内容区内嵌展示）。
+/// 团队规则正文（供运营后台对话框右侧内容区内嵌展示）。
 class TeamSettingsBody extends StatefulWidget {
   const TeamSettingsBody({super.key, this.store, this.initialTeamId});
 
@@ -143,8 +143,8 @@ class _TeamSettingsBodyState extends State<TeamSettingsBody> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const AccountPageHeader(
-                title: '团队设置',
-                description: '按团队维护名称、默认角色、安全策略与操作记录，配置会同步到客户侧团队管理。',
+                title: '团队规则',
+                description: '按团队维护名称、默认角色、安全规则与操作记录，配置会同步到客户侧团队管理。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
               LayoutBuilder(
@@ -458,7 +458,7 @@ class _TeamSettingsBodyState extends State<TeamSettingsBody> {
             padding: EdgeInsets.all(RuQiSpacing.lg),
             child: AccountSectionTitle(
               title: '操作日志',
-              description: '记录团队设置、成员角色与安全策略的近期变更。',
+              description: '记录团队规则、成员角色与安全策略的近期变更。',
             ),
           ),
           const Divider(height: 1),
@@ -498,7 +498,7 @@ class _TeamSettingsBodyState extends State<TeamSettingsBody> {
       description: _descriptionController.text,
       defaultRole: _defaultRole,
     );
-    showAccountToast(context, '团队设置已保存');
+    showAccountToast(context, '团队规则已保存');
   }
 
   void _saveSecurity(OperationsTeam team) {

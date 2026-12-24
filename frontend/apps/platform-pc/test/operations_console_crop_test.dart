@@ -119,7 +119,7 @@ void main() {
     expect(inSidebar('退订审核'), findsOneWidget);
     expect(inSidebar('应用入驻审核'), findsNothing);
     expect(inSidebar('应用列表'), findsOneWidget);
-    expect(inSidebar('应用设置'), findsOneWidget);
+    expect(inSidebar('应用规则'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

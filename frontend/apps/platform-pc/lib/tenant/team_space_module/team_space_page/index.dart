@@ -236,7 +236,7 @@ class _TeamSpaceBodyState extends State<TeamSpaceBody> {
                             RuQiRowActionsMenu(
                               actions: [
                                 RuQiRowAction('查看团队', () => _showTeam(team)),
-                                RuQiRowAction('团队设置', () => _editTeam(team)),
+                                RuQiRowAction('团队规则', () => _editTeam(team)),
                               ],
                             ),
                           ],
@@ -312,7 +312,7 @@ class _TeamSpaceBodyState extends State<TeamSpaceBody> {
   void _editTeam(OperationsTeam team) {
     showOperationsActionDialog(
       context,
-      title: '团队设置',
+      title: '团队规则',
       child: TeamSettingsBody(store: _store, initialTeamId: team.id),
     );
   }

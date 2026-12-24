@@ -14,7 +14,7 @@ class ApiTokenPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('API Token')),
+      appBar: AppBar(title: const Text('令牌列表')),
       body: ApiTokenBody(store: store),
     );
   }
@@ -34,6 +34,7 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
   late OperationsStore _store;
   late bool _ownsStore;
   String _status = '全部';
+  String _appFilter = '全部应用';
 
   @override
   void initState() {
@@ -63,8 +64,19 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
     return ListenableBuilder(
       listenable: _store,
       builder: (context, _) {
+        final appNames = [
+          '全部应用',
+          ...{
+            for (final token in _store.apiTokens)
+              if (token.appName.isNotEmpty) token.appName,
+          },
+        ];
         final tokens = _store.apiTokens
-            .where((item) => _status == '全部' || item.status == _status)
+            .where(
+              (item) =>
+                  (_status == '全部' || item.status == _status) &&
+                  (_appFilter == '全部应用' || item.appName == _appFilter),
+            )
             .toList(growable: false);
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
@@ -72,8 +84,8 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AccountPageHeader(
-                title: 'API 令牌',
-                description: '统一管理平台与客户团队共用的 API 访问凭证，客户侧“密钥”页面使用同一套数据。',
+                title: '令牌列表',
+                description: '统一查看平台与租户应用的 API 访问令牌，按所属应用区分业务端密钥。',
                 actions: [
                   AccountPrimaryButton(
                     label: '新建 Token',
@@ -98,6 +110,19 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                         '${_store.apiTokens.where((item) => item.owner == AccessCredentialOwner.customer).length}',
                     note: '同步展示在 business-pc 密钥页',
                     highlight: true,
+                  ),
+                  ReviewMetricCard(
+                    label: '待审核',
+                    value:
+                        '${_store.apiTokens.where((item) => item.auditStatus == AccessCredentialAuditStatus.pending || item.auditStatus == AccessCredentialAuditStatus.supplement).length}',
+                    note: '需要在令牌审核中处理',
+                    highlight: _store.apiTokens.any(
+                      (item) =>
+                          item.auditStatus ==
+                              AccessCredentialAuditStatus.pending ||
+                          item.auditStatus ==
+                              AccessCredentialAuditStatus.supplement,
+                    ),
                   ),
                   ReviewMetricCard(
                     label: '启用中',
@@ -126,9 +151,37 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                           ),
                           const SizedBox(height: RuQiSpacing.md),
                           Wrap(
-                            spacing: RuQiSpacing.xs,
-                            runSpacing: RuQiSpacing.xs,
+                            spacing: RuQiSpacing.sm,
+                            runSpacing: RuQiSpacing.sm,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
+                              SizedBox(
+                                width: 210,
+                                child: DropdownButtonFormField<String>(
+                                  key: const ValueKey('api-token-app-filter'),
+                                  initialValue: _appFilter,
+                                  isExpanded: true,
+                                  decoration: const InputDecoration(
+                                    labelText: '所属应用',
+                                    isDense: true,
+                                  ),
+                                  items: [
+                                    for (final app in appNames)
+                                      DropdownMenuItem(
+                                        value: app,
+                                        child: Text(
+                                          app,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setState(() => _appFilter = value);
+                                    }
+                                  },
+                                ),
+                              ),
                               for (final status in const ['全部', '启用', '已禁用'])
                                 ChoiceChip(
                                   label: Text(status),
@@ -150,13 +203,14 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                       )
                     else ...[
                       const AccountTableHeader(
-                        flex: [16, 18, 20, 14, 10, 14, 8],
+                        flex: [15, 16, 15, 16, 10, 11, 9, 8],
                         labels: [
                           '名称',
+                          '所属应用',
                           'Key',
                           '权限范围',
-                          '创建时间',
                           '最近使用',
+                          '审核状态',
                           '状态',
                           '操作',
                         ],
@@ -164,7 +218,7 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                       for (final (index, token) in tokens.indexed)
                         AccountTableRow(
                           key: ValueKey('api-token-row-${token.id}'),
-                          flex: const [16, 18, 20, 14, 10, 14, 8],
+                          flex: const [15, 16, 15, 16, 10, 11, 9, 8],
                           showDivider: index != tokens.length - 1,
                           cells: [
                             Column(
@@ -179,7 +233,28 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                                   ),
                                 ),
                                 Text(
-                                  '${token.ownerName} · ${token.localName}',
+                                  '${token.localName} · ${token.createdAt}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  token.appName.isEmpty
+                                      ? '未关联应用'
+                                      : token.appName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  token.ownerName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.bodySmall,
@@ -198,14 +273,14 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              token.createdAt,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
                               token.lastUsedAt,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                            ),
+                            AccountStatusDot(
+                              label: token.auditStatus,
+                              color: _auditColor(token.auditStatus),
+                              filled: true,
                             ),
                             AccountStatusDot(
                               label: token.status,
@@ -217,10 +292,12 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                             RuQiRowActionsMenu(
                               semanticsLabel: 'Token 操作',
                               actions: [
-                                RuQiRowAction(
-                                  token.status == '启用' ? '禁用' : '启用',
-                                  () => _toggle(token),
-                                ),
+                                if (token.auditStatus ==
+                                    AccessCredentialAuditStatus.approved)
+                                  RuQiRowAction(
+                                    token.status == '启用' ? '禁用' : '启用',
+                                    () => _toggle(token),
+                                  ),
                                 RuQiRowAction('删除', () => _delete(token)),
                               ],
                             ),
@@ -266,6 +343,7 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
     var name = '';
     var scope = '客户与订阅只读';
     var ownerValue = 'platform';
+    var appValue = platformCredentialApplication.id;
     final created = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -298,6 +376,7 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                 ),
                 const SizedBox(height: RuQiSpacing.md),
                 RuQiSelectField<String>(
+                  key: const ValueKey('api-token-owner'),
                   value: ownerValue,
                   label: '归属',
                   options: const [
@@ -309,7 +388,36 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                   ],
                   onChanged: (value) {
                     if (value != null) {
-                      setDialogState(() => ownerValue = value);
+                      setDialogState(() {
+                        ownerValue = value;
+                        appValue = ownerValue == 'customer'
+                            ? consoleCredentialApplications.first.id
+                            : platformCredentialApplication.id;
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                RuQiSelectField<String>(
+                  key: const ValueKey('api-token-app'),
+                  value: appValue,
+                  label: '所属应用',
+                  options: [
+                    if (ownerValue == 'platform')
+                      const RuQiSelectOption(
+                        value: 'platform-operations',
+                        label: '平台商业运营',
+                      )
+                    else
+                      for (final application in consoleCredentialApplications)
+                        RuQiSelectOption(
+                          value: application.id,
+                          label: application.name,
+                        ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => appValue = value);
                     }
                   },
                 ),
@@ -339,17 +447,38 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
       final owner = ownerValue == 'customer'
           ? AccessCredentialOwner.customer
           : AccessCredentialOwner.platform;
-      _store.createApiToken(
+      final application = owner == AccessCredentialOwner.customer
+          ? consoleCredentialApplications.firstWhere(
+              (item) => item.id == appValue,
+            )
+          : platformCredentialApplication;
+      final credential = _store.createApiToken(
         name: name,
         scope: scope,
         owner: owner,
         ownerName: owner == AccessCredentialOwner.customer
-            ? '星云科技有限公司 · AmieMall'
+            ? '星云科技有限公司 · ${application.name}'
             : '平台商业运营',
+        appId: application.id,
+        appName: application.name,
       );
-      showAccountToast(context, 'Token 已创建，请立即保存');
+      showAccountToast(
+        context,
+        credential.auditStatus == AccessCredentialAuditStatus.pending
+            ? 'Token 申请已创建，等待审核'
+            : 'Token 已创建，请立即保存',
+      );
       _showTokenCreated(name.trim());
     }
+  }
+
+  Color _auditColor(String status) {
+    return switch (status) {
+      AccessCredentialAuditStatus.approved => accountGreen,
+      AccessCredentialAuditStatus.rejected => accountRed,
+      AccessCredentialAuditStatus.supplement => accountOrange,
+      _ => Theme.of(context).colorScheme.primary,
+    };
   }
 
   void _showTokenCreated(String name) {

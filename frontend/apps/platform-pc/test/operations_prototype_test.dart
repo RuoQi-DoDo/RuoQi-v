@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ruoqi_platform_pc/console/review/review_store.dart';
 import 'package:ruoqi_platform_pc/main.dart';
 import 'package:ruoqi_platform_pc/tenant/api_auth_module/api_token_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/api_auth_module/token_audit_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/api_auth_module/token_rules_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_store.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/project_list_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/project_settings_page/index.dart';
@@ -109,7 +111,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('应用设置按应用切换并维护访问权限', (tester) async {
+  testWidgets('应用规则按应用切换并维护访问权限', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -118,6 +120,7 @@ void main() {
 
     await tester.pumpWidget(wrap(ProjectSettingsBody(store: store)));
     await tester.pumpAndSettle();
+    expect(find.text('应用规则'), findsOneWidget);
 
     await tester.tap(find.text('商城小程序').first);
     await tester.pumpAndSettle();
@@ -200,10 +203,14 @@ void main() {
     await tester.pumpWidget(wrap(ApiTokenBody(store: store)));
     await tester.pumpAndSettle();
 
+    expect(find.text('令牌列表'), findsOneWidget);
     expect(find.text('生产环境'), findsOneWidget);
-    expect(find.text('星云科技有限公司 · AmieMall · 团队服务端集成'), findsOneWidget);
+    expect(find.text('AmieMall'), findsWidgets);
+    expect(find.text('WMS 货主端'), findsWidgets);
+    expect(find.text('星云科技有限公司 · AmieMall'), findsOneWidget);
     expect(find.text('rkp_live_****3f2a'), findsOneWidget);
     expect(find.text('客户侧密钥'), findsOneWidget);
+    expect(find.text('TosERP'), findsWidgets);
 
     store.toggleApiToken('cred_prod');
     await tester.pumpAndSettle();
@@ -222,7 +229,92 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('客户门户'), findsOneWidget);
-    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 3);
+    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 4);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('令牌审核通过后同步凭证归属、应用和启用状态', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final credentials = AccessCredentialStore(
+      initial: initialAccessCredentials,
+    );
+    final store = OperationsStore(credentialStore: credentials);
+    addTearDown(() {
+      store.dispose();
+      credentials.dispose();
+    });
+
+    await tester.pumpWidget(wrap(TokenAuditBody(store: store)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('令牌审核'), findsOneWidget);
+    expect(find.text('ERP 订单同步申请'), findsOneWidget);
+    expect(find.text('TosERP'), findsOneWidget);
+
+    final pendingRow = find.byKey(
+      const ValueKey('token-audit-row-cred_erp_review'),
+    );
+    await tester.tap(
+      find.descendant(of: pendingRow, matching: find.byIcon(Icons.more_horiz)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('通过'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '通过审核'));
+    await tester.pumpAndSettle();
+
+    final reviewed = credentials.credentials.firstWhere(
+      (item) => item.id == 'cred_erp_review',
+    );
+    expect(reviewed.auditStatus, AccessCredentialAuditStatus.approved);
+    expect(reviewed.status, '启用');
+    expect(reviewed.enabled, isTrue);
+    expect(find.text('令牌审核已通过并启用'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('令牌规则可统一配置审核、应用绑定与安全约束', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final credentials = AccessCredentialStore(
+      initial: initialAccessCredentials,
+    );
+    final store = OperationsStore(credentialStore: credentials);
+    addTearDown(() {
+      store.dispose();
+      credentials.dispose();
+    });
+
+    await tester.pumpWidget(wrap(TokenRulesBody(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('令牌规则'), findsOneWidget);
+    expect(credentials.policy.requireApprovalForCustomer, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('token-rule-require-review')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('token-rule-require-ip')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('token-rules-save')));
+    await tester.tap(find.byKey(const ValueKey('token-rules-save')));
+    await tester.pumpAndSettle();
+
+    expect(credentials.policy.requireApprovalForCustomer, isFalse);
+    expect(credentials.policy.requireIpWhitelist, isTrue);
+    expect(find.text('令牌规则已保存'), findsOneWidget);
+
+    final token = store.createApiToken(
+      name: '应用直连',
+      scope: '客户与订阅只读',
+      owner: AccessCredentialOwner.customer,
+      ownerName: '星云科技有限公司 · AmieMall',
+      appId: 'amie-mall',
+      appName: 'AmieMall',
+    );
+    expect(token.auditStatus, AccessCredentialAuditStatus.approved);
+    expect(token.enabled, isTrue);
     expect(tester.takeException(), isNull);
   });
 
@@ -297,7 +389,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('团队设置按团队切换并可保存安全策略', (tester) async {
+  testWidgets('团队规则按团队切换并可保存安全策略', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -306,6 +398,7 @@ void main() {
 
     await tester.pumpWidget(wrap(TeamSettingsBody(store: store)));
     await tester.pumpAndSettle();
+    expect(find.text('团队规则'), findsOneWidget);
 
     await tester.tap(find.text('蓝海仓储团队').first);
     await tester.pumpAndSettle();
@@ -360,6 +453,8 @@ void main() {
       'qualification-list',
       'qualification-review',
       'api-tokens',
+      'token-audit',
+      'token-rules',
     ]) {
       await tester.pumpWidget(
         PlatformApp(key: ValueKey(id), initialLocation: '/platform/tenant/$id'),
@@ -369,12 +464,17 @@ void main() {
     }
   });
 
-  testWidgets('应用设置和团队设置在窄屏控制台保持可操作布局', (tester) async {
+  testWidgets('规则与令牌页面在窄屏控制台保持可操作布局', (tester) async {
     tester.view.physicalSize = const Size(1152, 903);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    for (final id in const ['project-settings', 'team-settings']) {
+    for (final id in const [
+      'project-settings',
+      'team-settings',
+      'token-audit',
+      'token-rules',
+    ]) {
       await tester.pumpWidget(
         PlatformApp(key: ValueKey(id), initialLocation: '/platform/tenant/$id'),
       );

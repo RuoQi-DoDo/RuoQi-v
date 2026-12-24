@@ -11,7 +11,7 @@ const _appPermissionOptions = [
   ('集成配置', '允许配置服务端集成、Webhook 与访问密钥'),
 ];
 
-/// 应用设置（运营后台）——按应用查看配置、访问权限和运行状态。
+/// 应用规则（运营后台）——按应用查看配置、访问权限和运行状态。
 class ProjectSettingsPage extends StatelessWidget {
   const ProjectSettingsPage({super.key, this.store});
 
@@ -20,13 +20,13 @@ class ProjectSettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('应用设置')),
+      appBar: AppBar(title: const Text('应用规则')),
       body: ProjectSettingsBody(store: store),
     );
   }
 }
 
-/// 应用设置正文（供运营后台对话框右侧内容区内嵌展示）。
+/// 应用规则正文（供运营后台对话框右侧内容区内嵌展示）。
 class ProjectSettingsBody extends StatefulWidget {
   const ProjectSettingsBody({super.key, this.store, this.initialAppId});
 
@@ -162,8 +162,8 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const AccountPageHeader(
-                title: '应用设置',
-                description: '按应用维护基础资料、访问权限与运行状态，配置会同步到客户侧控制台。',
+                title: '应用规则',
+                description: '按应用维护基础资料、访问规则与运行状态，配置会同步到客户侧控制台。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
               LayoutBuilder(
@@ -263,16 +263,14 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
                   children: [
                     Text(
                       app.name,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       '${app.id} · ${app.key} · ${app.customerName}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: accountMuted(context),
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: accountMuted(context)),
                     ),
                   ],
                 ),
@@ -387,9 +385,8 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
             children: [
               Text(
                 '当前状态：${app.status} · 创建于 ${app.createdAt}',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: accountMuted(context)),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: accountMuted(context)),
               ),
             ],
           ),
@@ -487,7 +484,7 @@ class _ProjectSettingsBodyState extends State<ProjectSettingsBody> {
       name: _nameController.text,
       description: _descriptionController.text,
     );
-    showAccountToast(context, '应用设置已保存');
+    showAccountToast(context, '应用规则已保存');
   }
 
   Future<void> _toggleStatus() async {

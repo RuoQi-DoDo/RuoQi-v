@@ -11,15 +11,15 @@
 | 订阅计费 | `/business/billing` | 订阅计费 | `BusinessConsoleStore` / `OperationsStore` | 租户看自身账单；平台看全部租户账单 |
 | 资质管理 | `/business/qualification` | 资质列表、资质审核 | `QualificationStore.shared` | 资质状态、审核备注、关联客户应用必须共用同一数据源 |
 | 应用市场 | `/business/market` | 订阅列表、订阅审核 | 两端业务 Store + `PlatformReviewStore` | 租户发现应用并发起订阅；平台完成审核 |
-| 团队 | `/business/team` | 团队空间、角色权限、团队设置 | `BusinessConsoleStore` / `OperationsStore` | 租户维护自身团队；平台按租户查看和管理 |
+| 团队 | `/business/team` | 团队空间、角色权限、团队规则 | `BusinessConsoleStore` / `OperationsStore` | 租户维护自身团队；平台按租户查看和管理 |
 | 任务 | `/business/tasks` | 协作 → 任务 | `TaskManagementStore.shared` | 平台查看全租户任务并可分发；业务端仅显示当前租户任务 |
 | 动态 | `/business/activity` | 协作 → 动态 | `ConsoleActivityStore.shared` | 业务端按租户过滤；商业运营展示全租户动态 |
-| 密钥 | `/business/keys` | API授权 → API令牌 | `AccessCredentialStore.shared` | 客户密钥和平台 API Token 共用访问凭证模型 |
+| 密钥 | `/business/keys` | API授权 → 令牌列表 / 令牌审核 / 令牌规则 | `AccessCredentialStore.shared` | 客户密钥按应用归属、审核状态和启停状态同步到商业运营 |
 
 仅存在于商业运营的管理入口：
 
 - 客户：`客户列表`、`成员管理`、`开户审核`、`客户设置`
-- 应用管理：`应用列表`、`应用设置`
+- 应用管理：`应用列表`、`应用规则`
 
 业务端的 `多因素`、`安全`、`本土化`、`主题`、`个人档案` 属于租户/成员自助能力，不应写入商业运营业务状态，除非后续明确增加对应的平台代管接口。
 
@@ -41,16 +41,16 @@
 | 目录 | 内容 |
 | --- | --- |
 | `tenant_module/` | 客户列表、成员管理、开户审核、客户设置 |
-| `team_space_module/` | 客户团队、角色权限、团队设置 |
+| `team_space_module/` | 客户团队、角色权限、团队规则 |
 | （复用 `common`） | 协作：任务、动态 |
-| `project_module/` | 客户应用、应用设置、订阅列表、订阅计费、订阅/变更/退订审核 |
+| `project_module/` | 客户应用、应用规则、订阅列表、订阅计费、订阅/变更/退订审核 |
 | `qualification_module/` | 企业资质列表 |
-| `api_auth_module/` | API Token |
+| `api_auth_module/` | 令牌列表、令牌审核、令牌规则 |
 
 - `operations_console_dialog.dart`：运营后台入口弹窗（根目录）。
 - `operations_sidebar.dart`：左侧树形菜单（板块 → 页面）。
 - `operations_action_dialog.dart`：内容区内嵌动作面板工具，供各板块页面复用。
-- `operations_store.dart`：平台侧商业运营原型状态，供客户、成员、团队、应用、订阅、审核与 API Token 页面共享。
+- `operations_store.dart`：平台侧商业运营原型状态，供客户、成员、团队、应用、订阅、审核与令牌页面共享。
 - 各业务页均为可直接操作的原型：支持搜索、状态筛选、详情/设置面板及审核状态联动。
 
 个人中心模块已移除；平台端仅保留工作台、系统管理、商业运营和 WMS 控制台。

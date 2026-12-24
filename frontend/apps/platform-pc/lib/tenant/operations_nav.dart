@@ -5,6 +5,8 @@ import '../console/account_pages.dart';
 import '../console/review/qualification_review_page.dart';
 import '../console/review/review_store.dart';
 import 'api_auth_module/api_token_page/index.dart';
+import 'api_auth_module/token_audit_page/index.dart';
+import 'api_auth_module/token_rules_page/index.dart';
 import 'operations_store.dart';
 import 'project_module/project_list_page/index.dart';
 import 'project_module/project_settings_page/index.dart';
@@ -72,7 +74,7 @@ const operationsNavSections = [
   OperationsNavSection('团队空间', [
     OperationsNavItem('团队空间', _build5, id: 'team-space'),
     OperationsNavItem('角色权限', _build6, id: 'role-permissions'),
-    OperationsNavItem('团队设置', _build7, id: 'team-settings'),
+    OperationsNavItem('团队规则', _build7, id: 'team-settings'),
   ]),
   OperationsNavSection('协作', [
     OperationsNavItem('任务', _build18, id: 'tasks'),
@@ -80,14 +82,16 @@ const operationsNavSections = [
   ]),
   OperationsNavSection('应用管理', [
     OperationsNavItem('应用列表', _build8, id: 'project-list'),
-    OperationsNavItem('应用设置', _build9, id: 'project-settings'),
+    OperationsNavItem('应用规则', _build9, id: 'project-settings'),
   ]),
   OperationsNavSection('资质管理', [
     OperationsNavItem('资质列表', _build16, id: 'qualification-list'),
     OperationsNavItem('资质审核', _build15, id: 'qualification-review'),
   ]),
   OperationsNavSection('API授权', [
-    OperationsNavItem('API令牌', _build14, id: 'api-tokens'),
+    OperationsNavItem('令牌列表', _build14, id: 'api-tokens'),
+    OperationsNavItem('令牌审核', _build20, id: 'token-audit'),
+    OperationsNavItem('令牌规则', _build21, id: 'token-rules'),
   ]),
 ];
 
@@ -134,3 +138,7 @@ Widget _build18(BuildContext _, OperationsConsoleData data) =>
     );
 Widget _build19(BuildContext _, OperationsConsoleData _) =>
     const ActivityPage(tenantOperations: true);
+Widget _build20(BuildContext _, OperationsConsoleData data) =>
+    TokenAuditBody(store: data.operationsStore);
+Widget _build21(BuildContext _, OperationsConsoleData data) =>
+    TokenRulesBody(store: data.operationsStore);

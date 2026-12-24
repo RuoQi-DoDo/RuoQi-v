@@ -35,7 +35,10 @@ class _KeysPageState extends State<KeysPage> {
     return ListenableBuilder(
       listenable: _store,
       builder: (context, _) {
-        final keys = _store.forOwner(AccessCredentialOwner.customer);
+        final keys = _store.forTenant(
+          defaultBusinessTenantName,
+          owner: AccessCredentialOwner.customer,
+        );
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
           child: Column(
@@ -43,7 +46,7 @@ class _KeysPageState extends State<KeysPage> {
             children: [
               AccountPageHeader(
                 title: '密钥',
-                description: '管理与商业运营 API 令牌同源的访问凭证；权限范围和状态会同步到平台。',
+                description: '管理当前租户各应用的访问密钥；应用归属、审核状态和启停状态会同步到商业运营。',
                 actions: [
                   AccountPrimaryButton(
                     label: '创建密钥',
@@ -58,8 +61,17 @@ class _KeysPageState extends State<KeysPage> {
                 child: Column(
                   children: [
                     const AccountTableHeader(
-                      flex: [20, 16, 18, 12, 16, 18],
-                      labels: ['名称', 'Key ID', '权限范围', '状态', '最近使用', '操作'],
+                      flex: [17, 14, 15, 15, 10, 9, 11, 9],
+                      labels: [
+                        '名称',
+                        '所属应用',
+                        'Key ID',
+                        '权限范围',
+                        '审核状态',
+                        '状态',
+                        '最近使用',
+                        '操作',
+                      ],
                     ),
                     if (keys.isEmpty)
                       const AccountEmptyState(
@@ -71,7 +83,7 @@ class _KeysPageState extends State<KeysPage> {
                       for (final (index, key) in keys.indexed)
                         AccountTableRow(
                           key: ValueKey('customer-key-${key.id}'),
-                          flex: const [20, 16, 18, 12, 16, 18],
+                          flex: const [17, 14, 15, 15, 10, 9, 11, 9],
                           showDivider: index != keys.length - 1,
                           cells: [
                             Column(
@@ -93,6 +105,25 @@ class _KeysPageState extends State<KeysPage> {
                                 ),
                               ],
                             ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  key.appName.isEmpty ? '未关联应用' : key.appName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  key.tenantName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
                             Text(
                               key.accessKeyId,
                               maxLines: 1,
@@ -103,6 +134,11 @@ class _KeysPageState extends State<KeysPage> {
                               key.scope,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                            ),
+                            AccountStatusDot(
+                              label: key.auditStatus,
+                              color: _auditColor(key.auditStatus),
+                              filled: true,
                             ),
                             AccountStatusDot(
                               label: key.status,
@@ -132,16 +168,18 @@ class _KeysPageState extends State<KeysPage> {
                                   _revokeKey(key);
                                 }
                               },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(
                                   value: 'copy',
                                   child: Text('复制 Key ID'),
                                 ),
-                                PopupMenuItem(
-                                  value: 'toggle',
-                                  child: Text('启用 / 禁用'),
-                                ),
-                                PopupMenuItem(
+                                if (key.auditStatus ==
+                                    AccessCredentialAuditStatus.approved)
+                                  const PopupMenuItem(
+                                    value: 'toggle',
+                                    child: Text('启用 / 禁用'),
+                                  ),
+                                const PopupMenuItem(
                                   value: 'revoke',
                                   child: Text('撤销密钥'),
                                 ),
@@ -166,7 +204,8 @@ class _KeysPageState extends State<KeysPage> {
                     Expanded(
                       child: Text(
                         '密钥与平台“API 令牌”属于同一套访问凭证。平台修改权限范围、'
-                        '启停状态或撤销凭证后，客户侧会同步体现。完整密钥只在创建时展示一次。',
+                        '审核状态、启停状态或所属应用后，客户侧会同步体现。'
+                        '完整密钥只在创建时展示一次。',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: accountMuted(context),
                           height: 1.6,
@@ -186,6 +225,7 @@ class _KeysPageState extends State<KeysPage> {
   Future<void> _createKey() async {
     var keyName = '';
     var scope = '客户与订阅读写';
+    var application = consoleCredentialApplications.first;
     final created = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -205,6 +245,24 @@ class _KeysPageState extends State<KeysPage> {
                 ),
                 const SizedBox(height: RuQiSpacing.md),
                 RuQiSelectField<String>(
+                  key: const ValueKey('account-api-key-application'),
+                  value: application.id,
+                  label: '所属应用',
+                  options: [
+                    for (final item in consoleCredentialApplications)
+                      RuQiSelectOption(value: item.id, label: item.name),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setDialogState(() {
+                      application = consoleCredentialApplications.firstWhere(
+                        (item) => item.id == value,
+                      );
+                    });
+                  },
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                RuQiSelectField<String>(
                   value: scope,
                   label: '权限范围',
                   options: const [
@@ -217,9 +275,12 @@ class _KeysPageState extends State<KeysPage> {
                   },
                 ),
                 const SizedBox(height: RuQiSpacing.sm),
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('有效期：90 天'),
+                  child: Text(
+                    '有效期：${_store.policy.defaultValidityDays} 天'
+                    '${_store.policy.requireIpWhitelist ? ' · 需配置 IP 白名单' : ''}',
+                  ),
                 ),
               ],
             ),
@@ -249,10 +310,26 @@ class _KeysPageState extends State<KeysPage> {
       localName: keyName,
       scope: scope,
       owner: AccessCredentialOwner.customer,
-      ownerName: '星云科技有限公司 · AmieMall',
+      ownerName: '$defaultBusinessTenantName · ${application.name}',
+      appId: application.id,
+      appName: application.name,
     );
-    showAccountToast(context, '密钥已创建并同步到平台 API 令牌');
+    showAccountToast(
+      context,
+      credential.auditStatus == AccessCredentialAuditStatus.pending
+          ? '密钥申请已提交，等待平台令牌审核'
+          : '密钥已创建并同步到平台令牌列表',
+    );
     _showNewKey(credential.localName);
+  }
+
+  Color _auditColor(String status) {
+    return switch (status) {
+      AccessCredentialAuditStatus.approved => accountGreen,
+      AccessCredentialAuditStatus.rejected => accountRed,
+      AccessCredentialAuditStatus.supplement => accountOrange,
+      _ => Theme.of(context).colorScheme.primary,
+    };
   }
 
   void _showNewKey(String name) {

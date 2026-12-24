@@ -395,9 +395,8 @@ class _ProjectListBodyState extends State<ProjectListBody> {
                 const SizedBox(height: RuQiSpacing.sm),
                 Text(
                   app.description,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: accountMuted(context)),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: accountMuted(context)),
                 ),
               ],
             ),
@@ -410,7 +409,7 @@ class _ProjectListBodyState extends State<ProjectListBody> {
   void _openSettings(OperationsApp app) {
     showOperationsActionDialog(
       context,
-      title: '应用设置',
+      title: '应用规则',
       child: ProjectSettingsBody(store: _store, initialAppId: app.id),
     );
   }

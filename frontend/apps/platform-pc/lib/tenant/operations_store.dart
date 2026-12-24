@@ -341,18 +341,24 @@ class OperationsStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void createApiToken({
+  AccessCredential createApiToken({
     required String name,
     required String scope,
     AccessCredentialOwner owner = AccessCredentialOwner.platform,
     String ownerName = '平台商业运营',
+    String appId = '',
+    String appName = '',
+    String? auditStatus,
   }) {
-    credentialStore.create(
+    return credentialStore.create(
       name: name,
       localName: name,
       scope: scope,
       owner: owner,
       ownerName: ownerName,
+      appId: appId,
+      appName: appName,
+      auditStatus: auditStatus,
     );
   }
 
@@ -362,6 +368,22 @@ class OperationsStore extends ChangeNotifier {
 
   void deleteApiToken(String id) {
     credentialStore.revoke(id);
+  }
+
+  void approveApiToken(String id, {String? note}) {
+    credentialStore.approve(id, note: note);
+  }
+
+  void rejectApiToken(String id, {String? note}) {
+    credentialStore.reject(id, note: note);
+  }
+
+  void requestApiTokenSupplement(String id, {String? note}) {
+    credentialStore.requestSupplement(id, note: note);
+  }
+
+  void updateApiTokenPolicy(AccessCredentialPolicy policy) {
+    credentialStore.updatePolicy(policy);
   }
 }
 

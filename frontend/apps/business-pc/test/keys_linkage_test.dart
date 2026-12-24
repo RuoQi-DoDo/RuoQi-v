@@ -31,6 +31,9 @@ void main() {
     expect(find.text('客户与订阅只读'), findsOneWidget);
     expect(find.text('店铺数据同步'), findsOneWidget);
     expect(find.text('key_1d94b6fe'), findsOneWidget);
+    expect(find.text('AmieMall'), findsOneWidget);
+    expect(find.text('WMS 货主端'), findsOneWidget);
+    expect(find.text('ERP 订单同步申请'), findsOneWidget);
 
     final productionRow = find.byKey(const ValueKey('customer-key-cred_prod'));
     credentials.toggle('cred_prod');
@@ -63,7 +66,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('生产同步'), findsOneWidget);
-    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 4);
+    final created = credentials.credentials.firstWhere(
+      (item) => item.localName == '生产同步',
+    );
+    expect(created.appName, 'AmieMall');
+    expect(created.auditStatus, AccessCredentialAuditStatus.pending);
+    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 5);
     expect(tester.takeException(), isNull);
   });
 }

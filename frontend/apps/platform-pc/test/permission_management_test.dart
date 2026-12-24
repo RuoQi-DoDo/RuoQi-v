@@ -83,6 +83,9 @@ void main() {
     expect(find.text('订阅审核'), findsWidgets);
     expect(find.text('任务'), findsWidgets);
     expect(find.text('动态'), findsWidgets);
+    expect(find.text('令牌列表'), findsWidgets);
+    expect(find.text('令牌审核'), findsWidgets);
+    expect(find.text('令牌规则'), findsWidgets);
     expect(find.text('应用入驻审核'), findsNothing);
 
     // 商业运营范围下按模块筛选
