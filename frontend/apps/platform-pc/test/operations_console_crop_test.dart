@@ -131,22 +131,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(inSidebar('任务'), findsOneWidget);
     expect(inSidebar('动态'), findsOneWidget);
-    expect(find.text('任务（指派给我）'), findsOneWidget);
+    expect(find.text('租户任务'), findsOneWidget);
+    expect(find.text('全部租户任务'), findsOneWidget);
+    expect(find.text('蓝海贸易有限公司'), findsWidgets);
+    expect(find.text('恒信金融服务有限公司'), findsWidgets);
 
-    await tester.tap(find.widgetWithText(FilledButton, '创建任务'));
+    await tester.tap(find.byKey(const ValueKey('tenant-task-distribute')));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('task-title-field')),
-      '商业运营协作联动',
+      find.byKey(const ValueKey('tenant-task-distribute-title')),
+      '补充蓝海仓储盘点说明',
     );
-    await tester.tap(find.widgetWithText(FilledButton, '创建任务').last);
+    await tester.enterText(
+      find.byKey(const ValueKey('tenant-task-distribute-description')),
+      '汇总本周盘点差异并提交处理方案。',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('tenant-task-distribute-tenant')),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('商业运营协作联动'), findsOneWidget);
+    await tester.tap(find.text('蓝海贸易有限公司').last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('tenant-task-distribute-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('补充蓝海仓储盘点说明'), findsOneWidget);
+    expect(find.text('任务已分发给 蓝海贸易有限公司'), findsWidgets);
 
     await tester.tap(inSidebar('动态').first);
     await tester.pumpAndSettle();
-    expect(find.text('创建任务「商业运营协作联动」'), findsOneWidget);
-    expect(find.textContaining('指派给 李明'), findsOneWidget);
+    expect(find.text('全租户动态'), findsOneWidget);
+    expect(find.text('蓝海贸易有限公司 · 向租户分发任务「补充蓝海仓储盘点说明」'), findsOneWidget);
+    expect(find.text('恒信金融服务有限公司 · 企业资质材料已更新'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

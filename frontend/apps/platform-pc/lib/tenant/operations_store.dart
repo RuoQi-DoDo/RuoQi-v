@@ -1,10 +1,11 @@
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 商业运营控制台的内存业务状态。
+/// 平台侧商业运营的内存业务状态，负责管理全部租户。
 ///
 /// 当前端内仍以原型数据为主，集中维护数据后，各菜单页面之间的
 /// 搜索、审核、启停、设置等操作可以保持一致并可跨页生效。
+/// 与业务端租户控制台的状态边界见 `tenantConsoleLinkages`。
 class OperationsStore extends ChangeNotifier {
   OperationsStore({
     AccessCredentialStore? credentialStore,
@@ -113,6 +114,7 @@ class OperationsStore extends ChangeNotifier {
       icon: Icons.person_add_alt_outlined,
       title: '邀请客户成员「${name.trim()}」',
       description: '$customerName · $role',
+      tenantName: customerName,
     );
     notifyListeners();
   }
@@ -141,6 +143,7 @@ class OperationsStore extends ChangeNotifier {
       icon: Icons.fact_check_outlined,
       title: '开户审核状态更新',
       description: '${record.companyName} · $status',
+      tenantName: record.companyName,
     );
     notifyListeners();
   }
@@ -152,6 +155,7 @@ class OperationsStore extends ChangeNotifier {
       icon: Icons.autorenew_rounded,
       title: item.autoRenew ? '开启订阅自动续费' : '关闭订阅自动续费',
       description: '${item.customerName} · ${item.appName}',
+      tenantName: item.customerName,
     );
     notifyListeners();
   }
@@ -177,7 +181,9 @@ class OperationsStore extends ChangeNotifier {
     activityStore.record(
       icon: Icons.swap_horiz_rounded,
       title: '调整订阅套餐',
-      description: '${subscription.customerName} · ${subscription.appName} → $plan',
+      description:
+          '${subscription.customerName} · ${subscription.appName} → $plan',
+      tenantName: subscription.customerName,
     );
     notifyListeners();
   }
@@ -202,6 +208,7 @@ class OperationsStore extends ChangeNotifier {
       icon: Icons.payments_outlined,
       title: '为客户完成订阅续费',
       description: '${item.customerName} · ${item.appName}',
+      tenantName: item.customerName,
     );
     notifyListeners();
   }
@@ -222,9 +229,13 @@ class OperationsStore extends ChangeNotifier {
       }
     }
     activityStore.record(
-      icon: approved ? Icons.check_circle_outline_rounded : Icons.block_outlined,
+      icon: approved
+          ? Icons.check_circle_outline_rounded
+          : Icons.block_outlined,
       title: '变更审核${approved ? '通过' : '未通过'}',
-      description: '${record.customerName} · ${record.appName} · ${record.toPlan}',
+      description:
+          '${record.customerName} · ${record.appName} · ${record.toPlan}',
+      tenantName: record.customerName,
     );
     notifyListeners();
   }
@@ -247,6 +258,7 @@ class OperationsStore extends ChangeNotifier {
       icon: approved ? Icons.unsubscribe_outlined : Icons.block_outlined,
       title: '退订审核${approved ? '通过' : '驳回'}',
       description: '${record.customerName} · ${record.appName}',
+      tenantName: record.customerName,
     );
     notifyListeners();
   }

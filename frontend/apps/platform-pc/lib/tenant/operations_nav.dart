@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:common/common.dart';
 
 import '../console/account_pages.dart';
 import '../console/review/qualification_review_page.dart';
@@ -52,6 +53,8 @@ class OperationsNavSection {
 
 /// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 协作 / 应用管理 / 资质管理 / API授权）。
 /// 个人中心模块已移除，不再挂在运营后台下。
+/// 页面与业务端租户控制台的对应关系以 `tenantConsoleLinkages` 为唯一契约；
+/// 新增或重命名菜单时需同步更新共享契约及两端契约测试。
 const operationsNavSections = [
   OperationsNavSection('客户', [
     OperationsNavItem('客户列表', _build1, id: 'tenant-list'),
@@ -122,6 +125,12 @@ Widget _build16(BuildContext _, OperationsConsoleData data) =>
     QualificationListPage(store: data.reviewStore);
 Widget _build17(BuildContext _, OperationsConsoleData data) =>
     SubscriptionListBody(store: data.operationsStore);
-Widget _build18(BuildContext _, OperationsConsoleData _) => const TasksPage();
+Widget _build18(BuildContext _, OperationsConsoleData data) =>
+    TenantTaskManagementView(
+      store: TaskManagementStore.shared,
+      tenants: [
+        for (final customer in data.operationsStore.customers) customer.name,
+      ],
+    );
 Widget _build19(BuildContext _, OperationsConsoleData _) =>
-    const ActivityPage();
+    const ActivityPage(tenantOperations: true);

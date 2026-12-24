@@ -5,9 +5,10 @@ import 'package:common/common.dart';
 import '../../account_widgets.dart';
 
 class ActivityPage extends StatelessWidget {
-  const ActivityPage({super.key, this.store});
+  const ActivityPage({super.key, this.store, this.tenantOperations = false});
 
   final ConsoleActivityStore? store;
+  final bool tenantOperations;
 
   @override
   Widget build(BuildContext context) {
@@ -21,9 +22,11 @@ class ActivityPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const AccountPageHeader(
-                title: '动态',
-                description: '查看团队、任务、资质、应用和安全设置的最近变更。',
+              AccountPageHeader(
+                title: tenantOperations ? '全租户动态' : '动态',
+                description: tenantOperations
+                    ? '查看所有租户的任务、资质、订阅、应用和安全设置变更。'
+                    : '查看团队、任务、资质、应用和安全设置的最近变更。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
               AccountPanel(
@@ -34,7 +37,9 @@ class ActivityPage extends StatelessWidget {
                       AccountInfoRow(
                         key: ValueKey('activity-entry-${entry.id}'),
                         icon: entry.icon,
-                        title: entry.title,
+                        title: tenantOperations && entry.tenantName.isNotEmpty
+                            ? '${entry.tenantName} · ${entry.title}'
+                            : entry.title,
                         description: entry.description,
                         trailing: Text(
                           entry.time,

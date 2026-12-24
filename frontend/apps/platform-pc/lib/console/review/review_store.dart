@@ -176,6 +176,7 @@ class PlatformReviewStore extends ChangeNotifier {
       icon: Icons.fact_check_outlined,
       title: '${record.appName} 资料审核通过',
       description: '${record.companyName} · ${record.entryName}',
+      tenantName: record.companyName,
     );
     if (!qualificationUpdated) notifyListeners();
   }
@@ -189,6 +190,7 @@ class PlatformReviewStore extends ChangeNotifier {
       icon: Icons.verified_outlined,
       title: '${record.appName} 订阅审核通过',
       description: '${record.companyName} · ${record.entryName}',
+      tenantName: record.companyName,
     );
     notifyListeners();
   }
@@ -201,6 +203,7 @@ class PlatformReviewStore extends ChangeNotifier {
       icon: Icons.fact_check_outlined,
       title: '${record.appName} 订阅材料待补充',
       description: '${record.companyName} · ${record.reviewNote}',
+      tenantName: record.companyName,
     );
     notifyListeners();
   }
@@ -213,6 +216,7 @@ class PlatformReviewStore extends ChangeNotifier {
       icon: Icons.block_outlined,
       title: '${record.appName} 订阅审核未通过',
       description: '${record.companyName} · ${record.reviewNote}',
+      tenantName: record.companyName,
     );
     notifyListeners();
   }

@@ -125,6 +125,8 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
+/// 租户控制台菜单。与商业运营的菜单和状态边界以
+/// `common` 中的 `tenantConsoleLinkages` 为唯一契约。
 enum BusinessConsoleSection {
   participation('workbench', label: '工作台', icon: Icons.grid_view_rounded),
   subscription('subscription', label: '我的订阅', icon: Icons.layers_outlined),

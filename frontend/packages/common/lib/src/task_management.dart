@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'activity_feed.dart';
+import 'tenant_context.dart';
 import 'theme/extension.dart';
 import 'theme/tokens.dart';
 
@@ -28,6 +29,7 @@ class _TaskItem {
     required this.dueAt,
     required this.team,
     required this.project,
+    this.tenantName = defaultBusinessTenantName,
   });
 
   final int id;
@@ -43,6 +45,7 @@ class _TaskItem {
   final String dueAt;
   final String team;
   final String project;
+  final String tenantName;
 
   _TaskItem copyWith({
     String? title,
@@ -54,6 +57,7 @@ class _TaskItem {
     String? dueAt,
     String? team,
     String? project,
+    String? tenantName,
   }) {
     return _TaskItem(
       id: id,
@@ -69,6 +73,7 @@ class _TaskItem {
       dueAt: dueAt ?? this.dueAt,
       team: team ?? this.team,
       project: project ?? this.project,
+      tenantName: tenantName ?? this.tenantName,
     );
   }
 }
@@ -106,6 +111,9 @@ class _TaskComment {
 }
 
 /// 平台端与业务端共享的任务状态。
+///
+/// 业务端「任务」只展示当前租户数据；商业运营「协作 / 任务」查看全租户，
+/// 并通过 [TenantTaskManagementView] 向指定租户分发任务。
 class TaskManagementStore extends ChangeNotifier {
   TaskManagementStore({ConsoleActivityStore? activityStore})
     : _tasks = List.of(_initialTasks),
@@ -122,6 +130,10 @@ class TaskManagementStore extends ChangeNotifier {
   final ConsoleActivityStore activityStore;
 
   int get taskCount => _tasks.length;
+
+  int taskCountForTenant(String tenantName) {
+    return _tasks.where((task) => task.tenantName == tenantName).length;
+  }
 
   List<String> get taskTitles {
     return _tasks.map((task) => task.title).toList(growable: false);
@@ -140,7 +152,10 @@ class TaskManagementStore extends ChangeNotifier {
     return null;
   }
 
-  _TaskItem _createTask(_TaskDraft draft) {
+  _TaskItem _createTask(
+    _TaskDraft draft, {
+    String tenantName = defaultBusinessTenantName,
+  }) {
     final nextId =
         _tasks.fold<int>(
           0,
@@ -163,12 +178,14 @@ class TaskManagementStore extends ChangeNotifier {
       dueAt: draft.dueAt,
       team: draft.team,
       project: draft.project,
+      tenantName: tenantName,
     );
     _tasks.insert(0, task);
     activityStore.record(
       icon: Icons.assignment_outlined,
       title: '创建任务「${task.title}」',
       description: '指派给 ${task.assignee} · ${task.project}',
+      tenantName: tenantName,
     );
     notifyListeners();
     return task;
@@ -196,6 +213,7 @@ class TaskManagementStore extends ChangeNotifier {
       icon: Icons.edit_note_rounded,
       title: '更新任务「${updated.title}」',
       description: '状态：${updated.status.label} · 指派给 ${updated.assignee}',
+      tenantName: updated.tenantName,
     );
     notifyListeners();
     return updated;
@@ -210,27 +228,72 @@ class TaskManagementStore extends ChangeNotifier {
       icon: Icons.delete_outline_rounded,
       title: '删除任务「${task.title}」',
       description: '任务已从${task.project}移除',
+      tenantName: task.tenantName,
     );
     notifyListeners();
   }
 
   void _deleteTasks(Set<int> ids) {
     if (ids.isEmpty) return;
-    final titles = [
+    final selected = [
       for (final task in _tasks)
-        if (ids.contains(task.id)) task.title,
+        if (ids.contains(task.id)) task,
     ];
-    if (titles.isEmpty) return;
+    if (selected.isEmpty) return;
     _tasks.removeWhere((task) => ids.contains(task.id));
     for (final id in ids) {
       _comments.remove(id);
     }
     activityStore.record(
       icon: Icons.delete_sweep_outlined,
-      title: '批量删除 ${titles.length} 个任务',
-      description: titles.take(3).join('、'),
+      title: '批量删除 ${selected.length} 个任务',
+      description: selected.take(3).map((task) => task.title).join('、'),
+      tenantName: selected.map((task) => task.tenantName).firstOrNull ?? '',
     );
     notifyListeners();
+  }
+
+  _TaskItem _distributeTask({
+    required String tenantName,
+    required String title,
+    required String description,
+    required String assignee,
+    required String dueAt,
+    required String project,
+  }) {
+    final nextId =
+        _tasks.fold<int>(
+          0,
+          (maxId, task) => task.id > maxId ? task.id : maxId,
+        ) +
+        1;
+    final task = _TaskItem(
+      id: nextId,
+      title: title.trim(),
+      description: description.trim().isEmpty
+          ? '请按平台要求完成任务。'
+          : description.trim(),
+      status: _TaskStatus.pending,
+      creator: '平台商业运营',
+      creatorAccount: 'Account:platform-operations',
+      assignee: assignee.trim().isEmpty ? '租户管理员' : assignee.trim(),
+      assigneeAccount: 'Account:tenant-admin',
+      createdAt: '刚刚',
+      statusChangedAt: '刚刚',
+      dueAt: dueAt.trim().isEmpty ? '未设置' : dueAt.trim(),
+      team: tenantName,
+      project: project.trim().isEmpty ? '平台任务' : project.trim(),
+      tenantName: tenantName,
+    );
+    _tasks.insert(0, task);
+    activityStore.record(
+      icon: Icons.send_outlined,
+      title: '向租户分发任务「${task.title}」',
+      description: '${task.assignee} · ${task.project} · 截止 ${task.dueAt}',
+      tenantName: tenantName,
+    );
+    notifyListeners();
+    return task;
   }
 
   void _addComment(int taskId, String content) {
@@ -250,6 +313,7 @@ class TaskManagementStore extends ChangeNotifier {
       icon: Icons.chat_bubble_outline_rounded,
       title: '评论任务「${task.title}」',
       description: value,
+      tenantName: task.tenantName,
     );
     notifyListeners();
   }
@@ -257,9 +321,10 @@ class TaskManagementStore extends ChangeNotifier {
 
 /// 控制台任务管理正文，供平台端与业务端共用。
 class TaskManagementView extends StatefulWidget {
-  const TaskManagementView({super.key, this.store});
+  const TaskManagementView({super.key, this.store, this.tenantName});
 
   final TaskManagementStore? store;
+  final String? tenantName;
 
   @override
   State<TaskManagementView> createState() => _TaskManagementViewState();
@@ -274,7 +339,14 @@ class _TaskManagementViewState extends State<TaskManagementView> {
   _TaskStatus? _statusFilter;
   final Set<int> _selectedIds = {};
 
-  List<_TaskItem> get _tasks => _store._tasks;
+  List<_TaskItem> get _tasks {
+    final tenantName = widget.tenantName;
+    if (tenantName == null) return _store._tasks;
+    return _store._tasks
+        .where((task) => task.tenantName == tenantName)
+        .toList(growable: false);
+  }
+
   Map<int, List<_TaskComment>> get _comments => _store._comments;
 
   @override
@@ -381,7 +453,10 @@ class _TaskManagementViewState extends State<TaskManagementView> {
 
   void _saveTask(_TaskDraft draft) {
     if (_view == _TaskView.create) {
-      _store._createTask(draft);
+      _store._createTask(
+        draft,
+        tenantName: widget.tenantName ?? defaultBusinessTenantName,
+      );
       setState(() {
         _scope = _TaskScope.created;
         _view = _TaskView.list;
@@ -748,6 +823,736 @@ class _TaskManagementViewState extends State<TaskManagementView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 商业运营视角的租户任务列表，支持查看全租户任务并分发新任务。
+class TenantTaskManagementView extends StatefulWidget {
+  const TenantTaskManagementView({
+    super.key,
+    this.store,
+    this.tenants = const [],
+  });
+
+  final TaskManagementStore? store;
+  final List<String> tenants;
+
+  @override
+  State<TenantTaskManagementView> createState() =>
+      _TenantTaskManagementViewState();
+}
+
+class _TenantTaskManagementViewState extends State<TenantTaskManagementView> {
+  late TaskManagementStore _store;
+  String _query = '';
+  String _tenantFilter = '全部租户';
+  _TaskStatus? _statusFilter;
+
+  List<String> get _tenants {
+    if (widget.tenants.isNotEmpty) return widget.tenants;
+    return {
+      for (final task in _store._tasks)
+        if (task.tenantName.isNotEmpty) task.tenantName,
+    }.toList(growable: false);
+  }
+
+  List<_TaskItem> get _filteredTasks {
+    final keyword = _query.trim().toLowerCase();
+    return _store._tasks
+        .where((task) {
+          final matchesTenant =
+              _tenantFilter == '全部租户' || task.tenantName == _tenantFilter;
+          final matchesStatus =
+              _statusFilter == null || task.status == _statusFilter;
+          final matchesSearch =
+              keyword.isEmpty ||
+              task.title.toLowerCase().contains(keyword) ||
+              task.description.toLowerCase().contains(keyword) ||
+              task.tenantName.toLowerCase().contains(keyword) ||
+              task.assignee.toLowerCase().contains(keyword) ||
+              task.project.toLowerCase().contains(keyword);
+          return matchesTenant && matchesStatus && matchesSearch;
+        })
+        .toList(growable: false);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _store = widget.store ?? TaskManagementStore.shared;
+    _store.addListener(_onStoreChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant TenantTaskManagementView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextStore = widget.store ?? TaskManagementStore.shared;
+    if (nextStore == _store) return;
+    _store.removeListener(_onStoreChanged);
+    _store = nextStore;
+    _store.addListener(_onStoreChanged);
+  }
+
+  @override
+  void dispose() {
+    _store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tasks = _filteredTasks;
+    final pending = _store._tasks
+        .where((task) => task.status == _TaskStatus.pending)
+        .length;
+    final processing = _store._tasks
+        .where((task) => task.status == _TaskStatus.processing)
+        .length;
+    final closed = _store._tasks
+        .where((task) => task.status == _TaskStatus.closed)
+        .length;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TenantTaskSidebar(
+          total: _store._tasks.length,
+          pending: pending,
+          processing: processing,
+          completed: _store._tasks
+              .where((task) => task.status == _TaskStatus.completed)
+              .length,
+          closed: closed,
+          selectedStatus: _statusFilter,
+          onStatusSelected: (status) => setState(() => _statusFilter = status),
+          onDistribute: _distributeTask,
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '租户任务',
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '查看所有租户的任务进度，并向指定租户分发协作任务。',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton.icon(
+                      key: const ValueKey('tenant-task-distribute-top'),
+                      onPressed: _distributeTask,
+                      icon: const Icon(Icons.send_outlined, size: 17),
+                      label: const Text('分发任务'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                Wrap(
+                  spacing: RuQiSpacing.sm,
+                  runSpacing: RuQiSpacing.sm,
+                  children: [
+                    _TenantTaskMetric(
+                      label: '租户数量',
+                      value: '${_tenants.length}',
+                    ),
+                    _TenantTaskMetric(
+                      label: '任务总数',
+                      value: '${_store._tasks.length}',
+                    ),
+                    _TenantTaskMetric(
+                      label: '待处理',
+                      value: '$pending',
+                      highlight: pending > 0,
+                    ),
+                    _TenantTaskMetric(label: '处理中', value: '$processing'),
+                  ],
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                Material(
+                  color: Theme.of(context).colorScheme.surfaceContainerLowest,
+                  clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(RuQiSpacing.md),
+                        child: Wrap(
+                          spacing: RuQiSpacing.sm,
+                          runSpacing: RuQiSpacing.sm,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 280,
+                              child: TextField(
+                                key: const ValueKey('tenant-task-search'),
+                                onChanged: (value) =>
+                                    setState(() => _query = value),
+                                decoration: const InputDecoration(
+                                  hintText: '搜索任务、租户、指派对象或项目',
+                                  prefixIcon: Icon(
+                                    Icons.search_rounded,
+                                    size: 17,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 210,
+                              child: DropdownButtonFormField<String>(
+                                key: const ValueKey(
+                                  'tenant-task-tenant-filter',
+                                ),
+                                initialValue: _tenantFilter,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  labelText: '所属租户',
+                                ),
+                                items: [
+                                  const DropdownMenuItem(
+                                    value: '全部租户',
+                                    child: Text('全部租户'),
+                                  ),
+                                  for (final tenant in _tenants)
+                                    DropdownMenuItem(
+                                      value: tenant,
+                                      child: Text(
+                                        tenant,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                ],
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    setState(() => _tenantFilter = value);
+                                  }
+                                },
+                              ),
+                            ),
+                            Text(
+                              '筛选结果 ${tasks.length} 条',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      if (tasks.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 72),
+                          child: Center(child: Text('暂无符合条件的租户任务')),
+                        )
+                      else
+                        for (final (index, task) in tasks.indexed) ...[
+                          _TenantTaskRow(
+                            key: ValueKey('tenant-task-row-${task.id}'),
+                            task: task,
+                            onTap: () => _showTaskDetail(task),
+                          ),
+                          if (index != tasks.length - 1)
+                            const Divider(height: 1),
+                        ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _distributeTask() async {
+    final tenants = _tenants;
+    if (tenants.isEmpty) return;
+    final draft = await showDialog<_TaskDistributionDraft>(
+      context: context,
+      builder: (_) => _TenantTaskDistributionDialog(
+        tenants: tenants,
+        initialTenant: tenants.first,
+      ),
+    );
+    if (draft == null || !mounted) return;
+
+    _store._distributeTask(
+      tenantName: draft.tenantName,
+      title: draft.title,
+      description: draft.description,
+      assignee: draft.assignee,
+      dueAt: draft.dueAt,
+      project: draft.project,
+    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('任务已分发给 ${draft.tenantName}')));
+  }
+
+  void _showTaskDetail(_TaskItem task) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(task.title),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _DetailRow(label: '所属租户', child: Text(task.tenantName)),
+              _DetailRow(
+                label: '状态',
+                child: _TaskStatusBadge(status: task.status),
+              ),
+              _DetailRow(label: '指派给', child: Text(task.assignee)),
+              _DetailRow(label: '截止时间', child: Text(task.dueAt)),
+              _DetailRow(label: '关联项目', child: Text(task.project)),
+              _DetailRow(label: '创建者', child: Text(task.creator)),
+              const SizedBox(height: RuQiSpacing.md),
+              const _SectionTitle('任务说明'),
+              const SizedBox(height: RuQiSpacing.xs),
+              Text(task.description),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TaskDistributionDraft {
+  const _TaskDistributionDraft({
+    required this.tenantName,
+    required this.title,
+    required this.description,
+    required this.assignee,
+    required this.dueAt,
+    required this.project,
+  });
+
+  final String tenantName;
+  final String title;
+  final String description;
+  final String assignee;
+  final String dueAt;
+  final String project;
+}
+
+class _TenantTaskDistributionDialog extends StatefulWidget {
+  const _TenantTaskDistributionDialog({
+    required this.tenants,
+    required this.initialTenant,
+  });
+
+  final List<String> tenants;
+  final String initialTenant;
+
+  @override
+  State<_TenantTaskDistributionDialog> createState() =>
+      _TenantTaskDistributionDialogState();
+}
+
+class _TenantTaskDistributionDialogState
+    extends State<_TenantTaskDistributionDialog> {
+  late String _selectedTenant;
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _assigneeController;
+  late final TextEditingController _dueController;
+  late final TextEditingController _projectController;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedTenant = widget.initialTenant;
+    _titleController = TextEditingController();
+    _descriptionController = TextEditingController();
+    _assigneeController = TextEditingController(text: '租户管理员');
+    _dueController = TextEditingController(text: '2026-12-20 18:00');
+    _projectController = TextEditingController(text: '平台任务');
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    _assigneeController.dispose();
+    _dueController.dispose();
+    _projectController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      setState(() => _errorText = '请输入任务标题');
+      return;
+    }
+    Navigator.of(context).pop(
+      _TaskDistributionDraft(
+        tenantName: _selectedTenant,
+        title: title,
+        description: _descriptionController.text.trim(),
+        assignee: _assigneeController.text.trim(),
+        dueAt: _dueController.text.trim(),
+        project: _projectController.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('分发任务'),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                key: const ValueKey('tenant-task-distribute-tenant'),
+                initialValue: _selectedTenant,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: '分发给租户',
+                  helperText: '任务会同步到对应租户的业务端任务列表',
+                ),
+                items: [
+                  for (final tenant in widget.tenants)
+                    DropdownMenuItem(
+                      value: tenant,
+                      child: Text(tenant, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    setState(() => _selectedTenant = value);
+                  }
+                },
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              TextField(
+                key: const ValueKey('tenant-task-distribute-title'),
+                controller: _titleController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: '任务标题',
+                  errorText: _errorText,
+                ),
+                onChanged: (_) {
+                  if (_errorText != null) {
+                    setState(() => _errorText = null);
+                  }
+                },
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              TextField(
+                key: const ValueKey('tenant-task-distribute-description'),
+                controller: _descriptionController,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: '任务说明'),
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              TextField(
+                key: const ValueKey('tenant-task-distribute-assignee'),
+                controller: _assigneeController,
+                decoration: const InputDecoration(labelText: '指派对象'),
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('tenant-task-distribute-due'),
+                      controller: _dueController,
+                      decoration: const InputDecoration(labelText: '截止时间'),
+                    ),
+                  ),
+                  const SizedBox(width: RuQiSpacing.sm),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('tenant-task-distribute-project'),
+                      controller: _projectController,
+                      decoration: const InputDecoration(labelText: '关联项目'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          key: const ValueKey('tenant-task-distribute-confirm'),
+          onPressed: _submit,
+          child: const Text('确认分发'),
+        ),
+      ],
+    );
+  }
+}
+
+class _TenantTaskSidebar extends StatelessWidget {
+  const _TenantTaskSidebar({
+    required this.total,
+    required this.pending,
+    required this.processing,
+    required this.completed,
+    required this.closed,
+    required this.selectedStatus,
+    required this.onStatusSelected,
+    required this.onDistribute,
+  });
+
+  final int total;
+  final int pending;
+  final int processing;
+  final int completed;
+  final int closed;
+  final _TaskStatus? selectedStatus;
+  final ValueChanged<_TaskStatus?> onStatusSelected;
+  final VoidCallback onDistribute;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: 200,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          right: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+        children: [
+          _TaskNavItem(
+            key: const ValueKey('tenant-task-scope-all'),
+            label: '全部租户任务',
+            count: total,
+            selected: selectedStatus == null,
+            onTap: () => onStatusSelected(null),
+          ),
+          _TaskNavItem(
+            key: const ValueKey('tenant-task-scope-pending'),
+            label: '待处理',
+            count: pending,
+            selected: selectedStatus == _TaskStatus.pending,
+            onTap: () => onStatusSelected(_TaskStatus.pending),
+          ),
+          _TaskNavItem(
+            key: const ValueKey('tenant-task-scope-processing'),
+            label: '处理中',
+            count: processing,
+            selected: selectedStatus == _TaskStatus.processing,
+            onTap: () => onStatusSelected(_TaskStatus.processing),
+          ),
+          _TaskNavItem(
+            key: const ValueKey('tenant-task-scope-completed'),
+            label: '已完成',
+            count: completed,
+            selected: selectedStatus == _TaskStatus.completed,
+            onTap: () => onStatusSelected(_TaskStatus.completed),
+          ),
+          _TaskNavItem(
+            key: const ValueKey('tenant-task-scope-closed'),
+            label: '关闭',
+            count: closed,
+            selected: selectedStatus == _TaskStatus.closed,
+            onTap: () => onStatusSelected(_TaskStatus.closed),
+          ),
+          const SizedBox(height: RuQiSpacing.sm),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: FilledButton.icon(
+              key: const ValueKey('tenant-task-distribute'),
+              onPressed: onDistribute,
+              icon: const Icon(Icons.send_outlined, size: 17),
+              label: const Text('分发任务'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TenantTaskMetric extends StatelessWidget {
+  const _TenantTaskMetric({
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
+
+  final String label;
+  final String value;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: 150,
+      padding: const EdgeInsets.all(RuQiSpacing.md),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: highlight
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TenantTaskRow extends StatelessWidget {
+  const _TenantTaskRow({super.key, required this.task, required this.onTap});
+
+  final _TaskItem task;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              flex: 4,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${task.project} · 创建者 ${task.creator}',
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: RuQiSpacing.sm),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.tenantName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    task.team,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: RuQiSpacing.sm),
+            SizedBox(width: 90, child: _TaskStatusBadge(status: task.status)),
+            const SizedBox(width: RuQiSpacing.sm),
+            SizedBox(
+              width: 100,
+              child: Text(
+                task.assignee,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+            const SizedBox(width: RuQiSpacing.sm),
+            SizedBox(
+              width: 132,
+              child: Text(
+                task.dueAt,
+                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1859,5 +2664,37 @@ const _initialTasks = <_TaskItem>[
     dueAt: '2026-12-07 18:00',
     team: '深圳XX有限责任公司',
     project: '团队设置',
+  ),
+  _TaskItem(
+    id: 8,
+    title: '补充蓝海仓储服务资质',
+    description: '上传仓储服务能力说明与场地证明，用于 TosWMS 准入复核。',
+    status: _TaskStatus.pending,
+    creator: '平台商业运营',
+    creatorAccount: 'Account:platform-operations',
+    assignee: '李娜',
+    assigneeAccount: 'Account:lina',
+    createdAt: '2026-12-07 11:00:00',
+    statusChangedAt: '2026-12-07 11:00:00',
+    dueAt: '2026-12-12 18:00',
+    team: '蓝海仓储团队',
+    project: 'TosWMS',
+    tenantName: '蓝海贸易有限公司',
+  ),
+  _TaskItem(
+    id: 9,
+    title: '确认恒信数据交付清单',
+    description: '核对数据分析平台的交付范围、验收人与上线时间。',
+    status: _TaskStatus.processing,
+    creator: '平台商业运营',
+    creatorAccount: 'Account:platform-operations',
+    assignee: '赵敏',
+    assigneeAccount: 'Account:zhaomin',
+    createdAt: '2026-12-06 14:30:00',
+    statusChangedAt: '2026-12-07 09:15:00',
+    dueAt: '2026-12-11 18:00',
+    team: '恒信数据团队',
+    project: '数据分析平台',
+    tenantName: '恒信金融服务有限公司',
   ),
 ];

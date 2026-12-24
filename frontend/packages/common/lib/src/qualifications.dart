@@ -56,6 +56,9 @@ class QualificationApplicationLink {
 }
 
 /// 企业资质与客户应用的共享状态。
+///
+/// 对应关系：业务端「资质管理」↔ 商业运营「资质列表 / 资质审核」。
+/// 审核状态、关联客户应用和操作动态必须通过此 Store 联动。
 class QualificationStore extends ChangeNotifier {
   QualificationStore({
     List<CustomerQualification>? initialQualifications,
@@ -142,6 +145,7 @@ class QualificationStore extends ChangeNotifier {
       icon: Icons.verified_user_outlined,
       title: '提交企业资质审核',
       description: '$companyName · $registrationNumber',
+      tenantName: customerName,
     );
     notifyListeners();
     return record;
@@ -175,6 +179,7 @@ class QualificationStore extends ChangeNotifier {
       icon: Icons.apps_outlined,
       title: existing == null ? '关联客户应用「$appName」' : '更新客户应用「$appName」',
       description: '$customerName · $status',
+      tenantName: customerName,
     );
     notifyListeners();
   }
@@ -188,6 +193,7 @@ class QualificationStore extends ChangeNotifier {
       icon: Icons.edit_outlined,
       title: '客户应用已更名',
       description: '$previousName → $name',
+      tenantName: link.customerName,
     );
     notifyListeners();
   }
@@ -200,6 +206,7 @@ class QualificationStore extends ChangeNotifier {
       icon: Icons.sync_rounded,
       title: '客户应用状态已更新',
       description: '${link.appName} · $status',
+      tenantName: link.customerName,
     );
     notifyListeners();
   }
@@ -212,6 +219,7 @@ class QualificationStore extends ChangeNotifier {
       icon: Icons.delete_outline_rounded,
       title: '删除客户应用「${link.appName}」',
       description: link.customerName,
+      tenantName: link.customerName,
     );
     notifyListeners();
   }
@@ -225,6 +233,7 @@ class QualificationStore extends ChangeNotifier {
       icon: Icons.fact_check_outlined,
       title: '资质审核状态更新',
       description: '${record.companyName} · $status',
+      tenantName: record.customerName,
     );
     notifyListeners();
   }
@@ -250,6 +259,7 @@ class QualificationStore extends ChangeNotifier {
       icon: Icons.domain_outlined,
       title: '客户名称已更新',
       description: '$previousName → $next',
+      tenantName: next,
     );
     notifyListeners();
   }

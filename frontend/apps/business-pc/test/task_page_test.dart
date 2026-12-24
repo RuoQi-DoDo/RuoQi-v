@@ -114,4 +114,67 @@ void main() {
     expect(find.textContaining('指派给 李明'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('商业运营分发给租户的任务同步到业务端任务与动态', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final activityStore = ConsoleActivityStore();
+    final taskStore = TaskManagementStore(activityStore: activityStore);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme(),
+        home: Scaffold(
+          body: TenantTaskManagementView(
+            store: taskStore,
+            tenants: const [defaultBusinessTenantName, '蓝海贸易有限公司'],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('tenant-task-distribute')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('tenant-task-distribute-title')),
+      '核对本月资质到期记录',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('tenant-task-distribute-assignee')),
+      '李明',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('tenant-task-distribute-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(taskStore.taskCountForTenant(defaultBusinessTenantName), 8);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme(),
+        home: Scaffold(
+          body: TaskManagementView(
+            store: taskStore,
+            tenantName: defaultBusinessTenantName,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('核对本月资质到期记录'), findsOneWidget);
+    expect(find.text('补充蓝海仓储服务资质'), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme(),
+        home: Scaffold(body: ActivityPage(store: activityStore)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('向租户分发任务「核对本月资质到期记录」'), findsOneWidget);
+    expect(find.text('订阅续费申请已提交'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

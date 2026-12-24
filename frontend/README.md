@@ -147,6 +147,18 @@ melos run run:business_pc
   `platform-pc`；平台账号中心已收敛为 `app-miniapp/lib/miniapp/platform` 小程序。
   业务端（客户 / 商户 / 伙伴）的页面放在同一个壳里，由工作台入口打开。
 
+### 租户控制台与商业运营联动
+
+`business-pc` 是租户侧控制台，`platform-pc/lib/tenant` 的商业运营是平台侧租户管理后台。
+两端菜单、路由、共享 Store 和租户隔离规则统一登记在
+`packages/common/lib/src/tenant_console_linkage.dart`。
+
+新增或重命名任一端菜单时，必须同步更新该契约，并运行两端
+`tenant_console_linkage_test.dart`。详细说明见：
+
+- `apps/business-pc/lib/console/README.md`
+- `apps/platform-pc/lib/tenant/README.md`
+
 后端地址通过 `--dart-define` 注入，例如：
 
 ```bash

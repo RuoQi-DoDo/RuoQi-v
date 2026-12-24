@@ -5,9 +5,14 @@ import 'package:common/common.dart';
 import '../../account_widgets.dart';
 
 class ActivityPage extends StatelessWidget {
-  const ActivityPage({super.key, this.store});
+  const ActivityPage({
+    super.key,
+    this.store,
+    this.tenantName = defaultBusinessTenantName,
+  });
 
   final ConsoleActivityStore? store;
+  final String tenantName;
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +20,7 @@ class ActivityPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: activityStore,
       builder: (context, _) {
-        final entries = activityStore.entries;
+        final entries = activityStore.entriesForTenant(tenantName);
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
           child: Column(
@@ -23,7 +28,7 @@ class ActivityPage extends StatelessWidget {
             children: [
               const AccountPageHeader(
                 title: '动态',
-                description: '查看团队、任务、资质、应用和安全设置的最近变更。',
+                description: '查看当前租户的团队、任务、资质、应用和安全设置变更。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
               AccountPanel(

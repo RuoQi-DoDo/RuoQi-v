@@ -42,6 +42,8 @@ class AccessCredential {
 }
 
 /// 访问凭证共享状态。平台端与业务端使用同一套模型和操作语义。
+///
+/// 对应关系：业务端「密钥」↔ 商业运营「API授权 / API令牌」。
 class AccessCredentialStore extends ChangeNotifier {
   AccessCredentialStore({
     List<AccessCredential>? initial,
@@ -90,6 +92,7 @@ class AccessCredentialStore extends ChangeNotifier {
       icon: Icons.vpn_key_outlined,
       title: '创建访问凭证「${credential.localName}」',
       description: credential.ownerName,
+      tenantName: _tenantFor(credential),
     );
     notifyListeners();
     return credential;
@@ -102,6 +105,7 @@ class AccessCredentialStore extends ChangeNotifier {
       icon: Icons.vpn_key_outlined,
       title: '访问凭证「${credential.localName}」${credential.status}',
       description: credential.ownerName,
+      tenantName: _tenantFor(credential),
     );
     notifyListeners();
   }
@@ -114,9 +118,15 @@ class AccessCredentialStore extends ChangeNotifier {
         icon: Icons.key_off_outlined,
         title: '撤销访问凭证「${credential.localName}」',
         description: credential.ownerName,
+        tenantName: _tenantFor(credential),
       );
     }
     notifyListeners();
+  }
+
+  String _tenantFor(AccessCredential credential) {
+    if (credential.owner == AccessCredentialOwner.platform) return '';
+    return credential.ownerName.split(' · ').first;
   }
 }
 

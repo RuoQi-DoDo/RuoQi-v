@@ -6,6 +6,6 @@ class TasksPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const TaskManagementView();
+    return const TaskManagementView(tenantName: defaultBusinessTenantName);
   }
 }

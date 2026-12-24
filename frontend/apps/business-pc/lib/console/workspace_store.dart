@@ -194,7 +194,10 @@ class BusinessTeamApprovalRecord {
   String status;
 }
 
-/// 业务端控制台的轻量内存状态，供资质管理、应用市场和订阅管理共享。
+/// 业务端租户控制台的轻量内存状态，供资质管理、应用市场和订阅管理共享。
+///
+/// 该 Store 始终代表当前租户视角；对应平台侧管理入口与共享状态边界
+/// 以 `tenantConsoleLinkages` 为准。
 class BusinessConsoleStore extends ChangeNotifier {
   BusinessConsoleStore({
     AccessCredentialStore? credentialStore,
@@ -328,6 +331,7 @@ class BusinessConsoleStore extends ChangeNotifier {
       icon: Icons.assignment_outlined,
       title: '提交 ${draft.appName} 订阅申请',
       description: '${draft.entryName} · ${draft.companyName}',
+      tenantName: defaultBusinessTenantName,
     );
     notifyListeners();
     return record;
@@ -348,6 +352,7 @@ class BusinessConsoleStore extends ChangeNotifier {
       icon: Icons.autorenew_rounded,
       title: item.autoRenew ? '已开启订阅自动续费' : '已关闭订阅自动续费',
       description: '${item.appName} · ${item.instanceName}',
+      tenantName: defaultBusinessTenantName,
     );
     notifyListeners();
   }
@@ -373,6 +378,7 @@ class BusinessConsoleStore extends ChangeNotifier {
       icon: Icons.swap_horiz_rounded,
       title: '提交订阅套餐变更',
       description: '${item.appName} · $plan',
+      tenantName: defaultBusinessTenantName,
     );
     notifyListeners();
   }
@@ -396,6 +402,7 @@ class BusinessConsoleStore extends ChangeNotifier {
       icon: Icons.payments_outlined,
       title: '完成订阅续费',
       description: '${item.appName} · ${item.plan}',
+      tenantName: defaultBusinessTenantName,
     );
     notifyListeners();
   }
@@ -408,6 +415,7 @@ class BusinessConsoleStore extends ChangeNotifier {
       icon: Icons.cancel_presentation_outlined,
       title: '提交订阅退订申请',
       description: '${item.appName} · ${item.instanceName}',
+      tenantName: defaultBusinessTenantName,
     );
     notifyListeners();
   }
@@ -436,6 +444,7 @@ class BusinessConsoleStore extends ChangeNotifier {
       icon: Icons.groups_outlined,
       title: '创建团队「${team.name}」',
       description: team.organization,
+      tenantName: defaultBusinessTenantName,
     );
     notifyListeners();
     return team;
@@ -502,6 +511,7 @@ class BusinessConsoleStore extends ChangeNotifier {
       icon: Icons.group_remove_outlined,
       title: '退出团队',
       description: teamName,
+      tenantName: defaultBusinessTenantName,
     );
     notifyListeners();
   }
