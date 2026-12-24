@@ -17,12 +17,6 @@ class ReviewAppDefinition {
 
 const reviewAppDefinitions = <ReviewAppDefinition>[
   ReviewAppDefinition(
-    id: 'tospinomall',
-    name: 'TospinoMall',
-    icon: Icons.storefront_rounded,
-    color: Color(0xFFDB2777),
-  ),
-  ReviewAppDefinition(
     id: 'toswms',
     name: 'TosWMS',
     icon: Icons.warehouse_outlined,
@@ -256,23 +250,6 @@ class PlatformReviewStore extends ChangeNotifier {
 
 final _initialApplications = <AppReviewRecord>[
   AppReviewRecord(
-    id: 'APP-2026-0001',
-    appId: 'tospinomall',
-    appName: 'TospinoMall',
-    entryName: 'growth-partner-mall',
-    cooperationIdentity: '商家',
-    companyName: 'Growth Partner Ltd.',
-    registrationNumber: 'GP-2026-0088',
-    contactName: 'Alex Mensah',
-    contactEmail: 'alex@partner.com',
-    contactPhone: '+233 20 000 0000',
-    appFields: {'合作站点': 'Ghana', '主营类目': '家居 / 日用百货'},
-    qualificationStatus: '审核通过',
-    status: '待资料审核',
-    note: '企业资料、业务联系人与应用申请信息已提交',
-    submittedAt: '2026-03-04 09:26',
-  ),
-  AppReviewRecord(
     id: 'APP-2026-0002',
     appId: 'toswms',
     appName: 'TosWMS',
@@ -324,23 +301,5 @@ final _initialApplications = <AppReviewRecord>[
     status: '待资料审核',
     note: '关联企业资质尚未通过',
     submittedAt: '2026-02-26 14:05',
-  ),
-  AppReviewRecord(
-    id: 'APP-2026-0005',
-    appId: 'tospinomall',
-    appName: 'TospinoMall',
-    entryName: 'lagos-commerce-mall',
-    cooperationIdentity: '服务商',
-    companyName: 'Lagos Commerce Partner Ltd.',
-    registrationNumber: 'NG-LAG-2026-007',
-    contactName: 'Chinedu Okafor',
-    contactEmail: 'chinedu@lagoscommerce.example',
-    contactPhone: '+234 80 100 2211',
-    appFields: {'合作站点': 'Nigeria', '主营类目': '消费电子 / 家居'},
-    qualificationStatus: '审核通过',
-    status: '审核通过',
-    note: '企业资质与应用准入审核通过',
-    submittedAt: '2026-02-25 09:12',
-    reviewNote: '企业资质、合作身份与应用业务能力均符合准入要求',
   ),
 ];

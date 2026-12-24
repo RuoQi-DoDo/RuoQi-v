@@ -1,6 +1,8 @@
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'operations_rules.dart';
+
 /// 平台侧商业运营的内存业务状态，负责管理全部租户。
 ///
 /// 当前端内仍以原型数据为主，集中维护数据后，各菜单页面之间的
@@ -40,6 +42,11 @@ class OperationsStore extends ChangeNotifier {
   final List<OperationsTeam> teams;
   final List<OperationsApp> apps;
   List<AccessCredential> get apiTokens => credentialStore.credentials;
+  CustomerRuleConfig customerRules = const CustomerRuleConfig();
+  TeamRuleConfig teamRules = const TeamRuleConfig();
+  ApplicationRuleConfig applicationRules = const ApplicationRuleConfig();
+  QualificationRuleConfig qualificationRules = const QualificationRuleConfig();
+  SubscriptionRuleConfig subscriptionRules = const SubscriptionRuleConfig();
 
   int _memberSequence = 100;
   int _appSequence = 100;
@@ -348,7 +355,11 @@ class OperationsStore extends ChangeNotifier {
     String ownerName = '平台商业运营',
     String appId = '',
     String appName = '',
+    List<String> appIds = const [],
+    List<String> appNames = const [],
     String? auditStatus,
+    int? validityDays,
+    bool permanent = false,
   }) {
     return credentialStore.create(
       name: name,
@@ -358,7 +369,11 @@ class OperationsStore extends ChangeNotifier {
       ownerName: ownerName,
       appId: appId,
       appName: appName,
+      appIds: appIds,
+      appNames: appNames,
       auditStatus: auditStatus,
+      validityDays: validityDays,
+      permanent: permanent,
     );
   }
 
@@ -384,6 +399,40 @@ class OperationsStore extends ChangeNotifier {
 
   void updateApiTokenPolicy(AccessCredentialPolicy policy) {
     credentialStore.updatePolicy(policy);
+  }
+
+  void updateCustomerRules(CustomerRuleConfig next) {
+    customerRules = next;
+    _recordRuleUpdate('客户规则', next.applicationIds);
+  }
+
+  void updateTeamRules(TeamRuleConfig next) {
+    teamRules = next;
+    _recordRuleUpdate('团队规则', next.applicationIds);
+  }
+
+  void updateApplicationRules(ApplicationRuleConfig next) {
+    applicationRules = next;
+    _recordRuleUpdate('应用规则', next.applicationIds);
+  }
+
+  void updateQualificationRules(QualificationRuleConfig next) {
+    qualificationRules = next;
+    _recordRuleUpdate('资质规则', next.applicationIds);
+  }
+
+  void updateSubscriptionRules(SubscriptionRuleConfig next) {
+    subscriptionRules = next;
+    _recordRuleUpdate('订阅规则', next.applicationIds);
+  }
+
+  void _recordRuleUpdate(String name, Set<String> applicationIds) {
+    activityStore.record(
+      icon: Icons.rule_outlined,
+      title: '更新$name',
+      description: '适用 ${applicationIds.length} 个业务端应用',
+    );
+    notifyListeners();
   }
 }
 

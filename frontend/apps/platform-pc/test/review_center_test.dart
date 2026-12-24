@@ -200,7 +200,13 @@ void main() {
     expect(find.text('订阅审核'), findsWidgets);
     expect(find.text('订阅审核列表'), findsOneWidget);
     expect(find.text('应用入驻审核'), findsNothing);
-    for (final app in ['TospinoMall', 'TosWMS', 'TosERP', 'Tos 快递']) {
+    expect(
+      find.byKey(
+        const ValueKey('subscription-open-audit-app-filter-TospinoMall'),
+      ),
+      findsNothing,
+    );
+    for (final app in ['TosWMS', 'TosERP', 'Tos 快递']) {
       expect(
         find.byKey(ValueKey('subscription-open-audit-app-filter-$app')),
         findsOneWidget,

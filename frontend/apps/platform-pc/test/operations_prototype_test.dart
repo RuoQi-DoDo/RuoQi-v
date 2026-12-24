@@ -7,6 +7,8 @@ import 'package:ruoqi_platform_pc/tenant/api_auth_module/api_token_page/index.da
 import 'package:ruoqi_platform_pc/tenant/api_auth_module/token_audit_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/api_auth_module/token_rules_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_store.dart';
+import 'package:ruoqi_platform_pc/tenant/project_module/subscription_rules_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/qualification_module/qualification_rules_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/project_list_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/project_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/subscription_change_audit_page/index.dart';
@@ -14,6 +16,7 @@ import 'package:ruoqi_platform_pc/tenant/project_module/subscription_list_page/i
 import 'package:ruoqi_platform_pc/tenant/team_space_module/team_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/tenant_module/member_manage_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/tenant_module/tenant_list_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/tenant_module/tenant_settings_page/index.dart';
 
 void main() {
   Widget wrap(Widget child) {
@@ -111,8 +114,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('应用规则按应用切换并维护访问权限', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+  testWidgets('应用规则支持多应用范围、默认权限和风险策略', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final store = OperationsStore();
@@ -121,31 +124,35 @@ void main() {
     await tester.pumpWidget(wrap(ProjectSettingsBody(store: store)));
     await tester.pumpAndSettle();
     expect(find.text('应用规则'), findsOneWidget);
+    expect(find.text('适用应用'), findsOneWidget);
 
-    await tester.tap(find.text('商城小程序').first);
+    await tester.tap(find.byKey(const ValueKey('project-rule-app-APP-0002')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, '访问权限'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('project-permission-集成配置')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, '保存权限'));
-    await tester.pumpAndSettle();
-    expect(
-      store.apps.firstWhere((item) => item.id == 'APP-0002').permissions,
-      isNot(contains('集成配置')),
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('project-rule-high-risk')),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('project-rule-high-risk')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('project-rule-permission-数据导出')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('project-rule-permission-数据导出')),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('project-rules-save')),
+    );
+    await tester.tap(find.byKey(const ValueKey('project-rules-save')));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(ChoiceChip, '基本信息'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const ValueKey('project-settings-name')),
-      '蓝海商城',
-    );
-    await tester.ensureVisible(find.widgetWithText(FilledButton, '保存'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, '保存'));
-    await tester.pumpAndSettle();
-    expect(store.apps.firstWhere((item) => item.id == 'APP-0002').name, '蓝海商城');
+    expect(store.applicationRules.applicationIds, isNot(contains('APP-0002')));
+    expect(store.applicationRules.applicationIds, contains('APP-0001'));
+    expect(store.applicationRules.approveHighRiskPermissions, isFalse);
+    expect(store.applicationRules.defaultPermissions, contains('数据导出'));
+    expect(find.text('应用规则已保存'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -229,7 +236,24 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('客户门户'), findsOneWidget);
-    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 4);
+
+    final multiApp = store.createApiToken(
+      name: '多应用同步',
+      scope: '客户与订阅只读',
+      owner: AccessCredentialOwner.customer,
+      ownerName: '星云科技有限公司 · AmieMall、TosERP',
+      appIds: const ['amie-mall', 'tos-erp'],
+      appNames: const ['AmieMall', 'TosERP'],
+      permanent: true,
+    );
+    await tester.pumpAndSettle();
+    expect(multiApp.appIds, ['amie-mall', 'tos-erp']);
+    expect(multiApp.permanent, isTrue);
+    expect(multiApp.validityLabel, '长期有效');
+    expect(credentials.forApplication('tos-erp'), contains(multiApp));
+    expect(find.text('多应用同步'), findsOneWidget);
+    expect(find.text('AmieMall、TosERP'), findsOneWidget);
+    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 5);
     expect(tester.takeException(), isNull);
   });
 
@@ -297,12 +321,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('token-rule-require-ip')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('token-rule-allow-permanent')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('token-rules-save')));
     await tester.tap(find.byKey(const ValueKey('token-rules-save')));
     await tester.pumpAndSettle();
 
     expect(credentials.policy.requireApprovalForCustomer, isFalse);
     expect(credentials.policy.requireIpWhitelist, isTrue);
+    expect(credentials.policy.allowPermanentTokens, isFalse);
     expect(find.text('令牌规则已保存'), findsOneWidget);
 
     final token = store.createApiToken(
@@ -389,8 +416,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('团队规则按团队切换并可保存安全策略', (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+  testWidgets('团队规则支持多应用范围和成员安全策略', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final store = OperationsStore();
@@ -400,31 +427,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('团队规则'), findsOneWidget);
 
-    await tester.tap(find.text('蓝海仓储团队').first);
+    await tester.tap(find.byKey(const ValueKey('team-rule-app-APP-0003')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, '安全设置'));
+    await tester.tap(find.byKey(const ValueKey('team-rule-require-mfa')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('team-settings-require-mfa')));
-    await tester.tap(find.widgetWithText(ChoiceChip, '30 天'));
-    await tester.tap(find.widgetWithText(FilledButton, '保存安全设置'));
+    await tester.tap(find.byKey(const ValueKey('team-rule-allow-join')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('team-rules-save')));
+    await tester.tap(find.byKey(const ValueKey('team-rules-save')));
     await tester.pumpAndSettle();
 
-    final team = store.teams.firstWhere((item) => item.name == '蓝海仓储团队');
-    expect(team.requireAdminMfa, isFalse);
-    expect(team.inviteExpiryDays, 30);
+    expect(store.teamRules.applicationIds, isNot(contains('APP-0003')));
+    expect(store.teamRules.requireAdminMfa, isFalse);
+    expect(store.teamRules.allowJoinRequests, isTrue);
+    expect(find.text('团队规则已保存'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-    await tester.tap(find.widgetWithText(ChoiceChip, '基本信息'));
+  testWidgets('客户规则、资质规则和订阅规则统一支持多应用范围', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = OperationsStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(wrap(TenantSettingsBody(store: store)));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const ValueKey('team-settings-name')),
-        matching: find.byType(TextField),
-      ),
-      '蓝海履约团队',
+    expect(find.text('客户规则'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tenant-rule-app-APP-0004')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tenant-rule-review')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('tenant-rules-save')));
+    await tester.tap(find.byKey(const ValueKey('tenant-rules-save')));
+    await tester.pumpAndSettle();
+    expect(store.customerRules.applicationIds, isNot(contains('APP-0004')));
+    expect(store.customerRules.reviewNewCustomers, isFalse);
+
+    await tester.pumpWidget(wrap(QualificationRulesBody(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('资质规则'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('qualification-rule-app-APP-0001')),
     );
-    await tester.tap(find.widgetWithText(FilledButton, '保存'));
     await tester.pumpAndSettle();
-    expect(store.teams.firstWhere((item) => item.id == team.id).name, '蓝海履约团队');
+    await tester.tap(
+      find.byKey(const ValueKey('qualification-rule-block-unapproved')),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('qualification-rules-save')),
+    );
+    await tester.tap(find.byKey(const ValueKey('qualification-rules-save')));
+    await tester.pumpAndSettle();
+    expect(
+      store.qualificationRules.applicationIds,
+      isNot(contains('APP-0001')),
+    );
+    expect(store.qualificationRules.blockUnapprovedApplications, isFalse);
+
+    await tester.pumpWidget(wrap(SubscriptionRulesBody(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('订阅规则'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('subscription-rule-trial')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('subscription-rule-cancel-review')),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('subscription-rules-save')),
+    );
+    await tester.tap(find.byKey(const ValueKey('subscription-rules-save')));
+    await tester.pumpAndSettle();
+    expect(store.subscriptionRules.allowTrial, isFalse);
+    expect(store.subscriptionRules.requireCancelReview, isFalse);
+    expect(store.subscriptionRules.applicationIds, isNotEmpty);
     expect(tester.takeException(), isNull);
   });
 
@@ -443,6 +521,7 @@ void main() {
       'subscription-open-audit',
       'subscription-change-audit',
       'subscription-cancel-audit',
+      'subscription-rules',
       'team-space',
       'role-permissions',
       'team-settings',
@@ -452,6 +531,7 @@ void main() {
       'project-settings',
       'qualification-list',
       'qualification-review',
+      'qualification-rules',
       'api-tokens',
       'token-audit',
       'token-rules',
@@ -470,8 +550,11 @@ void main() {
     addTearDown(tester.view.reset);
 
     for (final id in const [
+      'tenant-settings',
+      'subscription-rules',
       'project-settings',
       'team-settings',
+      'qualification-rules',
       'token-audit',
       'token-rules',
     ]) {

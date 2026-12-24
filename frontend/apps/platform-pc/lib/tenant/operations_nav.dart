@@ -15,6 +15,8 @@ import 'project_module/subscription_cancel_audit_page/index.dart';
 import 'project_module/subscription_change_audit_page/index.dart';
 import 'project_module/subscription_list_page/index.dart';
 import 'project_module/subscription_open_audit_page/index.dart';
+import 'project_module/subscription_rules_page/index.dart';
+import 'qualification_module/qualification_rules_page/index.dart';
 import 'qualification_module/qualification_list_page/index.dart';
 import 'team_space_module/role_permissions_page/index.dart';
 import 'team_space_module/team_settings_page/index.dart';
@@ -62,7 +64,7 @@ const operationsNavSections = [
     OperationsNavItem('客户列表', _build1, id: 'tenant-list'),
     OperationsNavItem('成员管理', _build2, id: 'members'),
     OperationsNavItem('开户审核', _build3, id: 'onboarding-audit'),
-    OperationsNavItem('客户设置', _build4, id: 'tenant-settings'),
+    OperationsNavItem('客户规则', _build4, id: 'tenant-settings'),
   ]),
   OperationsNavSection('订阅与计费', [
     OperationsNavItem('订阅列表', _build17, id: 'subscription-list'),
@@ -70,6 +72,7 @@ const operationsNavSections = [
     OperationsNavItem('订阅审核', _build11, id: 'subscription-open-audit'),
     OperationsNavItem('变更审核', _build12, id: 'subscription-change-audit'),
     OperationsNavItem('退订审核', _build13, id: 'subscription-cancel-audit'),
+    OperationsNavItem('订阅规则', _build22, id: 'subscription-rules'),
   ]),
   OperationsNavSection('团队空间', [
     OperationsNavItem('团队空间', _build5, id: 'team-space'),
@@ -87,6 +90,7 @@ const operationsNavSections = [
   OperationsNavSection('资质管理', [
     OperationsNavItem('资质列表', _build16, id: 'qualification-list'),
     OperationsNavItem('资质审核', _build15, id: 'qualification-review'),
+    OperationsNavItem('资质规则', _build23, id: 'qualification-rules'),
   ]),
   OperationsNavSection('API授权', [
     OperationsNavItem('令牌列表', _build14, id: 'api-tokens'),
@@ -142,3 +146,7 @@ Widget _build20(BuildContext _, OperationsConsoleData data) =>
     TokenAuditBody(store: data.operationsStore);
 Widget _build21(BuildContext _, OperationsConsoleData data) =>
     TokenRulesBody(store: data.operationsStore);
+Widget _build22(BuildContext _, OperationsConsoleData data) =>
+    SubscriptionRulesBody(store: data.operationsStore);
+Widget _build23(BuildContext _, OperationsConsoleData data) =>
+    QualificationRulesBody(store: data.operationsStore);

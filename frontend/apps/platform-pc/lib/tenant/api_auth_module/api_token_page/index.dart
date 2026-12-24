@@ -68,14 +68,14 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
           '全部应用',
           ...{
             for (final token in _store.apiTokens)
-              if (token.appName.isNotEmpty) token.appName,
+              for (final appName in token.appNames) appName,
           },
         ];
         final tokens = _store.apiTokens
             .where(
               (item) =>
                   (_status == '全部' || item.status == _status) &&
-                  (_appFilter == '全部应用' || item.appName == _appFilter),
+                  (_appFilter == '全部应用' || item.appNames.contains(_appFilter)),
             )
             .toList(growable: false);
         return SingleChildScrollView(
@@ -233,7 +233,8 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                                   ),
                                 ),
                                 Text(
-                                  '${token.localName} · ${token.createdAt}',
+                                  '${token.localName} · '
+                                  '${token.validityLabel} · ${token.createdAt}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.bodySmall,
@@ -244,7 +245,7 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  token.appName.isEmpty
+                                  token.appNames.isEmpty
                                       ? '未关联应用'
                                       : token.appName,
                                   maxLines: 1,
@@ -343,7 +344,11 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
     var name = '';
     var scope = '客户与订阅只读';
     var ownerValue = 'platform';
-    var appValue = platformCredentialApplication.id;
+    final defaultValidityDays =
+        _store.credentialStore.policy.defaultValidityDays;
+    var validityInput = '$defaultValidityDays';
+    var permanentValidity = false;
+    var selectedApplicationIds = <String>{platformCredentialApplication.id};
     final created = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -383,43 +388,65 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                     RuQiSelectOption(value: 'platform', label: '平台商业运营'),
                     RuQiSelectOption(
                       value: 'customer',
-                      label: '客户团队 · 星云科技有限公司 · AmieMall',
+                      label: '客户租户 · 星云科技有限公司',
                     ),
                   ],
                   onChanged: (value) {
                     if (value != null) {
                       setDialogState(() {
                         ownerValue = value;
-                        appValue = ownerValue == 'customer'
-                            ? consoleCredentialApplications.first.id
-                            : platformCredentialApplication.id;
+                        selectedApplicationIds = {
+                          ownerValue == 'customer'
+                              ? consoleCredentialApplications.first.id
+                              : platformCredentialApplication.id,
+                        };
                       });
                     }
                   },
                 ),
                 const SizedBox(height: RuQiSpacing.md),
-                RuQiSelectField<String>(
-                  key: const ValueKey('api-token-app'),
-                  value: appValue,
-                  label: '所属应用',
-                  options: [
-                    if (ownerValue == 'platform')
-                      const RuQiSelectOption(
-                        value: 'platform-operations',
-                        label: '平台商业运营',
-                      )
-                    else
-                      for (final application in consoleCredentialApplications)
-                        RuQiSelectOption(
-                          value: application.id,
-                          label: application.name,
-                        ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setDialogState(() => appValue = value);
-                    }
-                  },
+                if (ownerValue == 'platform')
+                  TextFormField(
+                    key: const ValueKey('api-token-app'),
+                    initialValue: platformCredentialApplication.name,
+                    enabled: false,
+                    decoration: const InputDecoration(labelText: '所属应用'),
+                  )
+                else
+                  ConsoleApplicationSelector(
+                    keyPrefix: 'api-token-app',
+                    selectedIds: selectedApplicationIds,
+                    onChanged: (value) {
+                      setDialogState(() => selectedApplicationIds = {...value});
+                    },
+                  ),
+                const SizedBox(height: RuQiSpacing.md),
+                TextFormField(
+                  key: const ValueKey('api-token-validity-days'),
+                  initialValue: '$defaultValidityDays',
+                  enabled: !permanentValidity,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: '有效期天数',
+                    suffixText: '天',
+                    helperText: '可填写 1-3650 天',
+                  ),
+                  onChanged: (value) => validityInput = value,
+                ),
+                SwitchListTile(
+                  key: const ValueKey('api-token-permanent'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('长期有效'),
+                  subtitle: Text(
+                    _store.credentialStore.policy.allowPermanentTokens
+                        ? '不设置到期时间，需经平台确认'
+                        : '当前令牌规则不允许长期有效',
+                  ),
+                  value: permanentValidity,
+                  onChanged: _store.credentialStore.policy.allowPermanentTokens
+                      ? (value) =>
+                            setDialogState(() => permanentValidity = value)
+                      : null,
                 ),
               ],
             ),
@@ -435,6 +462,20 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
                   showAccountToast(dialogContext, '请填写 Token 名称');
                   return;
                 }
+                if (ownerValue == 'customer' &&
+                    _store.credentialStore.policy.requireApplicationBinding &&
+                    selectedApplicationIds.isEmpty) {
+                  showAccountToast(dialogContext, '请至少选择一个所属应用');
+                  return;
+                }
+                final parsedValidity = int.tryParse(validityInput.trim());
+                if (!permanentValidity &&
+                    (parsedValidity == null ||
+                        parsedValidity < 1 ||
+                        parsedValidity > 3650)) {
+                  showAccountToast(dialogContext, '有效期请输入 1-3650 天');
+                  return;
+                }
                 Navigator.of(dialogContext).pop(true);
               },
               child: const Text('创建'),
@@ -447,20 +488,31 @@ class _ApiTokenBodyState extends State<ApiTokenBody> {
       final owner = ownerValue == 'customer'
           ? AccessCredentialOwner.customer
           : AccessCredentialOwner.platform;
-      final application = owner == AccessCredentialOwner.customer
-          ? consoleCredentialApplications.firstWhere(
-              (item) => item.id == appValue,
-            )
-          : platformCredentialApplication;
+      final applications = owner == AccessCredentialOwner.customer
+          ? [
+              for (final application in consoleCredentialApplications)
+                if (selectedApplicationIds.contains(application.id))
+                  application,
+            ]
+          : const [platformCredentialApplication];
+      final applicationNames = [
+        for (final application in applications) application.name,
+      ];
       final credential = _store.createApiToken(
         name: name,
         scope: scope,
         owner: owner,
         ownerName: owner == AccessCredentialOwner.customer
-            ? '星云科技有限公司 · ${application.name}'
+            ? applicationNames.isEmpty
+                  ? '星云科技有限公司'
+                  : '星云科技有限公司 · ${applicationNames.join('、')}'
             : '平台商业运营',
-        appId: application.id,
-        appName: application.name,
+        appIds: [for (final application in applications) application.id],
+        appNames: applicationNames,
+        validityDays: permanentValidity
+            ? defaultValidityDays
+            : int.parse(validityInput.trim()),
+        permanent: permanentValidity,
       );
       showAccountToast(
         context,

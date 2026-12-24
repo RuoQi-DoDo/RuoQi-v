@@ -124,6 +124,15 @@ class _TokenRulesBodyState extends State<TokenRulesBody> {
                     );
                   }),
                 ),
+                _ruleSwitch(
+                  key: const ValueKey('token-rule-allow-permanent'),
+                  title: const Text('允许长期有效令牌'),
+                  subtitle: const Text('关闭后租户只能创建带明确到期天数的令牌，不允许长期有效。'),
+                  value: _policy.allowPermanentTokens,
+                  onChanged: (value) => setState(() {
+                    _policy = _policy.copyWith(allowPermanentTokens: value);
+                  }),
+                ),
                 const SizedBox(height: RuQiSpacing.sm),
                 Wrap(
                   spacing: RuQiSpacing.md,

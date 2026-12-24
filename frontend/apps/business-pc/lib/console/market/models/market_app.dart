@@ -1,3 +1,4 @@
+import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MarketApplicationField {
@@ -30,6 +31,29 @@ class MarketApp {
   final List<MarketApplicationField> applicationFields;
 
   bool get authorized => status == '已订阅';
+
+  TenantApplicationAccessPolicy? get accessPolicy {
+    return tenantApplicationAccessPolicyById(id);
+  }
+
+  TenantApplicationAccessType get accessType {
+    return accessPolicy?.accessType ??
+        TenantApplicationAccessType.platformReview;
+  }
+
+  bool get requiresPlatformReview {
+    return accessType == TenantApplicationAccessType.platformReview;
+  }
+
+  bool get usesUserAuthorization {
+    return accessType == TenantApplicationAccessType.userAuthorization;
+  }
+
+  String get accessTypeLabel => requiresPlatformReview ? '平台审核' : '用户授权';
+
+  List<String> get authorizationScopes {
+    return accessPolicy?.authorizationScopes ?? const [];
+  }
 }
 
 const marketApps = <MarketApp>[

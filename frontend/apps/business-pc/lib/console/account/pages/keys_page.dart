@@ -98,7 +98,7 @@ class _KeysPageState extends State<KeysPage> {
                                   ),
                                 ),
                                 Text(
-                                  '平台令牌：${key.name}',
+                                  '平台令牌：${key.name} · ${key.validityLabel}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.bodySmall,
@@ -109,8 +109,8 @@ class _KeysPageState extends State<KeysPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  key.appName.isEmpty ? '未关联应用' : key.appName,
-                                  maxLines: 1,
+                                  key.appNames.isEmpty ? '未关联应用' : key.appName,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
@@ -225,7 +225,12 @@ class _KeysPageState extends State<KeysPage> {
   Future<void> _createKey() async {
     var keyName = '';
     var scope = '客户与订阅读写';
-    var application = consoleCredentialApplications.first;
+    final defaultValidityDays = _store.policy.defaultValidityDays;
+    var validityInput = '$defaultValidityDays';
+    var permanentValidity = false;
+    var selectedApplicationIds = <String>{
+      consoleCredentialApplications.first.id,
+    };
     final created = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -244,21 +249,11 @@ class _KeysPageState extends State<KeysPage> {
                   onChanged: (value) => keyName = value,
                 ),
                 const SizedBox(height: RuQiSpacing.md),
-                RuQiSelectField<String>(
-                  key: const ValueKey('account-api-key-application'),
-                  value: application.id,
-                  label: '所属应用',
-                  options: [
-                    for (final item in consoleCredentialApplications)
-                      RuQiSelectOption(value: item.id, label: item.name),
-                  ],
+                ConsoleApplicationSelector(
+                  keyPrefix: 'account-api-key-app',
+                  selectedIds: selectedApplicationIds,
                   onChanged: (value) {
-                    if (value == null) return;
-                    setDialogState(() {
-                      application = consoleCredentialApplications.firstWhere(
-                        (item) => item.id == value,
-                      );
-                    });
+                    setDialogState(() => selectedApplicationIds = {...value});
                   },
                 ),
                 const SizedBox(height: RuQiSpacing.md),
@@ -275,12 +270,36 @@ class _KeysPageState extends State<KeysPage> {
                   },
                 ),
                 const SizedBox(height: RuQiSpacing.sm),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '有效期：${_store.policy.defaultValidityDays} 天'
-                    '${_store.policy.requireIpWhitelist ? ' · 需配置 IP 白名单' : ''}',
+                TextFormField(
+                  key: const ValueKey('account-api-key-validity-days'),
+                  initialValue: '$defaultValidityDays',
+                  enabled: !permanentValidity,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: '有效期天数',
+                    suffixText: '天',
+                    helperText: _store.policy.requireIpWhitelist
+                        ? '需配置 IP 白名单'
+                        : '可填写 1-3650 天',
                   ),
+                  onChanged: (value) {
+                    validityInput = value;
+                  },
+                ),
+                SwitchListTile(
+                  key: const ValueKey('account-api-key-permanent'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('长期有效'),
+                  subtitle: Text(
+                    _store.policy.allowPermanentTokens
+                        ? '不设置到期时间，需经平台审核确认'
+                        : '当前令牌规则不允许长期有效',
+                  ),
+                  value: permanentValidity,
+                  onChanged: _store.policy.allowPermanentTokens
+                      ? (value) =>
+                            setDialogState(() => permanentValidity = value)
+                      : null,
                 ),
               ],
             ),
@@ -297,6 +316,19 @@ class _KeysPageState extends State<KeysPage> {
                   showAccountToast(dialogContext, '密钥名称不能为空');
                   return;
                 }
+                if (_store.policy.requireApplicationBinding &&
+                    selectedApplicationIds.isEmpty) {
+                  showAccountToast(dialogContext, '请至少选择一个所属应用');
+                  return;
+                }
+                final parsedValidity = int.tryParse(validityInput.trim());
+                if (!permanentValidity &&
+                    (parsedValidity == null ||
+                        parsedValidity < 1 ||
+                        parsedValidity > 3650)) {
+                  showAccountToast(dialogContext, '有效期请输入 1-3650 天');
+                  return;
+                }
                 Navigator.of(dialogContext).pop(true);
               },
             ),
@@ -305,14 +337,27 @@ class _KeysPageState extends State<KeysPage> {
       ),
     );
     if (created != true || !mounted) return;
+    final selectedApplications = [
+      for (final application in consoleCredentialApplications)
+        if (selectedApplicationIds.contains(application.id)) application,
+    ];
+    final selectedNames = [
+      for (final application in selectedApplications) application.name,
+    ];
     final credential = _store.create(
       name: keyName,
       localName: keyName,
       scope: scope,
       owner: AccessCredentialOwner.customer,
-      ownerName: '$defaultBusinessTenantName · ${application.name}',
-      appId: application.id,
-      appName: application.name,
+      ownerName: selectedNames.isEmpty
+          ? defaultBusinessTenantName
+          : '$defaultBusinessTenantName · ${selectedNames.join('、')}',
+      appIds: [for (final application in selectedApplications) application.id],
+      appNames: selectedNames,
+      validityDays: permanentValidity
+          ? defaultValidityDays
+          : int.parse(validityInput.trim()),
+      permanent: permanentValidity,
     );
     showAccountToast(
       context,

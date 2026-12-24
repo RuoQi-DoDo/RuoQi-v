@@ -88,6 +88,18 @@ class BusinessApplicationDraft {
   final Map<String, String> appFields;
 }
 
+class BusinessAuthorizationDraft {
+  const BusinessAuthorizationDraft({
+    required this.appId,
+    required this.appName,
+    required this.scopes,
+  });
+
+  final String appId;
+  final String appName;
+  final List<String> scopes;
+}
+
 class BusinessSubscriptionRecord {
   BusinessSubscriptionRecord({
     required this.id,
@@ -331,6 +343,63 @@ class BusinessConsoleStore extends ChangeNotifier {
       icon: Icons.assignment_outlined,
       title: '提交 ${draft.appName} 订阅申请',
       description: '${draft.entryName} · ${draft.companyName}',
+      tenantName: defaultBusinessTenantName,
+    );
+    notifyListeners();
+    return record;
+  }
+
+  BusinessApplicationRecord authorizeApplication(
+    BusinessAuthorizationDraft draft,
+  ) {
+    _applicationSequence++;
+    final record = BusinessApplicationRecord(
+      id:
+          'APP-${DateTime.now().year}-'
+          '${_applicationSequence.toString().padLeft(4, '0')}',
+      appId: draft.appId,
+      appName: draft.appName,
+      entryName: '${draft.appName} 用户授权',
+      cooperationIdentity: '用户授权',
+      qualificationId: '',
+      companyName: defaultBusinessTenantName,
+      registrationNumber: '用户自助授权',
+      contactName: '当前租户管理员',
+      contactEmail: 'admin@xingyun.example',
+      contactPhone: '--',
+      appFields: {'授权方式': '用户授权', '授权范围': draft.scopes.join('、')},
+      status: '已授权',
+      note: '用户确认授权范围后立即生效，无需平台准入审核',
+      submittedAt: '刚刚',
+    );
+    applications.insert(0, record);
+
+    final existing = subscriptions
+        .where((item) => item.appId == draft.appId)
+        .firstOrNull;
+    if (existing != null) {
+      existing.status = '已开通';
+    } else {
+      subscriptions.insert(
+        0,
+        BusinessSubscriptionRecord(
+          id: 'SUB-AUTH-${_applicationSequence.toString().padLeft(4, '0')}',
+          appId: draft.appId,
+          appName: draft.appName,
+          instanceName: '${draft.appName} 用户授权实例',
+          plan: '用户授权',
+          monthlyPrice: 0,
+          status: '已开通',
+          renewDate: '授权有效期内',
+          autoRenew: false,
+          seats: 10,
+        ),
+      );
+    }
+    activityStore.record(
+      icon: Icons.verified_user_outlined,
+      title: '完成 ${draft.appName} 应用授权',
+      description: draft.scopes.join('、'),
       tenantName: defaultBusinessTenantName,
     );
     notifyListeners();
@@ -833,8 +902,8 @@ const _initialApplications = <BusinessApplicationRecord>[
     contactEmail: 'alex@partner.com',
     contactPhone: '+233 20 000 0000',
     appFields: {'合作站点': 'Ghana', '主营类目': '家居 / 日用百货'},
-    status: '审核通过',
-    note: '企业资质与应用准入审核通过',
+    status: '已授权',
+    note: '用户确认商品、订单与店铺授权范围后立即生效',
     submittedAt: '2026-02-28 16:11',
   ),
   BusinessApplicationRecord(

@@ -5,6 +5,7 @@ import 'package:common/common.dart';
 import '../account_widgets.dart';
 import '../workspace_store.dart';
 import 'models/market_app.dart';
+import 'widgets/application_authorization_view.dart';
 import 'widgets/application_onboarding_view.dart';
 
 class MarketPage extends StatefulWidget {
@@ -18,14 +19,22 @@ class MarketPage extends StatefulWidget {
 
 class _MarketPageState extends State<MarketPage> {
   MarketApp? _applyingApp;
+  MarketApp? _authorizingApp;
 
   @override
   Widget build(BuildContext context) {
+    if (_authorizingApp case final app?) {
+      return ApplicationAuthorizationView(
+        app: app,
+        onExit: _closeViews,
+        onAuthorized: () => _completeAuthorization(app),
+      );
+    }
     if (_applyingApp case final app?) {
       return ApplicationOnboardingView(
         app: app,
         qualifications: widget.consoleStore.qualifications,
-        onExit: _closeOnboarding,
+        onExit: _closeViews,
         onSubmitted: _completeOnboarding,
       );
     }
@@ -104,17 +113,38 @@ class _MarketPageState extends State<MarketPage> {
                                     height: 1.5,
                                   ),
                             ),
+                            const SizedBox(height: RuQiSpacing.sm),
+                            Wrap(
+                              spacing: RuQiSpacing.xs,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                AccountStatusDot(
+                                  label: app.accessTypeLabel,
+                                  color: app.usesUserAuthorization
+                                      ? accountGreen
+                                      : context.accountPrimary,
+                                ),
+                                Text(
+                                  app.usesUserAuthorization
+                                      ? '授权后立即可用'
+                                      : '需平台准入审核',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: accountMuted(context)),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: RuQiSpacing.lg),
                             Align(
                               alignment: Alignment.centerRight,
                               child: app.authorized
                                   ? AccountOutlineButton(
-                                      label: '申请订阅',
-                                      onPressed: () => _startOnboarding(app),
+                                      label: _actionLabel(app),
+                                      onPressed: () => _startAccess(app),
                                     )
                                   : AccountPrimaryButton(
-                                      label: '申请订阅',
-                                      onPressed: () => _startOnboarding(app),
+                                      label: _actionLabel(app),
+                                      onPressed: () => _startAccess(app),
                                     ),
                             ),
                           ],
@@ -130,12 +160,45 @@ class _MarketPageState extends State<MarketPage> {
     );
   }
 
-  void _startOnboarding(MarketApp app) {
-    setState(() => _applyingApp = app);
+  void _startAccess(MarketApp app) {
+    setState(() {
+      if (app.usesUserAuthorization) {
+        _authorizingApp = app;
+        _applyingApp = null;
+      } else {
+        _applyingApp = app;
+        _authorizingApp = null;
+      }
+    });
   }
 
-  void _closeOnboarding() {
-    setState(() => _applyingApp = null);
+  void _closeViews() {
+    setState(() {
+      _applyingApp = null;
+      _authorizingApp = null;
+    });
+  }
+
+  String _actionLabel(MarketApp app) {
+    if (app.usesUserAuthorization) {
+      return app.authorized ? '重新授权' : '立即授权';
+    }
+    return '申请订阅';
+  }
+
+  void _completeAuthorization(MarketApp app) {
+    widget.consoleStore.authorizeApplication(
+      BusinessAuthorizationDraft(
+        appId: app.id,
+        appName: app.name,
+        scopes: app.authorizationScopes,
+      ),
+    );
+    setState(() {
+      _authorizingApp = null;
+      _applyingApp = null;
+    });
+    showAccountToast(context, '${app.name} 授权已完成');
   }
 
   void _completeOnboarding(BusinessApplicationDraft draft) {

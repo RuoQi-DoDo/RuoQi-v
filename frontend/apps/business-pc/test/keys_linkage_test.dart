@@ -59,6 +59,14 @@ void main() {
       find.byKey(const ValueKey('account-api-key-name')),
       '生产同步',
     );
+    await tester.enterText(
+      find.byKey(const ValueKey('account-api-key-validity-days')),
+      '180',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('account-api-key-app-wms-owner')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '创建'));
     await tester.pumpAndSettle();
     expect(find.text('生产同步 创建成功'), findsOneWidget);
@@ -69,9 +77,32 @@ void main() {
     final created = credentials.credentials.firstWhere(
       (item) => item.localName == '生产同步',
     );
-    expect(created.appName, 'AmieMall');
+    expect(created.appIds, ['amie-mall', 'wms-owner']);
+    expect(created.appName, 'AmieMall、WMS 货主端');
     expect(created.auditStatus, AccessCredentialAuditStatus.pending);
-    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 5);
+    expect(created.validityDays, 180);
+    expect(created.permanent, isFalse);
+    expect(created.validityLabel, '180 天');
+
+    await tester.tap(find.widgetWithText(FilledButton, '创建密钥'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('account-api-key-name')),
+      '长期同步',
+    );
+    await tester.tap(find.byKey(const ValueKey('account-api-key-permanent')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '创建'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '我已保存'));
+    await tester.pumpAndSettle();
+
+    final longTerm = credentials.credentials.firstWhere(
+      (item) => item.localName == '长期同步',
+    );
+    expect(longTerm.permanent, isTrue);
+    expect(longTerm.validityLabel, '长期有效');
+    expect(credentials.forOwner(AccessCredentialOwner.customer).length, 6);
     expect(tester.takeException(), isNull);
   });
 }

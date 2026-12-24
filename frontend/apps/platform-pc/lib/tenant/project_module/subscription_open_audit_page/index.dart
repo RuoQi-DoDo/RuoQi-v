@@ -82,7 +82,7 @@ class _SubscriptionOpenAuditPageState extends State<SubscriptionOpenAuditPage> {
         children: [
           const AccountPageHeader(
             title: '订阅审核',
-            description: '按应用审核企业资料、业务联系人、关联资质和订阅准入条件。',
+            description: '仅审核需要平台准入的应用；商城等用户授权型应用在业务端确认授权后直接生效。',
           ),
           const SizedBox(height: RuQiSpacing.lg),
           Wrap(
@@ -105,6 +105,30 @@ class _SubscriptionOpenAuditPageState extends State<SubscriptionOpenAuditPage> {
                 label: '已通过审核',
                 value: '${widget.store.approvedApplicationCount}',
                 note: '资质与业务准入均通过',
+              ),
+              const SizedBox(height: RuQiSpacing.md),
+              AccountPanel(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 19,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: RuQiSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        '访问方式由应用策略决定：TospinoMall 走用户授权，不进入本审核列表；'
+                        'TosWMS、TosERP、Tos 快递等平台审核型应用仍需完成资料审核和业务准入确认。',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: accountMuted(context),
+                          height: 1.6,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

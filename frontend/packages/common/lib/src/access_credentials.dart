@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'activity_feed.dart';
+import 'theme/tokens.dart';
 
 /// 访问凭证归属域。
 enum AccessCredentialOwner { platform, customer, team }
@@ -36,6 +37,74 @@ const platformCredentialApplication = ConsoleCredentialApplication(
   name: '平台商业运营',
 );
 
+/// 业务端应用多选器，供令牌和租户运营规则复用。
+class ConsoleApplicationSelector extends StatelessWidget {
+  const ConsoleApplicationSelector({
+    super.key,
+    required this.selectedIds,
+    required this.onChanged,
+    required this.keyPrefix,
+    this.applications = consoleCredentialApplications,
+    this.label = '所属应用',
+  });
+
+  final Set<String> selectedIds;
+  final ValueChanged<Set<String>> onChanged;
+  final String keyPrefix;
+  final List<ConsoleCredentialApplication> applications;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '可多选',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: RuQiSpacing.xs),
+        Wrap(
+          spacing: RuQiSpacing.xs,
+          runSpacing: RuQiSpacing.xs,
+          children: [
+            for (final application in applications)
+              FilterChip(
+                key: ValueKey('$keyPrefix-${application.id}'),
+                label: Text(application.name),
+                selected: selectedIds.contains(application.id),
+                onSelected: (selected) {
+                  final next = Set<String>.of(selectedIds);
+                  if (selected) {
+                    next.add(application.id);
+                  } else {
+                    next.remove(application.id);
+                  }
+                  onChanged(Set.unmodifiable(next));
+                },
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// 商业运营统一维护的令牌规则。
 class AccessCredentialPolicy {
   const AccessCredentialPolicy({
@@ -45,6 +114,7 @@ class AccessCredentialPolicy {
     this.restrictHighRiskScopes = true,
     this.maxActiveTokensPerApplication = 3,
     this.defaultValidityDays = 90,
+    this.allowPermanentTokens = true,
   });
 
   final bool requireApprovalForCustomer;
@@ -53,6 +123,7 @@ class AccessCredentialPolicy {
   final bool restrictHighRiskScopes;
   final int maxActiveTokensPerApplication;
   final int defaultValidityDays;
+  final bool allowPermanentTokens;
 
   AccessCredentialPolicy copyWith({
     bool? requireApprovalForCustomer,
@@ -61,6 +132,7 @@ class AccessCredentialPolicy {
     bool? restrictHighRiskScopes,
     int? maxActiveTokensPerApplication,
     int? defaultValidityDays,
+    bool? allowPermanentTokens,
   }) {
     return AccessCredentialPolicy(
       requireApprovalForCustomer:
@@ -73,6 +145,7 @@ class AccessCredentialPolicy {
       maxActiveTokensPerApplication:
           maxActiveTokensPerApplication ?? this.maxActiveTokensPerApplication,
       defaultValidityDays: defaultValidityDays ?? this.defaultValidityDays,
+      allowPermanentTokens: allowPermanentTokens ?? this.allowPermanentTokens,
     );
   }
 }
@@ -81,7 +154,55 @@ const defaultAccessCredentialPolicy = AccessCredentialPolicy();
 
 /// 平台 API Token 与客户侧密钥共用的访问凭证模型。
 class AccessCredential {
-  AccessCredential({
+  factory AccessCredential({
+    required String id,
+    required String name,
+    required String localName,
+    required String accessKeyId,
+    required String maskedToken,
+    required String scope,
+    required AccessCredentialOwner owner,
+    required String ownerName,
+    required String status,
+    required String createdAt,
+    required String lastUsedAt,
+    String appId = '',
+    String appName = '',
+    List<String> appIds = const [],
+    List<String> appNames = const [],
+    String auditStatus = AccessCredentialAuditStatus.approved,
+    String? reviewNote,
+    int validityDays = 90,
+    bool permanent = false,
+  }) {
+    final applications = _normalizeCredentialApplications(
+      appIds: appIds,
+      appNames: appNames,
+      fallbackId: appId,
+      fallbackName: appName,
+    );
+    return AccessCredential._(
+      id: id,
+      name: name,
+      localName: localName,
+      accessKeyId: accessKeyId,
+      maskedToken: maskedToken,
+      scope: scope,
+      owner: owner,
+      ownerName: ownerName,
+      status: status,
+      createdAt: createdAt,
+      lastUsedAt: lastUsedAt,
+      appIds: applications.$1,
+      appNames: applications.$2,
+      auditStatus: auditStatus,
+      reviewNote: reviewNote,
+      validityDays: validityDays,
+      permanent: permanent,
+    );
+  }
+
+  AccessCredential._({
     required this.id,
     required this.name,
     required this.localName,
@@ -93,10 +214,12 @@ class AccessCredential {
     required this.status,
     required this.createdAt,
     required this.lastUsedAt,
-    this.appId = '',
-    this.appName = '',
-    this.auditStatus = AccessCredentialAuditStatus.approved,
+    required this.appIds,
+    required this.appNames,
+    required this.auditStatus,
     this.reviewNote,
+    required this.validityDays,
+    required this.permanent,
   });
 
   final String id;
@@ -116,13 +239,25 @@ class AccessCredential {
   final String createdAt;
   String lastUsedAt;
 
-  /// 绑定的业务端应用；平台运营令牌可为空或为平台运营。
-  final String appId;
-  final String appName;
+  /// 绑定的业务端应用集合；平台运营令牌可为空或为平台运营。
+  final List<String> appIds;
+  final List<String> appNames;
+
+  String get appId => appIds.firstOrNull ?? '';
+
+  String get appName => appNames.isEmpty ? '未关联应用' : appNames.join('、');
+
+  bool hasApplication(String applicationId) {
+    return appIds.contains(applicationId);
+  }
 
   /// 是否允许使用；客户侧令牌创建后通常需要平台审核。
   String auditStatus;
   String? reviewNote;
+  final int validityDays;
+  final bool permanent;
+
+  String get validityLabel => permanent ? '长期有效' : '$validityDays 天';
 
   bool get enabled =>
       status == '启用' && auditStatus == AccessCredentialAuditStatus.approved;
@@ -133,10 +268,56 @@ class AccessCredential {
   }
 }
 
+(List<String>, List<String>) _normalizeCredentialApplications({
+  required List<String> appIds,
+  required List<String> appNames,
+  required String fallbackId,
+  required String fallbackName,
+}) {
+  final ids = <String>[];
+  final names = <String>[];
+  final sourceIds = appIds.isNotEmpty
+      ? appIds
+      : fallbackId.trim().isEmpty
+      ? const <String>[]
+      : [fallbackId.trim()];
+  final sourceNames = appNames.isNotEmpty
+      ? appNames
+      : fallbackName.trim().isEmpty
+      ? const <String>[]
+      : [fallbackName.trim()];
+
+  for (final (index, rawId) in sourceIds.indexed) {
+    final id = rawId.trim();
+    if (id.isEmpty || ids.contains(id)) continue;
+    ids.add(id);
+    final explicitName = index < sourceNames.length
+        ? sourceNames[index].trim()
+        : '';
+    if (explicitName.isNotEmpty) {
+      names.add(explicitName);
+      continue;
+    }
+    String resolvedName = id;
+    for (final application in [
+      ...consoleCredentialApplications,
+      platformCredentialApplication,
+    ]) {
+      if (application.id == id) {
+        resolvedName = application.name;
+        break;
+      }
+    }
+    names.add(resolvedName);
+  }
+  return (List.unmodifiable(ids), List.unmodifiable(names));
+}
+
 /// 访问凭证共享状态。平台端与业务端使用同一套模型和操作语义。
 ///
 /// 对应关系：业务端「密钥」↔ 商业运营「令牌列表 / 令牌审核 / 令牌规则」。
-/// 租户令牌必须记录所属业务端应用，并按审核状态决定是否可启用。
+/// 租户令牌必须记录所属业务端应用（可同时绑定多个应用），
+/// 并按审核状态决定是否可启用；有效期支持自定义天数和长期有效。
 class AccessCredentialStore extends ChangeNotifier {
   AccessCredentialStore({
     List<AccessCredential>? initial,
@@ -166,7 +347,7 @@ class AccessCredentialStore extends ChangeNotifier {
     return credentials
         .where(
           (credential) =>
-              credential.appId == appId &&
+              credential.hasApplication(appId) &&
               (owner == null || credential.owner == owner),
         )
         .toList(growable: false);
@@ -215,16 +396,20 @@ class AccessCredentialStore extends ChangeNotifier {
     required String ownerName,
     String appId = '',
     String appName = '',
+    List<String> appIds = const [],
+    List<String> appNames = const [],
     String? auditStatus,
+    int? validityDays,
+    bool permanent = false,
   }) {
     _sequence++;
     final suffix = (0x7000 + _sequence).toRadixString(16).padLeft(4, '0');
-    final resolvedAppId = appId.trim();
-    final resolvedAppName = appName.trim().isEmpty
-        ? resolvedAppId.isEmpty
-              ? '未关联应用'
-              : resolvedAppId
-        : appName.trim();
+    final resolvedApplications = _normalizeCredentialApplications(
+      appIds: appIds,
+      appNames: appNames,
+      fallbackId: appId,
+      fallbackName: appName,
+    );
     final customerRequiresReview =
         owner == AccessCredentialOwner.customer &&
         policy.requireApprovalForCustomer;
@@ -237,6 +422,13 @@ class AccessCredentialStore extends ChangeNotifier {
         resolvedAuditStatus == AccessCredentialAuditStatus.approved
         ? '启用'
         : '已禁用';
+    final resolvedPermanent = permanent && policy.allowPermanentTokens;
+    final requestedValidityDays = validityDays ?? policy.defaultValidityDays;
+    final resolvedValidityDays = requestedValidityDays < 1
+        ? policy.defaultValidityDays
+        : requestedValidityDays > 3650
+        ? 3650
+        : requestedValidityDays;
     final credential = AccessCredential(
       id: 'cred_$_sequence',
       name: name.trim(),
@@ -251,15 +443,19 @@ class AccessCredentialStore extends ChangeNotifier {
       status: initialStatus,
       createdAt: '刚刚',
       lastUsedAt: '尚未使用',
-      appId: resolvedAppId,
-      appName: resolvedAppName,
+      appIds: resolvedApplications.$1,
+      appNames: resolvedApplications.$2,
       auditStatus: resolvedAuditStatus,
+      validityDays: resolvedValidityDays,
+      permanent: resolvedPermanent,
     );
     credentials.insert(0, credential);
     activityStore.record(
       icon: Icons.vpn_key_outlined,
       title: '创建访问凭证「${credential.localName}」',
-      description: '${credential.ownerName} · ${credential.appName}',
+      description:
+          '${credential.ownerName} · ${credential.appName} · '
+          '${credential.validityLabel}',
       tenantName: _tenantFor(credential),
     );
     notifyListeners();
@@ -358,6 +554,7 @@ final initialAccessCredentials = <AccessCredential>[
     appId: 'amie-mall',
     appName: 'AmieMall',
     auditStatus: AccessCredentialAuditStatus.approved,
+    permanent: true,
   ),
   AccessCredential(
     id: 'cred_test',

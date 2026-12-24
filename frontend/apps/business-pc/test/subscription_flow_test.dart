@@ -56,7 +56,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(_currentLocation(tester), '/business/market');
     expect(find.text('应用市场'), findsWidgets);
-    expect(find.text('申请订阅'), findsNWidgets(4));
+    expect(find.text('用户授权'), findsOneWidget);
+    expect(find.text('平台审核'), findsNWidgets(3));
+    expect(find.text('重新授权'), findsOneWidget);
+    expect(find.text('申请订阅'), findsNWidgets(3));
 
     await tester.tap(find.byKey(const ValueKey('business-nav-subscription')));
     await tester.pumpAndSettle();

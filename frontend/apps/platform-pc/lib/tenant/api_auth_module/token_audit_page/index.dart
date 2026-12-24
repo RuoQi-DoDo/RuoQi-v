@@ -224,7 +224,7 @@ class _TokenAuditBodyState extends State<TokenAuditBody> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  token.appName.isEmpty
+                                  token.appNames.isEmpty
                                       ? '未关联应用'
                                       : token.appName,
                                   maxLines: 1,
@@ -248,10 +248,19 @@ class _TokenAuditBodyState extends State<TokenAuditBody> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            Text(
-                              token.createdAt,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  token.createdAt,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  token.validityLabel,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
                             ),
                             AccountStatusDot(
                               label: token.auditStatus,
@@ -325,6 +334,7 @@ class _TokenAuditBodyState extends State<TokenAuditBody> {
       token.appName,
       token.auditStatus,
       token.reviewNote ?? '',
+      token.validityLabel,
     ].any((item) => item.toLowerCase().contains(value));
   }
 
@@ -404,6 +414,11 @@ class _TokenAuditBodyState extends State<TokenAuditBody> {
                   icon: Icons.fact_check_outlined,
                   title: token.auditStatus,
                   description: token.reviewNote ?? '暂无审核备注',
+                ),
+                AccountInfoRow(
+                  icon: Icons.event_available_outlined,
+                  title: token.validityLabel,
+                  description: '令牌有效期',
                 ),
               ],
             ),

@@ -18,6 +18,7 @@ export 'src/form_fields.dart';
 export 'src/localization_settings.dart';
 export 'src/theme_switch.dart';
 export 'src/task_management.dart';
+export 'src/tenant_application_access.dart';
 export 'src/tenant_context.dart';
 export 'src/tenant_console_linkage.dart';
 export 'src/user_menu.dart';

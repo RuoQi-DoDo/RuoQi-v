@@ -172,7 +172,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('应用市场'), findsWidgets);
     expect(find.text('TospinoMall'), findsOneWidget);
-    expect(find.text('申请订阅'), findsNWidgets(4));
+    expect(find.text('用户授权'), findsOneWidget);
+    expect(find.text('平台审核'), findsNWidgets(3));
+    expect(find.text('重新授权'), findsOneWidget);
+    expect(find.text('申请订阅'), findsNWidgets(3));
     expect(find.text('管理应用'), findsNothing);
     expect(find.text('添加应用'), findsNothing);
 

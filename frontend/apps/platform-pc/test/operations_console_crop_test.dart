@@ -124,6 +124,46 @@ void main() {
     tester.view.reset();
   });
 
+  testWidgets('商业运营规则菜单在对应板块下完整展示', (tester) async {
+    await openDialog(tester);
+
+    expect(inSidebar('客户规则'), findsOneWidget);
+    await tester.tap(inSidebar('客户').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(inSidebar('订阅与计费').first);
+    await tester.pumpAndSettle();
+    expect(inSidebar('订阅规则'), findsOneWidget);
+    await tester.tap(inSidebar('订阅与计费').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(inSidebar('团队空间').first);
+    await tester.pumpAndSettle();
+    expect(inSidebar('团队规则'), findsOneWidget);
+    await tester.tap(inSidebar('团队空间').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(inSidebar('应用管理').first);
+    await tester.pumpAndSettle();
+    expect(inSidebar('应用规则'), findsOneWidget);
+    await tester.tap(inSidebar('应用管理').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(inSidebar('资质管理').first);
+    await tester.pumpAndSettle();
+    expect(inSidebar('资质规则'), findsOneWidget);
+    await tester.tap(inSidebar('资质管理').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(inSidebar('API授权').first);
+    await tester.pumpAndSettle();
+    expect(inSidebar('令牌列表'), findsOneWidget);
+    expect(inSidebar('令牌审核'), findsOneWidget);
+    expect(inSidebar('令牌规则'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
   testWidgets('协作分组任务与动态使用共享状态并即时联动', (tester) async {
     await openDialog(tester);
 
