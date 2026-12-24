@@ -73,15 +73,18 @@ void main() {
 
     await tester.tap(inSidebar('订阅与计费').first);
     await tester.pumpAndSettle();
-    await tester.tap(inSidebar('项目').first);
+    await tester.tap(inSidebar('应用').first);
     await tester.pumpAndSettle();
 
     expect(inSidebar('客户列表'), findsOneWidget);
     expect(inSidebar('开户审核'), findsOneWidget);
     expect(inSidebar('订阅计费'), findsOneWidget);
+    expect(inSidebar('订阅审核'), findsOneWidget);
     expect(inSidebar('变更审核'), findsOneWidget);
-    expect(inSidebar('项目列表'), findsOneWidget);
-    expect(inSidebar('项目设置'), findsOneWidget);
+    expect(inSidebar('退订审核'), findsOneWidget);
+    expect(inSidebar('应用入驻审核'), findsNothing);
+    expect(inSidebar('应用列表'), findsOneWidget);
+    expect(inSidebar('应用设置'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

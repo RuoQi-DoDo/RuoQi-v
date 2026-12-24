@@ -87,7 +87,7 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
               ReviewMetricCard(
                 label: '已通过资质',
                 value: '${widget.store.approvedQualificationCount}',
-                note: '可在应用入驻申请中复用',
+                note: '可在订阅审核中复用',
               ),
             ],
           ),
@@ -198,14 +198,16 @@ class _QualificationReviewPageState extends State<QualificationReviewPage> {
           const SizedBox(height: RuQiSpacing.md),
           Text(
             record.companyName,
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(
+              context,
+            ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 5),
           Text(
             '企业资质审核 · ${record.id} · ${record.registrationNumber}',
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: accountMuted(context)),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: accountMuted(context)),
           ),
           const SizedBox(height: RuQiSpacing.lg),
           ReviewSectionPanel(

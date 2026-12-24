@@ -5,7 +5,7 @@ import 'package:ruoqi_platform_pc/main.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_sidebar.dart';
 
 void main() {
-  testWidgets('准入审核入口位于商业运营控制台', (tester) async {
+  testWidgets('订阅审核入口位于订阅与计费板块', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -22,7 +22,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(PlatformSidebar),
-        matching: find.text('应用入驻审核'),
+        matching: find.text('订阅审核'),
       ),
       findsNothing,
     );
@@ -30,20 +30,35 @@ void main() {
     await tester.tap(find.text('商业运营').first);
     await tester.pumpAndSettle();
     expect(find.byType(OperationsSidebar), findsOneWidget);
-    expect(find.text('准入审核'), findsOneWidget);
+    expect(find.text('资质管理'), findsOneWidget);
+    expect(find.text('应用入驻审核'), findsNothing);
 
-    await tester.tap(find.text('准入审核').hitTestable().first);
+    await tester.tap(find.text('订阅与计费').hitTestable().first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('订阅审核').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(find.text('订阅审核'), findsWidgets);
+    expect(find.text('订阅审核列表'), findsOneWidget);
+    expect(find.text('应用入驻审核'), findsNothing);
+
+    await tester.tap(find.text('资质管理').hitTestable().first);
     await tester.pumpAndSettle();
     expect(find.text('企业资质审核列表'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(OperationsSidebar),
-        matching: find.text('应用入驻审核'),
-      ),
+  testWidgets('旧应用入驻审核地址兼容跳转到订阅审核', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/tenant/application-review'),
     );
     await tester.pumpAndSettle();
-    expect(find.text('应用入驻申请列表'), findsOneWidget);
+
+    expect(find.text('订阅审核'), findsWidgets);
+    expect(find.text('订阅审核列表'), findsOneWidget);
+    expect(find.text('应用入驻审核'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -102,41 +117,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('不同应用的入驻申请可分别筛选并完成两级审核', (tester) async {
+  testWidgets('不同应用的订阅申请可分别筛选并完成两级审核', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      const PlatformApp(initialLocation: '/platform/tenant/application-review'),
+      const PlatformApp(
+        initialLocation: '/platform/tenant/subscription-open-audit',
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('商业运营'), findsOneWidget);
     expect(find.byType(OperationsSidebar), findsOneWidget);
-    expect(find.text('应用入驻审核'), findsWidgets);
-    expect(find.text('应用入驻申请列表'), findsOneWidget);
+    expect(find.text('订阅审核'), findsWidgets);
+    expect(find.text('订阅审核列表'), findsOneWidget);
+    expect(find.text('应用入驻审核'), findsNothing);
     for (final app in ['TospinoMall', 'TosWMS', 'TosERP', 'Tos 快递']) {
       expect(
-        find.byKey(ValueKey('application-app-filter-$app')),
+        find.byKey(ValueKey('subscription-open-audit-app-filter-$app')),
         findsOneWidget,
       );
     }
 
     await tester.tap(
-      find.byKey(const ValueKey('application-app-filter-TosWMS')),
+      find.byKey(const ValueKey('subscription-open-audit-app-filter-TosWMS')),
     );
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('application-review-row-APP-2026-0002')),
+      find.byKey(const ValueKey('subscription-open-audit-row-APP-2026-0002')),
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey('application-review-row-APP-2026-0001')),
+      find.byKey(const ValueKey('subscription-open-audit-row-APP-2026-0001')),
       findsNothing,
     );
 
     await tester.tap(
-      find.byKey(const ValueKey('application-review-row-APP-2026-0002')),
+      find.byKey(const ValueKey('subscription-open-audit-row-APP-2026-0002')),
     );
     await tester.pumpAndSettle();
 
@@ -150,7 +168,7 @@ void main() {
     expect(find.text('通过资料审核'), findsOneWidget);
 
     final approveMaterials = find.byKey(
-      const ValueKey('application-approve-materials'),
+      const ValueKey('subscription-open-audit-approve-materials'),
     );
     await tester.ensureVisible(approveMaterials);
     await tester.pumpAndSettle();
@@ -160,18 +178,20 @@ void main() {
     expect(find.text('通过准入审核'), findsOneWidget);
 
     final approveAdmission = find.byKey(
-      const ValueKey('application-approve-admission'),
+      const ValueKey('subscription-open-audit-approve-admission'),
     );
     await tester.ensureVisible(approveAdmission);
     await tester.pumpAndSettle();
     await tester.tap(approveAdmission);
     await tester.pumpAndSettle();
 
-    expect(find.text('TosWMS 入驻申请已通过审核'), findsOneWidget);
-    expect(find.text('应用入驻申请列表'), findsOneWidget);
+    expect(find.text('TosWMS 订阅申请已通过审核'), findsOneWidget);
+    expect(find.text('订阅审核列表'), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byKey(const ValueKey('application-review-row-APP-2026-0002')),
+        of: find.byKey(
+          const ValueKey('subscription-open-audit-row-APP-2026-0002'),
+        ),
         matching: find.text('审核通过'),
       ),
       findsOneWidget,

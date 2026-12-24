@@ -230,8 +230,9 @@ Future<void> confirmPlatformExit(BuildContext context) async {
   if (confirmed != true || !context.mounted) {
     return;
   }
-  ScaffoldMessenger.of(context)
-      .showSnackBar(const SnackBar(content: Text('已退出登录（原型）')));
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(const SnackBar(content: Text('已退出登录（原型）')));
 }
 
 /// 左侧是品牌文案，右侧是背景模式切换 + 账号菜单。
@@ -295,7 +296,7 @@ const _entries = <_ConsoleEntry>[
     icon: Icons.dashboard_customize_outlined,
     title: '商业运营',
     subtitle: '客户、订阅与准入管理',
-    modules: '客户 · 订阅与计费 · 团队空间 · 项目 · 准入审核 · API 授权',
+    modules: '客户 · 订阅与计费 · 团队空间 · 应用 · 资质管理 · API 授权',
     tag: '商业域',
     console: PlatformConsoleDestination.operations,
   ),

@@ -70,7 +70,7 @@ class SubscriptionBillingBody extends StatelessWidget {
             child: DataTable(
               columns: const [
                 DataColumn(label: Text('时间')),
-                DataColumn(label: Text('项目')),
+                DataColumn(label: Text('应用')),
                 DataColumn(label: Text('金额')),
                 DataColumn(label: Text('状态')),
               ],

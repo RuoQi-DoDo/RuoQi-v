@@ -112,7 +112,7 @@ class AppReviewRecord {
   String? reviewNote;
 }
 
-/// 平台端审核中心的内存状态，资质审核和应用入驻审核共享。
+/// 平台端审核中心的内存状态，资质审核和订阅审核共享。
 class PlatformReviewStore extends ChangeNotifier {
   PlatformReviewStore()
     : qualifications = List.of(_initialQualifications),
@@ -175,7 +175,7 @@ class PlatformReviewStore extends ChangeNotifier {
       if (qualification.companyName == record.companyName &&
           qualification.status != '审核通过') {
         qualification.status = '审核通过';
-        qualification.reviewNote = '由应用入驻申请审核生成并确认通过';
+        qualification.reviewNote = '由订阅审核生成并确认通过';
       }
     }
     notifyListeners();
@@ -192,7 +192,7 @@ class PlatformReviewStore extends ChangeNotifier {
   void requestApplicationSupplement(String id, {String? note}) {
     final record = _application(id);
     record.status = '材料待补充';
-    record.reviewNote = _normalizeNote(note, '请补充应用入驻所需材料');
+    record.reviewNote = _normalizeNote(note, '请补充订阅审核所需材料');
     notifyListeners();
   }
 

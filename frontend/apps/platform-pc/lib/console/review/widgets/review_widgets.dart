@@ -1,4 +1,4 @@
-// 资质审核与应用入驻审核共用展示组件。
+// 资质审核与订阅审核共用展示组件。
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 

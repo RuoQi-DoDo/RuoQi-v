@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-/// 项目设置（运营后台）——业务静态页。
+/// 应用设置（运营后台）——业务静态页。
 class ProjectSettingsPage extends StatelessWidget {
   const ProjectSettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('项目设置')),
+      appBar: AppBar(title: const Text('应用设置')),
       body: const ProjectSettingsBody(),
     );
   }
 }
 
-/// 项目设置正文（供运营后台对话框右侧内容区内嵌展示）。
+/// 应用设置正文（供运营后台对话框右侧内容区内嵌展示）。
 class ProjectSettingsBody extends StatelessWidget {
   const ProjectSettingsBody({super.key});
 
@@ -35,21 +35,21 @@ class ProjectSettingsBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 _field(
-                  label: '项目名称',
+                  label: '应用名称',
                   child: const TextField(
                     decoration: InputDecoration(hintText: '官网门户'),
                   ),
                 ),
                 const SizedBox(height: 16),
                 _field(
-                  label: '项目 Key',
+                  label: '应用 Key',
                   child: const TextField(
                     decoration: InputDecoration(hintText: 'web-portal'),
                   ),
                 ),
                 const SizedBox(height: 16),
                 _field(
-                  label: '项目描述',
+                  label: '应用描述',
                   child: const TextField(
                     maxLines: 3,
                     decoration: InputDecoration(

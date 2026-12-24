@@ -4,20 +4,20 @@ import 'package:common/common.dart';
 import '../../operations_action_dialog.dart';
 import '../project_settings_page/index.dart';
 
-/// 客户项目（运营后台）——业务静态页。
+/// 客户应用（运营后台）——业务静态页。
 class ProjectListPage extends StatelessWidget {
   const ProjectListPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('客户项目')),
+      appBar: AppBar(title: const Text('客户应用')),
       body: const ProjectListBody(),
     );
   }
 }
 
-/// 客户项目正文（供运营后台对话框右侧内容区内嵌展示）。
+/// 客户应用正文（供运营后台对话框右侧内容区内嵌展示）。
 class ProjectListBody extends StatelessWidget {
   const ProjectListBody({super.key});
 
@@ -30,13 +30,13 @@ class ProjectListBody extends StatelessWidget {
           children: [
             SizedBox(
               width: 260,
-              child: RuQiSearchField(labelText: '项目名称', hintText: '搜索项目名称'),
+              child: RuQiSearchField(labelText: '应用名称', hintText: '搜索应用名称'),
             ),
             const Spacer(),
             FilledButton.icon(
               onPressed: () {},
               icon: const Icon(Icons.add),
-              label: const Text('新建项目'),
+              label: const Text('新建应用'),
             ),
           ],
         ),
@@ -47,7 +47,7 @@ class ProjectListBody extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: DataTable(
               columns: const [
-                DataColumn(label: Text('项目名称')),
+                DataColumn(label: Text('应用名称')),
                 DataColumn(label: Text('所属客户')),
                 DataColumn(label: Text('状态')),
                 DataColumn(label: Text('创建时间')),
@@ -99,7 +99,7 @@ class ProjectListBody extends StatelessWidget {
                 '设置',
                 () => showOperationsActionDialog(
                   context,
-                  title: '项目设置',
+                  title: '应用设置',
                   child: const ProjectSettingsBody(),
                 ),
               ),

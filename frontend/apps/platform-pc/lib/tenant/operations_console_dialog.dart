@@ -37,9 +37,13 @@ class OperationsConsoleDialog {
 }
 
 OperationsNavItem? operationsNavItemById(String? id) {
+  // 原“应用入驻审核”已并入“订阅与计费-订阅审核”，保留旧地址兼容跳转。
+  final resolvedId = id == 'application-review'
+      ? 'subscription-open-audit'
+      : id;
   for (final section in operationsNavSections) {
     for (final item in section.items) {
-      if (item.id == id) return item;
+      if (item.id == resolvedId) return item;
     }
   }
   return null;

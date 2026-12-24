@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../console/review/application_review_page.dart';
 import '../console/review/qualification_review_page.dart';
 import '../console/review/review_store.dart';
 import 'api_auth_module/api_token_page/index.dart';
@@ -36,7 +35,7 @@ class OperationsNavSection {
   final List<OperationsNavItem> items;
 }
 
-/// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 项目 / 准入审核 / API授权）。
+/// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 应用 / 资质管理 / API授权）。
 /// 个人中心模块已移除，不再挂在运营后台下。
 const operationsNavSections = [
   OperationsNavSection('客户', [
@@ -47,7 +46,7 @@ const operationsNavSections = [
   ]),
   OperationsNavSection('订阅与计费', [
     OperationsNavItem('订阅计费', _build10, id: 'billing'),
-    OperationsNavItem('开通审核', _build11, id: 'subscription-open-audit'),
+    OperationsNavItem('订阅审核', _build11, id: 'subscription-open-audit'),
     OperationsNavItem('变更审核', _build12, id: 'subscription-change-audit'),
     OperationsNavItem('退订审核', _build13, id: 'subscription-cancel-audit'),
   ]),
@@ -56,13 +55,12 @@ const operationsNavSections = [
     OperationsNavItem('角色权限', _build6, id: 'role-permissions'),
     OperationsNavItem('团队设置', _build7, id: 'team-settings'),
   ]),
-  OperationsNavSection('项目', [
-    OperationsNavItem('项目列表', _build8, id: 'project-list'),
-    OperationsNavItem('项目设置', _build9, id: 'project-settings'),
+  OperationsNavSection('应用', [
+    OperationsNavItem('应用列表', _build8, id: 'project-list'),
+    OperationsNavItem('应用设置', _build9, id: 'project-settings'),
   ]),
-  OperationsNavSection('准入审核', [
+  OperationsNavSection('资质管理', [
     OperationsNavItem('资质审核', _build15, id: 'qualification-review'),
-    OperationsNavItem('应用入驻审核', _build16, id: 'application-review'),
   ]),
   OperationsNavSection('API授权', [
     OperationsNavItem('API令牌', _build14, id: 'api-tokens'),
@@ -87,8 +85,8 @@ Widget _build9(BuildContext _, PlatformReviewStore _) =>
     const ProjectSettingsBody();
 Widget _build10(BuildContext _, PlatformReviewStore _) =>
     const SubscriptionBillingBody();
-Widget _build11(BuildContext _, PlatformReviewStore _) =>
-    const SubscriptionOpenAuditBody();
+Widget _build11(BuildContext _, PlatformReviewStore store) =>
+    SubscriptionOpenAuditPage(store: store);
 Widget _build12(BuildContext _, PlatformReviewStore _) =>
     const SubscriptionChangeAuditBody();
 Widget _build13(BuildContext _, PlatformReviewStore _) =>
@@ -96,5 +94,3 @@ Widget _build13(BuildContext _, PlatformReviewStore _) =>
 Widget _build14(BuildContext _, PlatformReviewStore _) => const ApiTokenBody();
 Widget _build15(BuildContext _, PlatformReviewStore store) =>
     QualificationReviewPage(store: store);
-Widget _build16(BuildContext _, PlatformReviewStore store) =>
-    ApplicationReviewPage(store: store);
