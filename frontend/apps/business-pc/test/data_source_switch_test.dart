@@ -24,10 +24,10 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      const BusinessApp(initialLocation: '/business/apps/tms-merchant'),
+      const BusinessApp(initialLocation: '/business/apps/tos-advertiser'),
     );
     await tester.pumpAndSettle();
-    expect(find.text('TMS商家 PC — 营销落地页'), findsOneWidget);
+    expect(find.text('TOS广告主 PC — IDM 租户业务'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('data-source-dev-button')));
     await tester.pumpAndSettle();
@@ -36,12 +36,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('data-source-apply')));
     await tester.pumpAndSettle();
 
-    expect(_currentLocation(tester), '/business/apps/tms-merchant');
+    expect(_currentLocation(tester), '/business/apps/tos-advertiser');
     expect(
-      find.byKey(const ValueKey('data-source-api-pending-merchant')),
+      find.byKey(const ValueKey('data-source-api-pending-tos-advertiser')),
       findsOneWidget,
     );
-    expect(find.text('TMS 商家的真实 API 尚未接入'), findsOneWidget);
+    expect(find.text('TOS 广告主的真实 API 尚未接入'), findsOneWidget);
     expect(find.text('测试'), findsOneWidget);
   });
+
 }

@@ -120,13 +120,13 @@ void main() {
 
     await tester.tap(find.byTooltip('切换应用'));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(MenuItemButton, 'TMS商家'), findsOneWidget);
+    expect(find.widgetWithText(MenuItemButton, 'TMS商家'), findsNothing);
     expect(find.widgetWithText(MenuItemButton, 'TOS广告主'), findsOneWidget);
     expect(find.widgetWithText(MenuItemButton, 'TOS店铺'), findsOneWidget);
     expect(find.widgetWithText(MenuItemButton, '团队管理'), findsOneWidget);
     expect(find.widgetWithText(MenuItemButton, 'TospinoMall'), findsNothing);
     final selectedTeamEntry = find.byKey(
-      const ValueKey('console-app-option-3'),
+      const ValueKey('console-app-option-2'),
     );
     expect(
       tester
@@ -143,7 +143,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const ValueKey('console-app-option-2')));
+    await tester.tap(find.byKey(const ValueKey('console-app-option-1')));
     await tester.pumpAndSettle();
     expect(find.text('TOS店铺 PC — 店铺中心'), findsOneWidget);
     expect(find.text('团队管理'), findsNothing);
