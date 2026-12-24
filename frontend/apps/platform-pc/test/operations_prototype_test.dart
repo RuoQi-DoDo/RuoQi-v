@@ -353,6 +353,8 @@ void main() {
       'team-space',
       'role-permissions',
       'team-settings',
+      'tasks',
+      'activity',
       'project-list',
       'project-settings',
       'qualification-list',

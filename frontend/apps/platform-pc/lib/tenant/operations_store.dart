@@ -9,8 +9,10 @@ class OperationsStore extends ChangeNotifier {
   OperationsStore({
     AccessCredentialStore? credentialStore,
     QualificationStore? qualificationStore,
+    ConsoleActivityStore? activityStore,
   }) : credentialStore = credentialStore ?? AccessCredentialStore.shared,
        qualificationStore = qualificationStore ?? QualificationStore.shared,
+       activityStore = activityStore ?? ConsoleActivityStore.shared,
        customers = List.of(_initialCustomers),
        members = List.of(_initialMembers),
        onboardings = List.of(_initialOnboardings),
@@ -26,6 +28,7 @@ class OperationsStore extends ChangeNotifier {
 
   final AccessCredentialStore credentialStore;
   final QualificationStore qualificationStore;
+  final ConsoleActivityStore activityStore;
   final List<OperationsCustomer> customers;
   final List<OperationsMember> members;
   final List<OperationsOnboarding> onboardings;
@@ -106,6 +109,11 @@ class OperationsStore extends ChangeNotifier {
         lastActive: '尚未登录',
       ),
     );
+    activityStore.record(
+      icon: Icons.person_add_alt_outlined,
+      title: '邀请客户成员「${name.trim()}」',
+      description: '$customerName · $role',
+    );
     notifyListeners();
   }
 
@@ -129,12 +137,22 @@ class OperationsStore extends ChangeNotifier {
     final record = onboardings.firstWhere((item) => item.id == id);
     record.status = status;
     record.reviewNote = note?.trim().isNotEmpty == true ? note!.trim() : null;
+    activityStore.record(
+      icon: Icons.fact_check_outlined,
+      title: '开户审核状态更新',
+      description: '${record.companyName} · $status',
+    );
     notifyListeners();
   }
 
   void toggleAutoRenew(String id) {
     final item = subscriptions.firstWhere((record) => record.id == id);
     item.autoRenew = !item.autoRenew;
+    activityStore.record(
+      icon: Icons.autorenew_rounded,
+      title: item.autoRenew ? '开启订阅自动续费' : '关闭订阅自动续费',
+      description: '${item.customerName} · ${item.appName}',
+    );
     notifyListeners();
   }
 
@@ -156,6 +174,11 @@ class OperationsStore extends ChangeNotifier {
         method: '变更补差',
       ),
     );
+    activityStore.record(
+      icon: Icons.swap_horiz_rounded,
+      title: '调整订阅套餐',
+      description: '${subscription.customerName} · ${subscription.appName} → $plan',
+    );
     notifyListeners();
   }
 
@@ -175,6 +198,11 @@ class OperationsStore extends ChangeNotifier {
         method: '运营续费',
       ),
     );
+    activityStore.record(
+      icon: Icons.payments_outlined,
+      title: '为客户完成订阅续费',
+      description: '${item.customerName} · ${item.appName}',
+    );
     notifyListeners();
   }
 
@@ -193,6 +221,11 @@ class OperationsStore extends ChangeNotifier {
         }
       }
     }
+    activityStore.record(
+      icon: approved ? Icons.check_circle_outline_rounded : Icons.block_outlined,
+      title: '变更审核${approved ? '通过' : '未通过'}',
+      description: '${record.customerName} · ${record.appName} · ${record.toPlan}',
+    );
     notifyListeners();
   }
 
@@ -210,6 +243,11 @@ class OperationsStore extends ChangeNotifier {
         }
       }
     }
+    activityStore.record(
+      icon: approved ? Icons.unsubscribe_outlined : Icons.block_outlined,
+      title: '退订审核${approved ? '通过' : '驳回'}',
+      description: '${record.customerName} · ${record.appName}',
+    );
     notifyListeners();
   }
 

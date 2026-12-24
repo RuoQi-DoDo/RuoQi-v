@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'activity_feed.dart';
 
 /// 访问凭证归属域。
 enum AccessCredentialOwner { platform, customer, team }
@@ -41,12 +43,16 @@ class AccessCredential {
 
 /// 访问凭证共享状态。平台端与业务端使用同一套模型和操作语义。
 class AccessCredentialStore extends ChangeNotifier {
-  AccessCredentialStore({List<AccessCredential>? initial})
-    : credentials = List.of(initial ?? initialAccessCredentials);
+  AccessCredentialStore({
+    List<AccessCredential>? initial,
+    ConsoleActivityStore? activityStore,
+  }) : credentials = List.of(initial ?? initialAccessCredentials),
+       activityStore = activityStore ?? ConsoleActivityStore.shared;
 
   static final AccessCredentialStore shared = AccessCredentialStore();
 
   final List<AccessCredential> credentials;
+  final ConsoleActivityStore activityStore;
   int _sequence = 100;
 
   List<AccessCredential> forOwner(AccessCredentialOwner owner) {
@@ -80,6 +86,11 @@ class AccessCredentialStore extends ChangeNotifier {
       lastUsedAt: '尚未使用',
     );
     credentials.insert(0, credential);
+    activityStore.record(
+      icon: Icons.vpn_key_outlined,
+      title: '创建访问凭证「${credential.localName}」',
+      description: credential.ownerName,
+    );
     notifyListeners();
     return credential;
   }
@@ -87,11 +98,24 @@ class AccessCredentialStore extends ChangeNotifier {
   void toggle(String id) {
     final credential = credentials.firstWhere((item) => item.id == id);
     credential.status = credential.status == '启用' ? '已禁用' : '启用';
+    activityStore.record(
+      icon: Icons.vpn_key_outlined,
+      title: '访问凭证「${credential.localName}」${credential.status}',
+      description: credential.ownerName,
+    );
     notifyListeners();
   }
 
   void revoke(String id) {
+    final credential = credentials.where((item) => item.id == id).firstOrNull;
     credentials.removeWhere((item) => item.id == id);
+    if (credential != null) {
+      activityStore.record(
+        icon: Icons.key_off_outlined,
+        title: '撤销访问凭证「${credential.localName}」',
+        description: credential.ownerName,
+      );
+    }
     notifyListeners();
   }
 }

@@ -84,14 +84,18 @@ class AppReviewRecord {
 
 /// 平台端审核中心的内存状态，资质审核和订阅审核共享。
 class PlatformReviewStore extends ChangeNotifier {
-  PlatformReviewStore({QualificationStore? qualificationStore})
-    : qualificationStore = qualificationStore ?? QualificationStore.shared,
-      applications = List.of(_initialApplications) {
+  PlatformReviewStore({
+    QualificationStore? qualificationStore,
+    ConsoleActivityStore? activityStore,
+  }) : qualificationStore = qualificationStore ?? QualificationStore.shared,
+       activityStore = activityStore ?? ConsoleActivityStore.shared,
+       applications = List.of(_initialApplications) {
     this.qualificationStore.addListener(_qualificationsChanged);
     _syncApplicationQualifications();
   }
 
   final QualificationStore qualificationStore;
+  final ConsoleActivityStore activityStore;
   final List<AppReviewRecord> applications;
 
   List<QualificationReviewRecord> get qualifications {
@@ -168,6 +172,11 @@ class PlatformReviewStore extends ChangeNotifier {
         qualificationUpdated = true;
       }
     }
+    activityStore.record(
+      icon: Icons.fact_check_outlined,
+      title: '${record.appName} 资料审核通过',
+      description: '${record.companyName} · ${record.entryName}',
+    );
     if (!qualificationUpdated) notifyListeners();
   }
 
@@ -176,6 +185,11 @@ class PlatformReviewStore extends ChangeNotifier {
     record.status = '审核通过';
     record.qualificationStatus = '审核通过';
     record.reviewNote = '企业资质、合作身份与应用业务能力均符合准入要求';
+    activityStore.record(
+      icon: Icons.verified_outlined,
+      title: '${record.appName} 订阅审核通过',
+      description: '${record.companyName} · ${record.entryName}',
+    );
     notifyListeners();
   }
 
@@ -183,6 +197,11 @@ class PlatformReviewStore extends ChangeNotifier {
     final record = _application(id);
     record.status = '材料待补充';
     record.reviewNote = _normalizeNote(note, '请补充订阅审核所需材料');
+    activityStore.record(
+      icon: Icons.fact_check_outlined,
+      title: '${record.appName} 订阅材料待补充',
+      description: '${record.companyName} · ${record.reviewNote}',
+    );
     notifyListeners();
   }
 
@@ -190,6 +209,11 @@ class PlatformReviewStore extends ChangeNotifier {
     final record = _application(id);
     record.status = '审核未通过';
     record.reviewNote = _normalizeNote(note, '当前申请不符合应用准入要求');
+    activityStore.record(
+      icon: Icons.block_outlined,
+      title: '${record.appName} 订阅审核未通过',
+      description: '${record.companyName} · ${record.reviewNote}',
+    );
     notifyListeners();
   }
 

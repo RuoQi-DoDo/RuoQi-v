@@ -199,8 +199,10 @@ class BusinessConsoleStore extends ChangeNotifier {
   BusinessConsoleStore({
     AccessCredentialStore? credentialStore,
     QualificationStore? qualificationStore,
+    ConsoleActivityStore? activityStore,
   }) : credentialStore = credentialStore ?? AccessCredentialStore.shared,
        qualificationStore = qualificationStore ?? QualificationStore.shared,
+       activityStore = activityStore ?? ConsoleActivityStore.shared,
        applications = List.of(_initialApplications),
        subscriptions = List.of(_initialSubscriptions),
        invoices = List.of(_initialInvoices),
@@ -211,6 +213,7 @@ class BusinessConsoleStore extends ChangeNotifier {
 
   final AccessCredentialStore credentialStore;
   final QualificationStore qualificationStore;
+  final ConsoleActivityStore activityStore;
   final List<BusinessApplicationRecord> applications;
   final List<BusinessSubscriptionRecord> subscriptions;
   final List<BusinessInvoiceRecord> invoices;
@@ -321,6 +324,11 @@ class BusinessConsoleStore extends ChangeNotifier {
         seats: 10,
       ),
     );
+    activityStore.record(
+      icon: Icons.assignment_outlined,
+      title: '提交 ${draft.appName} 订阅申请',
+      description: '${draft.entryName} · ${draft.companyName}',
+    );
     notifyListeners();
     return record;
   }
@@ -336,6 +344,11 @@ class BusinessConsoleStore extends ChangeNotifier {
   void toggleSubscriptionAutoRenew(String id) {
     final item = subscriptions.firstWhere((record) => record.id == id);
     item.autoRenew = !item.autoRenew;
+    activityStore.record(
+      icon: Icons.autorenew_rounded,
+      title: item.autoRenew ? '已开启订阅自动续费' : '已关闭订阅自动续费',
+      description: '${item.appName} · ${item.instanceName}',
+    );
     notifyListeners();
   }
 
@@ -356,6 +369,11 @@ class BusinessConsoleStore extends ChangeNotifier {
         method: '套餐变更',
       ),
     );
+    activityStore.record(
+      icon: Icons.swap_horiz_rounded,
+      title: '提交订阅套餐变更',
+      description: '${item.appName} · $plan',
+    );
     notifyListeners();
   }
 
@@ -374,6 +392,11 @@ class BusinessConsoleStore extends ChangeNotifier {
         method: '在线续费',
       ),
     );
+    activityStore.record(
+      icon: Icons.payments_outlined,
+      title: '完成订阅续费',
+      description: '${item.appName} · ${item.plan}',
+    );
     notifyListeners();
   }
 
@@ -381,6 +404,11 @@ class BusinessConsoleStore extends ChangeNotifier {
     final item = subscriptions.firstWhere((record) => record.id == id);
     item.status = '退订审核中';
     item.autoRenew = false;
+    activityStore.record(
+      icon: Icons.cancel_presentation_outlined,
+      title: '提交订阅退订申请',
+      description: '${item.appName} · ${item.instanceName}',
+    );
     notifyListeners();
   }
 
@@ -404,6 +432,11 @@ class BusinessConsoleStore extends ChangeNotifier {
     );
     ensureTeamWorkspace(team.id);
     teams.insert(0, team);
+    activityStore.record(
+      icon: Icons.groups_outlined,
+      title: '创建团队「${team.name}」',
+      description: team.organization,
+    );
     notifyListeners();
     return team;
   }
@@ -457,12 +490,19 @@ class BusinessConsoleStore extends ChangeNotifier {
   }
 
   void leaveTeam(String id) {
+    final teamName =
+        teams.where((team) => team.id == id).firstOrNull?.name ?? id;
     teams.removeWhere((team) => team.id == id);
     _teamMembers.remove(id);
     _teamRoles.remove(id);
     _teamProjects.remove(id);
     _teamApplications.remove(id);
     _teamApprovals.remove(id);
+    activityStore.record(
+      icon: Icons.group_remove_outlined,
+      title: '退出团队',
+      description: teamName,
+    );
     notifyListeners();
   }
 

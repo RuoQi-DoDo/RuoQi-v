@@ -124,6 +124,33 @@ void main() {
     tester.view.reset();
   });
 
+  testWidgets('协作分组任务与动态使用共享状态并即时联动', (tester) async {
+    await openDialog(tester);
+
+    await tester.tap(inSidebar('协作').first);
+    await tester.pumpAndSettle();
+    expect(inSidebar('任务'), findsOneWidget);
+    expect(inSidebar('动态'), findsOneWidget);
+    expect(find.text('任务（指派给我）'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '创建任务'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('task-title-field')),
+      '商业运营协作联动',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '创建任务').last);
+    await tester.pumpAndSettle();
+    expect(find.text('商业运营协作联动'), findsOneWidget);
+
+    await tester.tap(inSidebar('动态').first);
+    await tester.pumpAndSettle();
+    expect(find.text('创建任务「商业运营协作联动」'), findsOneWidget);
+    expect(find.textContaining('指派给 李明'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
   testWidgets('应用列表在窄内容区保持单行并可横向滚动', (tester) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1.0;

@@ -81,9 +81,17 @@ void main() {
     expect(find.text('用户列表'), findsNothing);
     expect(find.text('订阅列表'), findsWidgets);
     expect(find.text('订阅审核'), findsWidgets);
+    expect(find.text('任务'), findsWidgets);
+    expect(find.text('动态'), findsWidgets);
     expect(find.text('应用入驻审核'), findsNothing);
 
     // 商业运营范围下按模块筛选
+    await tester.tap(find.widgetWithText(ChoiceChip, '协作'));
+    await tester.pumpAndSettle();
+    expect(find.text('任务'), findsWidgets);
+    expect(find.text('动态'), findsWidgets);
+    expect(find.text('订阅列表'), findsNothing);
+
     await tester.tap(find.widgetWithText(ChoiceChip, '订阅与计费'));
     await tester.pumpAndSettle();
     expect(find.text('订阅列表'), findsWidgets);

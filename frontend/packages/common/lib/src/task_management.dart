@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'activity_feed.dart';
 import 'theme/extension.dart';
 import 'theme/tokens.dart';
 
@@ -104,31 +105,220 @@ class _TaskComment {
   final String createdAt;
 }
 
+/// 平台端与业务端共享的任务状态。
+class TaskManagementStore extends ChangeNotifier {
+  TaskManagementStore({ConsoleActivityStore? activityStore})
+    : _tasks = List.of(_initialTasks),
+      activityStore = activityStore ?? ConsoleActivityStore.shared {
+    for (final entry in _initialComments.entries) {
+      _comments[entry.key] = List.of(entry.value);
+    }
+  }
+
+  static final TaskManagementStore shared = TaskManagementStore();
+
+  final List<_TaskItem> _tasks;
+  final Map<int, List<_TaskComment>> _comments = {};
+  final ConsoleActivityStore activityStore;
+
+  int get taskCount => _tasks.length;
+
+  List<String> get taskTitles {
+    return _tasks.map((task) => task.title).toList(growable: false);
+  }
+
+  List<String> commentsFor(int taskId) {
+    return (_comments[taskId] ?? const <_TaskComment>[])
+        .map((comment) => comment.content)
+        .toList(growable: false);
+  }
+
+  _TaskItem? _taskById(int id) {
+    for (final task in _tasks) {
+      if (task.id == id) return task;
+    }
+    return null;
+  }
+
+  _TaskItem _createTask(_TaskDraft draft) {
+    final nextId =
+        _tasks.fold<int>(
+          0,
+          (maxId, task) => task.id > maxId ? task.id : maxId,
+        ) +
+        1;
+    final task = _TaskItem(
+      id: nextId,
+      title: draft.title,
+      description: draft.description,
+      status: draft.status,
+      creator: _currentUser,
+      creatorAccount: _currentUserAccount,
+      assignee: draft.assignee,
+      assigneeAccount: draft.assignee == _currentUser
+          ? _currentUserAccount
+          : 'Account:member',
+      createdAt: '2026-12-08 10:30:00',
+      statusChangedAt: '2026-12-08 10:30:00',
+      dueAt: draft.dueAt,
+      team: draft.team,
+      project: draft.project,
+    );
+    _tasks.insert(0, task);
+    activityStore.record(
+      icon: Icons.assignment_outlined,
+      title: '创建任务「${task.title}」',
+      description: '指派给 ${task.assignee} · ${task.project}',
+    );
+    notifyListeners();
+    return task;
+  }
+
+  _TaskItem? _updateTask(int id, _TaskDraft draft) {
+    final index = _tasks.indexWhere((task) => task.id == id);
+    if (index < 0) return null;
+    final current = _tasks[index];
+    final updated = current.copyWith(
+      title: draft.title,
+      description: draft.description,
+      status: draft.status,
+      assignee: draft.assignee,
+      assigneeAccount: draft.assignee == _currentUser
+          ? _currentUserAccount
+          : 'Account:member',
+      statusChangedAt: '2026-12-08 10:30:00',
+      dueAt: draft.dueAt,
+      team: draft.team,
+      project: draft.project,
+    );
+    _tasks[index] = updated;
+    activityStore.record(
+      icon: Icons.edit_note_rounded,
+      title: '更新任务「${updated.title}」',
+      description: '状态：${updated.status.label} · 指派给 ${updated.assignee}',
+    );
+    notifyListeners();
+    return updated;
+  }
+
+  void _deleteTask(int id) {
+    final task = _taskById(id);
+    if (task == null) return;
+    _tasks.removeWhere((item) => item.id == id);
+    _comments.remove(id);
+    activityStore.record(
+      icon: Icons.delete_outline_rounded,
+      title: '删除任务「${task.title}」',
+      description: '任务已从${task.project}移除',
+    );
+    notifyListeners();
+  }
+
+  void _deleteTasks(Set<int> ids) {
+    if (ids.isEmpty) return;
+    final titles = [
+      for (final task in _tasks)
+        if (ids.contains(task.id)) task.title,
+    ];
+    if (titles.isEmpty) return;
+    _tasks.removeWhere((task) => ids.contains(task.id));
+    for (final id in ids) {
+      _comments.remove(id);
+    }
+    activityStore.record(
+      icon: Icons.delete_sweep_outlined,
+      title: '批量删除 ${titles.length} 个任务',
+      description: titles.take(3).join('、'),
+    );
+    notifyListeners();
+  }
+
+  void _addComment(int taskId, String content) {
+    final task = _taskById(taskId);
+    final value = content.trim();
+    if (task == null || value.isEmpty) return;
+    final existing = _comments[taskId] ?? const <_TaskComment>[];
+    _comments[taskId] = [
+      ...existing,
+      _TaskComment(
+        author: _currentUser,
+        content: value,
+        createdAt: '2026-12-08 10:30',
+      ),
+    ];
+    activityStore.record(
+      icon: Icons.chat_bubble_outline_rounded,
+      title: '评论任务「${task.title}」',
+      description: value,
+    );
+    notifyListeners();
+  }
+}
+
 /// 控制台任务管理正文，供平台端与业务端共用。
 class TaskManagementView extends StatefulWidget {
-  const TaskManagementView({super.key});
+  const TaskManagementView({super.key, this.store});
+
+  final TaskManagementStore? store;
 
   @override
   State<TaskManagementView> createState() => _TaskManagementViewState();
 }
 
 class _TaskManagementViewState extends State<TaskManagementView> {
+  late TaskManagementStore _store;
   _TaskScope _scope = _TaskScope.assigned;
   _TaskView _view = _TaskView.list;
   _TaskItem? _activeTask;
   String _search = '';
   _TaskStatus? _statusFilter;
   final Set<int> _selectedIds = {};
-  final List<_TaskItem> _tasks = List.of(_initialTasks);
-  final Map<int, List<_TaskComment>> _comments = {
-    1: const [
-      _TaskComment(
-        author: '陈晓',
-        content: '商品名称和主图已经同步，请重点复核价格与库存。',
-        createdAt: '2026-12-05 09:42',
-      ),
-    ],
-  };
+
+  List<_TaskItem> get _tasks => _store._tasks;
+  Map<int, List<_TaskComment>> get _comments => _store._comments;
+
+  @override
+  void initState() {
+    super.initState();
+    _store = widget.store ?? TaskManagementStore.shared;
+    _store.addListener(_onStoreChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant TaskManagementView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextStore = widget.store ?? TaskManagementStore.shared;
+    if (nextStore == _store) return;
+    _store.removeListener(_onStoreChanged);
+    _store = nextStore;
+    _store.addListener(_onStoreChanged);
+    _activeTask = _activeTask == null
+        ? null
+        : _store._taskById(_activeTask!.id);
+  }
+
+  @override
+  void dispose() {
+    _store.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (!mounted) return;
+    setState(() {
+      final current = _activeTask;
+      if (current == null) return;
+      final updated = _store._taskById(current.id);
+      if (updated == null) {
+        _activeTask = null;
+        if (_view == _TaskView.detail || _view == _TaskView.edit) {
+          _view = _TaskView.list;
+        }
+      } else {
+        _activeTask = updated;
+      }
+    });
+  }
 
   int get _assignedCount =>
       _tasks.where((task) => task.assignee == _currentUser).length;
@@ -191,31 +381,8 @@ class _TaskManagementViewState extends State<TaskManagementView> {
 
   void _saveTask(_TaskDraft draft) {
     if (_view == _TaskView.create) {
-      final nextId =
-          _tasks.fold<int>(
-            0,
-            (maxId, task) => task.id > maxId ? task.id : maxId,
-          ) +
-          1;
-      final task = _TaskItem(
-        id: nextId,
-        title: draft.title,
-        description: draft.description,
-        status: draft.status,
-        creator: _currentUser,
-        creatorAccount: _currentUserAccount,
-        assignee: draft.assignee,
-        assigneeAccount: draft.assignee == _currentUser
-            ? _currentUserAccount
-            : 'Account:member',
-        createdAt: '2026-12-08 10:30:00',
-        statusChangedAt: '2026-12-08 10:30:00',
-        dueAt: draft.dueAt,
-        team: draft.team,
-        project: draft.project,
-      );
+      _store._createTask(draft);
       setState(() {
-        _tasks.insert(0, task);
         _scope = _TaskScope.created;
         _view = _TaskView.list;
         _selectedIds.clear();
@@ -226,22 +393,9 @@ class _TaskManagementViewState extends State<TaskManagementView> {
 
     final current = _activeTask;
     if (current == null) return;
-    final updated = current.copyWith(
-      title: draft.title,
-      description: draft.description,
-      status: draft.status,
-      assignee: draft.assignee,
-      assigneeAccount: draft.assignee == _currentUser
-          ? _currentUserAccount
-          : 'Account:member',
-      statusChangedAt: '2026-12-08 10:30:00',
-      dueAt: draft.dueAt,
-      team: draft.team,
-      project: draft.project,
-    );
-    final index = _tasks.indexWhere((task) => task.id == current.id);
+    final updated = _store._updateTask(current.id, draft);
+    if (updated == null) return;
     setState(() {
-      if (index >= 0) _tasks[index] = updated;
       _activeTask = updated;
       _view = _TaskView.detail;
     });
@@ -271,8 +425,8 @@ class _TaskManagementViewState extends State<TaskManagementView> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    _store._deleteTask(task.id);
     setState(() {
-      _tasks.removeWhere((item) => item.id == task.id);
       _selectedIds.remove(task.id);
       if (_activeTask?.id == task.id) {
         _activeTask = null;
@@ -306,8 +460,8 @@ class _TaskManagementViewState extends State<TaskManagementView> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    _store._deleteTasks(_selectedIds);
     setState(() {
-      _tasks.removeWhere((task) => _selectedIds.contains(task.id));
       _selectedIds.clear();
     });
     _showToast('选中任务已删除');
@@ -316,17 +470,7 @@ class _TaskManagementViewState extends State<TaskManagementView> {
   void _addComment(String content) {
     final task = _activeTask;
     if (task == null || content.trim().isEmpty) return;
-    setState(() {
-      final existing = _comments[task.id] ?? const <_TaskComment>[];
-      _comments[task.id] = [
-        ...existing,
-        _TaskComment(
-          author: _currentUser,
-          content: content.trim(),
-          createdAt: '2026-12-08 10:30',
-        ),
-      ];
-    });
+    _store._addComment(task.id, content);
     _showToast('评论已发布');
   }
 
@@ -1599,6 +1743,16 @@ extension on _TaskStatus {
     _TaskStatus.closed => '关闭',
   };
 }
+
+const _initialComments = <int, List<_TaskComment>>{
+  1: [
+    _TaskComment(
+      author: '陈晓',
+      content: '商品名称和主图已经同步，请重点复核价格与库存。',
+      createdAt: '2026-12-05 09:42',
+    ),
+  ],
+};
 
 const _initialTasks = <_TaskItem>[
   _TaskItem(

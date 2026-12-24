@@ -1,6 +1,7 @@
 import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ruoqi_business_pc/console/account/pages/activity_page.dart';
 import 'package:ruoqi_business_pc/console/account/pages/tasks_page.dart';
 
 void main() {
@@ -72,5 +73,45 @@ void main() {
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     expect(find.text('核对加纳站点商品信息（已完成）'), findsOneWidget);
+  });
+
+  testWidgets('任务变更实时写入共享动态并可由动态页读取', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final activityStore = ConsoleActivityStore();
+    final taskStore = TaskManagementStore(activityStore: activityStore);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme(),
+        home: Scaffold(body: TaskManagementView(store: taskStore)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilledButton, '创建任务'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('task-title-field')),
+      '共享协作任务',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '创建任务').last);
+    await tester.pumpAndSettle();
+
+    expect(taskStore.taskTitles, contains('共享协作任务'));
+    expect(activityStore.entries.first.title, '创建任务「共享协作任务」');
+    expect(activityStore.entries.first.description, contains('未关联项目'));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme(),
+        home: Scaffold(body: ActivityPage(store: activityStore)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('创建任务「共享协作任务」'), findsOneWidget);
+    expect(find.textContaining('指派给 李明'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'activity_feed.dart';
 
 /// 客户企业资质记录。平台审核与业务端资质管理共用同一模型。
 class CustomerQualification {
@@ -58,17 +60,20 @@ class QualificationStore extends ChangeNotifier {
   QualificationStore({
     List<CustomerQualification>? initialQualifications,
     List<QualificationApplicationLink>? initialLinks,
+    ConsoleActivityStore? activityStore,
   }) : qualifications = List.of(
          initialQualifications ?? initialCustomerQualifications,
        ),
        applicationLinks = List.of(
          initialLinks ?? initialQualificationApplicationLinks,
-       );
+       ),
+       activityStore = activityStore ?? ConsoleActivityStore.shared;
 
   static final QualificationStore shared = QualificationStore();
 
   final List<CustomerQualification> qualifications;
   final List<QualificationApplicationLink> applicationLinks;
+  final ConsoleActivityStore activityStore;
   int _sequence = 100;
 
   CustomerQualification? qualificationById(String? id) {
@@ -133,6 +138,11 @@ class QualificationStore extends ChangeNotifier {
       customerName: customerName,
     );
     qualifications.insert(0, record);
+    activityStore.record(
+      icon: Icons.verified_user_outlined,
+      title: '提交企业资质审核',
+      description: '$companyName · $registrationNumber',
+    );
     notifyListeners();
     return record;
   }
@@ -161,13 +171,24 @@ class QualificationStore extends ChangeNotifier {
         ),
       );
     }
+    activityStore.record(
+      icon: Icons.apps_outlined,
+      title: existing == null ? '关联客户应用「$appName」' : '更新客户应用「$appName」',
+      description: '$customerName · $status',
+    );
     notifyListeners();
   }
 
   void renameApplication(String appId, String name) {
     final link = linkForApplication(appId);
     if (link == null || link.appName == name) return;
+    final previousName = link.appName;
     link.appName = name;
+    activityStore.record(
+      icon: Icons.edit_outlined,
+      title: '客户应用已更名',
+      description: '$previousName → $name',
+    );
     notifyListeners();
   }
 
@@ -175,11 +196,23 @@ class QualificationStore extends ChangeNotifier {
     final link = linkForApplication(appId);
     if (link == null || link.status == status) return;
     link.status = status;
+    activityStore.record(
+      icon: Icons.sync_rounded,
+      title: '客户应用状态已更新',
+      description: '${link.appName} · $status',
+    );
     notifyListeners();
   }
 
   void unlinkApplication(String appId) {
-    applicationLinks.removeWhere((link) => link.appId == appId);
+    final link = linkForApplication(appId);
+    if (link == null) return;
+    applicationLinks.removeWhere((item) => item.appId == appId);
+    activityStore.record(
+      icon: Icons.delete_outline_rounded,
+      title: '删除客户应用「${link.appName}」',
+      description: link.customerName,
+    );
     notifyListeners();
   }
 
@@ -188,6 +221,11 @@ class QualificationStore extends ChangeNotifier {
     if (record == null) return;
     record.status = status;
     record.reviewNote = note?.trim();
+    activityStore.record(
+      icon: Icons.fact_check_outlined,
+      title: '资质审核状态更新',
+      description: '${record.companyName} · $status',
+    );
     notifyListeners();
   }
 
@@ -207,7 +245,13 @@ class QualificationStore extends ChangeNotifier {
         changed = true;
       }
     }
-    if (changed) notifyListeners();
+    if (!changed) return;
+    activityStore.record(
+      icon: Icons.domain_outlined,
+      title: '客户名称已更新',
+      description: '$previousName → $next',
+    );
+    notifyListeners();
   }
 }
 

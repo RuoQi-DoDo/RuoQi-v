@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../console/account_pages.dart';
 import '../console/review/qualification_review_page.dart';
 import '../console/review/review_store.dart';
 import 'api_auth_module/api_token_page/index.dart';
@@ -49,7 +50,7 @@ class OperationsNavSection {
   final List<OperationsNavItem> items;
 }
 
-/// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 应用管理 / 资质管理 / API授权）。
+/// 板块顺序与 运营后台 一致（客户 / 订阅与计费 / 团队空间 / 协作 / 应用管理 / 资质管理 / API授权）。
 /// 个人中心模块已移除，不再挂在运营后台下。
 const operationsNavSections = [
   OperationsNavSection('客户', [
@@ -69,6 +70,10 @@ const operationsNavSections = [
     OperationsNavItem('团队空间', _build5, id: 'team-space'),
     OperationsNavItem('角色权限', _build6, id: 'role-permissions'),
     OperationsNavItem('团队设置', _build7, id: 'team-settings'),
+  ]),
+  OperationsNavSection('协作', [
+    OperationsNavItem('任务', _build18, id: 'tasks'),
+    OperationsNavItem('动态', _build19, id: 'activity'),
   ]),
   OperationsNavSection('应用管理', [
     OperationsNavItem('应用列表', _build8, id: 'project-list'),
@@ -117,3 +122,6 @@ Widget _build16(BuildContext _, OperationsConsoleData data) =>
     QualificationListPage(store: data.reviewStore);
 Widget _build17(BuildContext _, OperationsConsoleData data) =>
     SubscriptionListBody(store: data.operationsStore);
+Widget _build18(BuildContext _, OperationsConsoleData _) => const TasksPage();
+Widget _build19(BuildContext _, OperationsConsoleData _) =>
+    const ActivityPage();

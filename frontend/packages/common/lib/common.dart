@@ -1,5 +1,6 @@
 library;
 
+export 'src/activity_feed.dart';
 export 'src/app_badge.dart';
 export 'src/access_credentials.dart';
 export 'src/brand_mark.dart';
