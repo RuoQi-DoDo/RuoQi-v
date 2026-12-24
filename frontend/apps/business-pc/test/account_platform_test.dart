@@ -28,7 +28,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('WMS 货主端'), findsOneWidget);
-    expect(find.text('工作台'), findsWidgets);
+    expect(find.text('我的订阅'), findsWidgets);
     expect(find.text('B2B · 专业版'), findsWidgets);
     expect(find.text('TosERP'), findsOneWidget);
     expect(find.text('创建'), findsNothing);

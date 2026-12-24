@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruoqi_platform_pc/main.dart';
 import 'package:ruoqi_platform_pc/tenant/operations_store.dart';
+import 'package:ruoqi_platform_pc/tenant/project_module/project_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/project_module/subscription_change_audit_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/team_space_module/team_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/tenant_module/member_manage_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/tenant_module/tenant_list_page/index.dart';
 
@@ -103,6 +105,79 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('应用设置按应用切换并维护访问权限', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = OperationsStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(wrap(ProjectSettingsBody(store: store)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('商城小程序').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '访问权限'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('project-permission-集成配置')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '保存权限'));
+    await tester.pumpAndSettle();
+    expect(
+      store.apps.firstWhere((item) => item.id == 'APP-0002').permissions,
+      isNot(contains('集成配置')),
+    );
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '基本信息'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('project-settings-name')),
+      '蓝海商城',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+    expect(store.apps.firstWhere((item) => item.id == 'APP-0002').name, '蓝海商城');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('团队设置按团队切换并可保存安全策略', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = OperationsStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(wrap(TeamSettingsBody(store: store)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('蓝海仓储团队').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '安全设置'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-settings-require-mfa')));
+    await tester.tap(find.widgetWithText(ChoiceChip, '30 天'));
+    await tester.tap(find.widgetWithText(FilledButton, '保存安全设置'));
+    await tester.pumpAndSettle();
+
+    final team = store.teams.firstWhere((item) => item.name == '蓝海仓储团队');
+    expect(team.requireAdminMfa, isFalse);
+    expect(team.inviteExpiryDays, 30);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '基本信息'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('team-settings-name')),
+        matching: find.byType(TextField),
+      ),
+      '蓝海履约团队',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+    expect(store.teams.firstWhere((item) => item.id == team.id).name, '蓝海履约团队');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('商业运营全部菜单页面可打开且无布局异常', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
@@ -131,6 +206,20 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: '$id 页面不应出现布局异常');
+    }
+  });
+
+  testWidgets('应用设置和团队设置在窄屏控制台保持可操作布局', (tester) async {
+    tester.view.physicalSize = const Size(1152, 903);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final id in const ['project-settings', 'team-settings']) {
+      await tester.pumpWidget(
+        PlatformApp(key: ValueKey(id), initialLocation: '/platform/tenant/$id'),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$id 页面不应出现布局溢出');
     }
   });
 }

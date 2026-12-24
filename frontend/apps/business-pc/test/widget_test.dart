@@ -13,7 +13,7 @@ String _currentLocation(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('工作台作为默认首页并合入业务域入口', (tester) async {
+  testWidgets('我的订阅作为默认首页并合入业务域入口', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -54,7 +54,7 @@ void main() {
       ),
       reason: '应用市场应位于左侧菜单最下面',
     );
-    expect(find.text('工作台'), findsWidgets);
+    expect(find.text('我的订阅'), findsWidgets);
     expect(find.text('WMS 货主端'), findsOneWidget);
     expect(find.text('TMS商家'), findsNothing);
     expect(
@@ -115,18 +115,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('应用市场'), findsWidgets);
     expect(find.text('TospinoMall'), findsOneWidget);
-    expect(find.text('申请入驻'), findsNWidgets(4));
+    expect(find.text('申请订阅'), findsNWidgets(4));
     expect(find.text('管理应用'), findsNothing);
     expect(find.text('添加应用'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('business-nav-participation')));
     await tester.pumpAndSettle();
-    expect(find.text('工作台'), findsWidgets);
+    expect(find.text('我的订阅'), findsWidgets);
     expect(find.text('TMS商家'), findsNothing);
     expect(find.text('TOS广告主'), findsOneWidget);
   });
 
-  testWidgets('申请记录作为工作台子视图打开并可返回', (tester) async {
+  testWidgets('申请记录作为我的订阅子视图打开并可返回', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -147,7 +147,7 @@ void main() {
     expect(find.text('材料待补充'), findsOneWidget);
     expect(find.text('WMS 货主端'), findsNothing);
 
-    await tester.tap(find.byTooltip('返回工作台'));
+    await tester.tap(find.byTooltip('返回我的订阅'));
     await tester.pumpAndSettle();
 
     expect(find.text('WMS 货主端'), findsOneWidget);
@@ -157,7 +157,7 @@ void main() {
     );
   });
 
-  testWidgets('应用市场申请入驻支持完整四步流程', (tester) async {
+  testWidgets('应用市场申请订阅支持完整四步流程', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -166,11 +166,11 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, '申请入驻').first);
+    await tester.tap(find.widgetWithText(FilledButton, '申请订阅').first);
     await tester.pumpAndSettle();
 
     expect(find.byType(Dialog), findsNothing);
-    expect(find.text('申请入驻 TosERP'), findsOneWidget);
+    expect(find.text('申请订阅 TosERP'), findsOneWidget);
     expect(find.text('1. 合作身份'), findsOneWidget);
     expect(find.text('2. 企业资料申请'), findsOneWidget);
     expect(find.text('3. 业务联系人'), findsOneWidget);
@@ -188,7 +188,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('market-onboarding-next')));
     await tester.pumpAndSettle();
-    expect(find.text('入驻信息'), findsOneWidget);
+    expect(find.text('订阅信息'), findsOneWidget);
     expect(find.text('企业资质来源'), findsOneWidget);
     expect(find.text('企业主体'), findsOneWidget);
 
@@ -219,7 +219,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('应用市场'), findsWidgets);
-    expect(find.text('TosERP 入驻申请已提交'), findsOneWidget);
+    expect(find.text('TosERP 订阅申请已提交'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('business-nav-participation')));
     await tester.pumpAndSettle();
@@ -229,7 +229,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('入驻流程步骤条可直接点击进入查看', (tester) async {
+  testWidgets('订阅流程步骤条可直接点击进入查看', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -238,7 +238,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, '申请入驻').first);
+    await tester.tap(find.widgetWithText(FilledButton, '申请订阅').first);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('3. 业务联系人'));
@@ -251,7 +251,7 @@ void main() {
 
     await tester.tap(find.text('2. 企业资料申请'));
     await tester.pumpAndSettle();
-    expect(find.text('入驻信息'), findsOneWidget);
+    expect(find.text('订阅信息'), findsOneWidget);
 
     await tester.tap(find.text('4. 业务准入审核'));
     await tester.pumpAndSettle();
@@ -396,7 +396,7 @@ void main() {
           .widget<Text>(
             find.descendant(
               of: find.byKey(const ValueKey('business-nav-participation')),
-              matching: find.text('工作台'),
+              matching: find.text('我的订阅'),
             ),
           )
           .style
@@ -486,15 +486,15 @@ void main() {
     await tester.tap(find.text('TOS店铺'));
     await tester.pumpAndSettle();
 
-    // 弹窗 = 控制台顶栏（标题 + 返回工作台）+ 原型正文
+    // 弹窗 = 控制台顶栏（标题 + 返回我的订阅）+ 原型正文
     expect(find.text('TOS店铺 PC — 店铺中心'), findsOneWidget);
-    expect(find.byTooltip('返回工作台'), findsOneWidget);
+    expect(find.byTooltip('返回我的订阅'), findsOneWidget);
     expect(_currentLocation(tester), '/business/apps/tos-store');
 
     await tester.tap(find.byIcon(Icons.radio_button_checked_rounded));
     await tester.pumpAndSettle();
     expect(find.text('TOS店铺 PC — 店铺中心'), findsNothing);
-    expect(find.text('工作台'), findsWidgets);
+    expect(find.text('我的订阅'), findsWidgets);
     expect(_currentLocation(tester), '/business/workbench');
   });
 
@@ -582,11 +582,11 @@ void main() {
     expect(app.darkTheme!.colorScheme.primary, purple);
   });
 
-  testWidgets('根地址重定向到业务工作台', (tester) async {
+  testWidgets('根地址重定向到我的订阅', (tester) async {
     await tester.pumpWidget(const BusinessApp(initialLocation: '/'));
     await tester.pumpAndSettle();
 
-    expect(find.text('工作台'), findsWidgets);
+    expect(find.text('我的订阅'), findsWidgets);
     expect(_currentLocation(tester), '/business/workbench');
     expect(tester.takeException(), isNull);
   });

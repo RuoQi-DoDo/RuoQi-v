@@ -7,7 +7,7 @@ import '../models/console_entry.dart';
 
 const _businessAccent = Color(0xFF9333EA);
 const _appMenuItems = ['应用设置', '访问权限', '查看详情'];
-const _projectMenuItems = ['项目设置', '团队成员', '订阅与计费'];
+const _projectMenuItems = ['项目设置', '团队成员', '订阅管理'];
 
 const teamManagementLabel = '团队管理';
 

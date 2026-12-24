@@ -1,4 +1,4 @@
-// 工作台：申请记录子视图。
+// 我的订阅：申请记录子视图。
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
@@ -75,7 +75,7 @@ class _ApplicationRecordsViewState extends State<ApplicationRecordsView> {
             children: [
               IconButton(
                 key: const ValueKey('application-records-back'),
-                tooltip: '返回工作台',
+                tooltip: '返回我的订阅',
                 onPressed: widget.onBack,
                 icon: const Icon(Icons.arrow_back_rounded, size: 20),
               ),
@@ -153,7 +153,7 @@ class _ApplicationRecordsViewState extends State<ApplicationRecordsView> {
                       ? const AccountEmptyState(
                           icon: Icons.assignment_outlined,
                           title: '暂无申请记录',
-                          description: '从应用市场提交入驻申请后，审核进度会显示在这里。',
+                          description: '从应用市场提交订阅申请后，审核进度会显示在这里。',
                         )
                       : Column(
                           children: [

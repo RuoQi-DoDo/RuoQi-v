@@ -17,7 +17,7 @@ class ParticipationPage extends StatefulWidget {
     required this.consoleStore,
     this.footer,
     this.onOpenApp,
-    this.onOpenSubscription,
+    this.onOpenBilling,
   });
 
   final BusinessConsoleStore consoleStore;
@@ -28,8 +28,8 @@ class ParticipationPage extends StatefulWidget {
   /// URL 路由模式下打开应用；为空时使用内置弹窗。
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
 
-  /// 打开订阅与计费空间；为空时保留在当前工作台。
-  final VoidCallback? onOpenSubscription;
+  /// 打开独立计费页面。
+  final VoidCallback? onOpenBilling;
 
   @override
   State<ParticipationPage> createState() => _ParticipationPageState();
@@ -106,8 +106,8 @@ class _ParticipationPageState extends State<ParticipationPage> {
 
   List<ProjectEntry> get _visibleProjects {
     return switch (_filter) {
-      '已授权' => _projects.where((project) => project.authorized).toList(),
-      '待授权' => _projects.where((project) => !project.authorized).toList(),
+      '已订阅' => _projects.where((project) => project.authorized).toList(),
+      '待订阅' => _projects.where((project) => !project.authorized).toList(),
       '异常' => _projects.where((project) => project.locked).toList(),
       _ => _projects,
     };
@@ -121,6 +121,12 @@ class _ParticipationPageState extends State<ParticipationPage> {
         final apps = [
           for (final app in businessConsoleApps) _configuredApp(app),
         ];
+        final subscribedCount =
+            apps.length +
+            _projects.where((project) => project.authorized).length;
+        final pendingCount = _projects
+            .where((project) => !project.authorized)
+            .length;
         if (_showApplicationRecords) {
           return ApplicationRecordsView(
             records: widget.consoleStore.applications,
@@ -134,10 +140,8 @@ class _ParticipationPageState extends State<ParticipationPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AccountPageHeader(
-                title: '工作台',
-                description:
-                    '可以把不同场景的用户划分在不同的项目，每个项目下拥有自己的用户和应用，'
-                    '不同用户池之间的权限、应用、组织完全隔离。',
+                title: '我的订阅',
+                description: '查看已订阅的应用与项目，管理订阅状态、项目协作和申请记录。',
                 actions: [
                   TextButton(
                     key: const ValueKey('open-application-records'),
@@ -151,22 +155,27 @@ class _ParticipationPageState extends State<ParticipationPage> {
                 ],
               ),
               const SizedBox(height: RuQiSpacing.lg),
+              const AccountSectionTitle(
+                title: '我的订阅',
+                description: '已订阅的应用和项目会展示在这里；其他应用可从应用市场申请订阅。',
+              ),
+              const SizedBox(height: RuQiSpacing.md),
               Wrap(
                 spacing: RuQiSpacing.xs,
                 runSpacing: RuQiSpacing.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   AccountMetric(
-                    label: '已授权',
-                    value: '10',
-                    selected: _filter == '已授权',
-                    onTap: () => setState(() => _filter = '已授权'),
+                    label: '已订阅',
+                    value: '$subscribedCount',
+                    selected: _filter == '已订阅',
+                    onTap: () => setState(() => _filter = '已订阅'),
                   ),
                   AccountMetric(
-                    label: '待授权',
-                    value: '1',
-                    selected: _filter == '待授权',
-                    onTap: () => setState(() => _filter = '待授权'),
+                    label: '待订阅',
+                    value: '$pendingCount',
+                    selected: _filter == '待订阅',
+                    onTap: () => setState(() => _filter = '待订阅'),
                   ),
                   AccountMetric(
                     label: '申请退出',
@@ -362,10 +371,10 @@ class _ParticipationPageState extends State<ParticipationPage> {
             child: const Text('关闭'),
           ),
           AccountPrimaryButton(
-            label: '查看订阅',
+            label: '查看账单',
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              widget.onOpenSubscription?.call();
+              widget.onOpenBilling?.call();
             },
           ),
         ],
@@ -385,18 +394,189 @@ class _ParticipationPageState extends State<ParticipationPage> {
       case '团队成员':
         _showProjectMembers(context, project);
         return;
-      case '订阅与计费':
-        final onOpenSubscription = widget.onOpenSubscription;
-        if (onOpenSubscription != null) {
-          onOpenSubscription();
-        } else {
-          showAccountToast(context, '请从左侧菜单打开订阅与计费');
-        }
+      case '订阅管理':
+        _showProjectSubscription(context, project);
         return;
       default:
         showAccountToast(context, '${project.title} · $action');
         return;
     }
+  }
+
+  void _showProjectSubscription(BuildContext context, ProjectEntry project) {
+    final subscriptions = widget.consoleStore.subscriptions;
+    final subscription = subscriptions.firstWhere(
+      (item) =>
+          project.title.toLowerCase().contains(item.appName.toLowerCase()) ||
+          project.subtitle.toLowerCase().contains(item.appName.toLowerCase()),
+      orElse: () => subscriptions.first,
+    );
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${project.title} · 订阅管理'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AccountInfoRow(
+                icon: Icons.workspace_premium_outlined,
+                title: '${subscription.plan} · ¥${subscription.monthlyPrice}/月',
+                description:
+                    '${subscription.appName} · ${subscription.seats} 个席位',
+              ),
+              AccountInfoRow(
+                icon: Icons.event_repeat_outlined,
+                title: '续费日 ${subscription.renewDate}',
+                description: subscription.autoRenew ? '自动续费已开启' : '自动续费已关闭',
+              ),
+              AccountInfoRow(
+                icon: Icons.receipt_long_outlined,
+                title: subscription.status,
+                description: '账单和扣费记录可在计费页面查看',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('关闭'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _changeSubscriptionPlan(subscription);
+            },
+            child: const Text('变更套餐'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _renewSubscription(subscription);
+            },
+            child: const Text('续费'),
+          ),
+          if (subscription.status != '退订审核中')
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _cancelSubscription(subscription);
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: const Text('申请退订'),
+            ),
+          AccountPrimaryButton(
+            label: '查看账单',
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              widget.onOpenBilling?.call();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _changeSubscriptionPlan(
+    BusinessSubscriptionRecord subscription,
+  ) async {
+    var plan = subscription.plan;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('变更套餐 · ${subscription.appName}'),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${subscription.instanceName} 当前为 ${subscription.plan}'
+                  '（¥${subscription.monthlyPrice}/月）',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: accountMuted(context)),
+                ),
+                const SizedBox(height: RuQiSpacing.md),
+                RuQiSelectField<String>(
+                  value: plan,
+                  label: '目标套餐',
+                  options: const [
+                    RuQiSelectOption(value: '基础版', label: '基础版 · ¥499/月'),
+                    RuQiSelectOption(value: '专业版', label: '专业版 · ¥999/月'),
+                    RuQiSelectOption(value: '旗舰版', label: '旗舰版 · ¥1999/月'),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => plan = value);
+                  },
+                ),
+                const SizedBox(height: RuQiSpacing.sm),
+                Text(
+                  '提交后套餐变更将在下一个账期生效，并生成对应账单。',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: accountMuted(context)),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(plan),
+              child: const Text('提交变更'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || result == null || result == subscription.plan) return;
+    final price = switch (result) {
+      '基础版' => 499,
+      '专业版' => 999,
+      _ => 1999,
+    };
+    widget.consoleStore.changeSubscriptionPlan(subscription.id, result, price);
+    showAccountToast(context, '${subscription.appName} 套餐变更已提交');
+  }
+
+  Future<void> _renewSubscription(
+    BusinessSubscriptionRecord subscription,
+  ) async {
+    final confirmed = await showAccountConfirmDialog(
+      context,
+      title: '确认续费',
+      message:
+          '将为 ${subscription.appName} · ${subscription.instanceName} 续费一个月，'
+          '金额 ¥${subscription.monthlyPrice}。',
+      confirmLabel: '确认支付',
+    );
+    if (!confirmed || !mounted) return;
+    widget.consoleStore.renewSubscription(subscription.id);
+    showAccountToast(context, '${subscription.appName} 续费成功');
+  }
+
+  Future<void> _cancelSubscription(
+    BusinessSubscriptionRecord subscription,
+  ) async {
+    final confirmed = await showAccountConfirmDialog(
+      context,
+      title: '申请退订',
+      message: '退订申请会提交至平台商业运营审核，当前周期到期前仍可正常使用。',
+      confirmLabel: '提交申请',
+      danger: true,
+    );
+    if (!confirmed || !mounted) return;
+    widget.consoleStore.requestCancellation(subscription.id);
+    showAccountToast(context, '退订申请已提交');
   }
 
   void _handleAppAction(
@@ -448,7 +628,7 @@ class _ParticipationPageState extends State<ParticipationPage> {
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: '项目说明',
-                  hintText: '用于工作台展示的项目说明',
+                  hintText: '用于我的订阅展示的项目说明',
                 ),
                 onChanged: (value) => description = value,
               ),

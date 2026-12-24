@@ -140,7 +140,7 @@ void main() {
       'tasks',
       'activity',
       'team',
-      'subscription',
+      'billing',
       'localization',
       'keys',
       'mfa',

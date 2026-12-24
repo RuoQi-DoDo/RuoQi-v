@@ -4,17 +4,17 @@ import 'package:common/common.dart';
 import 'appearance.dart';
 import 'bootstrap/data_source.dart';
 import 'console/account_pages.dart';
+import 'console/billing/billing_page.dart';
 import 'console/catalog/data/console_catalog.dart';
 import 'console/catalog/models/console_entry.dart';
 import 'console/market/market_page.dart';
 import 'console/participation.dart';
 import 'console/shell/business_top_bar.dart';
-import 'console/subscription/subscription_page.dart';
 import 'console/team/models/team_models.dart';
 import 'console/team/team.dart';
 import 'console/workspace_store.dart';
 
-/// 业务端（PC）首页：工作台。
+/// 业务端（PC）首页：我的订阅。
 ///
 /// 客户 / 商户 / 伙伴业务域在弹窗内打开原型；账户控制台页面
 /// 直接由左侧账号菜单切换，避免再套一层账户平台导航。
@@ -114,7 +114,9 @@ class _HomePageState extends State<HomePage> {
                 onManageTeam: widget.onManageTeam,
                 onOpenSubscription:
                     widget.onOpenSubscription ??
-                    () => _selectSection(BusinessConsoleSection.subscription),
+                    () => _selectSection(BusinessConsoleSection.participation),
+                onOpenBilling: () =>
+                    _selectSection(BusinessConsoleSection.billing),
                 consoleStore: _consoleStore,
               ),
             ),
@@ -126,15 +128,11 @@ class _HomePageState extends State<HomePage> {
 }
 
 enum BusinessConsoleSection {
-  participation('workbench', label: '工作台', icon: Icons.grid_view_rounded),
+  participation('workbench', label: '我的订阅', icon: Icons.grid_view_rounded),
   tasks('tasks', label: '任务', icon: Icons.assignment_outlined),
   activity('activity', label: '动态', icon: Icons.notifications_none_rounded),
   team('team', label: '团队', icon: Icons.groups_outlined),
-  subscription(
-    'subscription',
-    label: '订阅与计费',
-    icon: Icons.receipt_long_outlined,
-  ),
+  billing('billing', label: '订阅计费', icon: Icons.receipt_long_outlined),
   localization('localization', label: '本土化', icon: Icons.language_rounded),
   keys('keys', label: '密钥', icon: Icons.vpn_key_outlined),
   mfa('mfa', label: '多因素', icon: Icons.security_outlined),
@@ -165,6 +163,7 @@ class _ConsoleContent extends StatelessWidget {
     this.onOpenApp,
     this.onManageTeam,
     this.onOpenSubscription,
+    this.onOpenBilling,
     required this.consoleStore,
   });
 
@@ -176,6 +175,7 @@ class _ConsoleContent extends StatelessWidget {
   final ValueChanged<ConsoleAppEntry>? onOpenApp;
   final ValueChanged<TeamItem>? onManageTeam;
   final VoidCallback? onOpenSubscription;
+  final VoidCallback? onOpenBilling;
   final BusinessConsoleStore consoleStore;
 
   @override
@@ -183,7 +183,7 @@ class _ConsoleContent extends StatelessWidget {
     final content = switch (section) {
       BusinessConsoleSection.participation => ParticipationPage(
         onOpenApp: onOpenApp,
-        onOpenSubscription: onOpenSubscription,
+        onOpenBilling: onOpenBilling,
         consoleStore: consoleStore,
       ),
       BusinessConsoleSection.tasks => const TasksPage(),
@@ -192,8 +192,9 @@ class _ConsoleContent extends StatelessWidget {
         consoleStore: consoleStore,
         onManageTeam: onManageTeam,
       ),
-      BusinessConsoleSection.subscription => SubscriptionPage(
+      BusinessConsoleSection.billing => BillingPage(
         consoleStore: consoleStore,
+        onOpenSubscription: onOpenSubscription,
       ),
       BusinessConsoleSection.localization => const LocalizationPage(),
       BusinessConsoleSection.keys => const KeysPage(),

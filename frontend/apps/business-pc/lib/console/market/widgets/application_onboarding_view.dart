@@ -1,4 +1,4 @@
-// 应用市场：入驻申请流程子视图。
+// 应用市场：订阅申请流程子视图。
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
@@ -135,7 +135,7 @@ class _ApplicationOnboardingViewState extends State<ApplicationOnboardingView> {
           const SizedBox(width: RuQiSpacing.xs),
           Expanded(
             child: Text(
-              '申请入驻 ${widget.app.name}',
+              '申请订阅 ${widget.app.name}',
               style: zh(
                 theme.textTheme.headlineMedium!.copyWith(
                   color: theme.colorScheme.onSurface,
@@ -195,7 +195,7 @@ class _ApplicationOnboardingViewState extends State<ApplicationOnboardingView> {
             children: [
               const AccountSectionTitle(
                 title: '合作身份',
-                description: '确认本次申请入驻的应用与本次合作身份。',
+                description: '确认本次申请订阅的应用与本次合作身份。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
               Container(
@@ -304,7 +304,7 @@ class _ApplicationOnboardingViewState extends State<ApplicationOnboardingView> {
               ],
               const SizedBox(height: RuQiSpacing.lg),
               const _NoticeBanner(
-                message: '入驻申请提交后，平台将根据企业资质、合作身份与业务能力完成准入审核。',
+                message: '订阅申请提交后，平台将根据企业资质、合作身份与业务能力完成准入审核。',
               ),
             ],
           ),
@@ -324,16 +324,16 @@ class _ApplicationOnboardingViewState extends State<ApplicationOnboardingView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const AccountSectionTitle(
-                title: '入驻信息',
+                title: '订阅信息',
                 description: '用于应用市场展示和后续审核识别。',
               ),
               const SizedBox(height: RuQiSpacing.md),
               RuQiTextField(
                 key: const ValueKey('market-onboarding-entry-name'),
                 controller: _entryName,
-                label: '入驻名称',
+                label: '订阅名称',
                 isRequired: true,
-                helperText: '选择企业资质后会自动生成建议名称，也可以手动修改',
+                helperText: '选择企业资质后会自动生成建议订阅名称，也可以手动修改',
                 errorText: _entryNameError,
                 onChanged: (_) {
                   if (_entryNameError != null) {
@@ -551,9 +551,9 @@ class _ApplicationOnboardingViewState extends State<ApplicationOnboardingView> {
             label: '审核内容',
             value: '企业资质、合作身份与拟开展业务的匹配性',
           ),
-          _EnterpriseDetailRow(label: '入驻应用', value: widget.app.name),
+          _EnterpriseDetailRow(label: '订阅应用', value: widget.app.name),
           _EnterpriseDetailRow(
-            label: '入驻名称',
+            label: '订阅名称',
             value: _entryName.text.trim().isEmpty
                 ? '未填写'
                 : _entryName.text.trim(),
@@ -671,8 +671,8 @@ class _ApplicationOnboardingViewState extends State<ApplicationOnboardingView> {
       return false;
     }
     if (_entryName.text.trim().isEmpty) {
-      setState(() => _entryNameError = '请输入入驻名称');
-      showAccountToast(context, '请输入入驻名称');
+      setState(() => _entryNameError = '请输入订阅名称');
+      showAccountToast(context, '请输入订阅名称');
       return false;
     }
     if (_selectedQualification == null) {

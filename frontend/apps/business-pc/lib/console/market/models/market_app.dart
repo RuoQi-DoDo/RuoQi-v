@@ -29,7 +29,7 @@ class MarketApp {
   final String status;
   final List<MarketApplicationField> applicationFields;
 
-  bool get authorized => status == '已授权';
+  bool get authorized => status == '已订阅';
 }
 
 const marketApps = <MarketApp>[
@@ -39,7 +39,7 @@ const marketApps = <MarketApp>[
     description: '面向跨境商家的店铺与站点经营平台',
     icon: Icons.storefront_rounded,
     color: Color(0xFFDB2777),
-    status: '已授权',
+    status: '已订阅',
     applicationFields: [
       MarketApplicationField(label: '合作站点', initialValue: 'Ghana'),
       MarketApplicationField(label: '主营类目', initialValue: '家居 / 日用百货'),
@@ -51,7 +51,7 @@ const marketApps = <MarketApp>[
     description: '仓储、库存与出入库操作中心',
     icon: Icons.warehouse_outlined,
     color: Color(0xFFEA580C),
-    status: '已授权',
+    status: '已订阅',
     applicationFields: [
       MarketApplicationField(label: '仓储面积', initialValue: '1,200㎡'),
       MarketApplicationField(label: '服务区域', initialValue: 'Accra'),
@@ -63,7 +63,7 @@ const marketApps = <MarketApp>[
     description: '订单、商品与供应链协同管理',
     icon: Icons.inventory_2_outlined,
     color: Color(0xFF4F46E5),
-    status: '可添加',
+    status: '可订阅',
     applicationFields: [
       MarketApplicationField(label: '日均订单', initialValue: '800 单'),
       MarketApplicationField(label: '对接系统', initialValue: 'TosERP'),
@@ -75,7 +75,7 @@ const marketApps = <MarketApp>[
     description: '物流轨迹与配送运单管理',
     icon: Icons.local_shipping_outlined,
     color: Color(0xFFD97706),
-    status: '可添加',
+    status: '可订阅',
     applicationFields: [
       MarketApplicationField(label: '配送区域', initialValue: 'Greater Accra'),
       MarketApplicationField(label: '日均单量', initialValue: '300 单'),

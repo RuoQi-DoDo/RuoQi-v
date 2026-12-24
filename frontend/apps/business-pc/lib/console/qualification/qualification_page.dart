@@ -89,7 +89,7 @@ class _QualificationPageState extends State<QualificationPage> {
                             style: TextStyle(fontWeight: FontWeight.w600),
                           ),
                           SizedBox(height: 3),
-                          Text('当前账号可维护多条企业主体资质记录，审核通过后可用于应用入驻申请。'),
+                          Text('当前账号可维护多条企业主体资质记录，审核通过后可用于应用订阅申请。'),
                         ],
                       ),
                     ),

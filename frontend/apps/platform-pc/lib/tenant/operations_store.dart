@@ -183,12 +183,20 @@ class OperationsStore extends ChangeNotifier {
 
   void updateTeam(
     String id, {
-    required String name,
-    required String description,
+    String? name,
+    String? description,
+    String? defaultRole,
+    bool? requireAdminMfa,
+    int? inviteExpiryDays,
+    bool? allowJoinRequests,
   }) {
     final team = teams.firstWhere((item) => item.id == id);
-    if (name.trim().isNotEmpty) team.name = name.trim();
-    team.description = description.trim();
+    if (name != null && name.trim().isNotEmpty) team.name = name.trim();
+    if (description != null) team.description = description.trim();
+    if (defaultRole != null) team.defaultRole = defaultRole;
+    if (requireAdminMfa != null) team.requireAdminMfa = requireAdminMfa;
+    if (inviteExpiryDays != null) team.inviteExpiryDays = inviteExpiryDays;
+    if (allowJoinRequests != null) team.allowJoinRequests = allowJoinRequests;
     notifyListeners();
   }
 
@@ -219,6 +227,14 @@ class OperationsStore extends ChangeNotifier {
     final app = apps.firstWhere((item) => item.id == id);
     if (name != null && name.trim().isNotEmpty) app.name = name.trim();
     if (description != null) app.description = description.trim();
+    notifyListeners();
+  }
+
+  void updateAppPermissions(String id, Set<String> permissions) {
+    final app = apps.firstWhere((item) => item.id == id);
+    app.permissions
+      ..clear()
+      ..addAll(permissions);
     notifyListeners();
   }
 
@@ -456,6 +472,10 @@ class OperationsTeam {
     required this.appCount,
     required this.projectCount,
     required this.status,
+    this.defaultRole = '成员',
+    this.requireAdminMfa = true,
+    this.inviteExpiryDays = 7,
+    this.allowJoinRequests = false,
   });
 
   final String id;
@@ -467,6 +487,10 @@ class OperationsTeam {
   final int appCount;
   final int projectCount;
   String status;
+  String defaultRole;
+  bool requireAdminMfa;
+  int inviteExpiryDays;
+  bool allowJoinRequests;
 }
 
 class OperationsApp {
@@ -479,7 +503,10 @@ class OperationsApp {
     required this.status,
     required this.description,
     required this.createdAt,
-  });
+    Set<String>? permissions,
+  }) : permissions = Set<String>.of(
+         permissions ?? const {'应用查看', '成员访问', '数据导出', '集成配置'},
+       );
 
   final String id;
   String name;
@@ -489,6 +516,7 @@ class OperationsApp {
   String status;
   String description;
   final String createdAt;
+  final Set<String> permissions;
 }
 
 class OperationsApiToken {

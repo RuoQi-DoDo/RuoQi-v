@@ -37,7 +37,7 @@ class _MarketPageState extends State<MarketPage> {
         children: [
           const AccountPageHeader(
             title: '应用市场',
-            description: '管理当前团队可接入的业务应用和第三方服务。',
+            description: '发现并订阅当前团队可使用的业务应用和第三方服务。',
           ),
           const SizedBox(height: RuQiSpacing.lg),
           LayoutBuilder(
@@ -109,11 +109,11 @@ class _MarketPageState extends State<MarketPage> {
                               alignment: Alignment.centerRight,
                               child: app.authorized
                                   ? AccountOutlineButton(
-                                      label: '申请入驻',
+                                      label: '申请订阅',
                                       onPressed: () => _startOnboarding(app),
                                     )
                                   : AccountPrimaryButton(
-                                      label: '申请入驻',
+                                      label: '申请订阅',
                                       onPressed: () => _startOnboarding(app),
                                     ),
                             ),
@@ -141,6 +141,6 @@ class _MarketPageState extends State<MarketPage> {
   void _completeOnboarding(BusinessApplicationDraft draft) {
     widget.consoleStore.submitApplication(draft);
     setState(() => _applyingApp = null);
-    showAccountToast(context, '${draft.appName} 入驻申请已提交');
+    showAccountToast(context, '${draft.appName} 订阅申请已提交');
   }
 }
