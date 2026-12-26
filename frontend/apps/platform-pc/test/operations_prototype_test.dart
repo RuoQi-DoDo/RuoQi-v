@@ -527,6 +527,7 @@ void main() {
       'payout-billing',
       'payout-review',
       'balance',
+      'customer-card-wallet',
       'invoice-review',
       'invoice-records',
       'collection-rules',

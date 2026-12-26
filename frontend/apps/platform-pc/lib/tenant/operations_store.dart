@@ -14,10 +14,12 @@ class OperationsStore extends ChangeNotifier {
     QualificationStore? qualificationStore,
     ConsoleActivityStore? activityStore,
     BillingInvoiceStore? billingStore,
+    CardWalletStore? cardWalletStore,
   }) : credentialStore = credentialStore ?? AccessCredentialStore.shared,
        qualificationStore = qualificationStore ?? QualificationStore.shared,
        activityStore = activityStore ?? ConsoleActivityStore.shared,
        billingStore = billingStore ?? BillingInvoiceStore.shared,
+       cardWalletStore = cardWalletStore ?? CardWalletStore.shared,
        customers = List.of(_initialCustomers),
        members = List.of(_initialMembers),
        onboardings = List.of(_initialOnboardings),
@@ -35,6 +37,7 @@ class OperationsStore extends ChangeNotifier {
   final QualificationStore qualificationStore;
   final ConsoleActivityStore activityStore;
   final BillingInvoiceStore billingStore;
+  final CardWalletStore cardWalletStore;
   final List<OperationsCustomer> customers;
   final List<OperationsMember> members;
   final List<OperationsOnboarding> onboardings;

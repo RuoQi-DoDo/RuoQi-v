@@ -427,7 +427,7 @@ class PaymentRuleConfig {
     this.allowRefund = true,
     this.requireRefundReview = true,
     this.refundProcessingDays = 5,
-    this.payoutMethods = const {'银行转账'},
+    this.payoutMethods = const {'银行转账', '微信', '支付宝'},
     this.payoutCycle = 'T+1',
     this.minPayoutAmount = 100,
     this.autoPayout = false,
@@ -994,7 +994,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     required String method,
   }) {
     if (method == '对公转账') {
-      throw StateError('对公转账请提交到账确认');
+      throw StateError('对公转账请提交收款确认');
     }
     if (!paymentRules.enabledMethods.contains(method)) {
       throw StateError('当前收款策略未开启该支付方式');
@@ -1028,7 +1028,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     return bill;
   }
 
-  /// 提交对公转账到账确认，确认前不增加账户余额。
+  /// 提交对公转账收款确认，确认前不增加账户余额。
   RechargeBill submitBankTransfer({
     required String tenantName,
     required int amount,
@@ -1085,6 +1085,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     required int amount,
     required String method,
     String remark = '',
+    String applicationName = '租户空间',
   }) {
     if (!paymentRules.payoutMethods.contains(method)) {
       throw StateError('当前付款策略未开启该收款方式');
@@ -1105,6 +1106,9 @@ class BillingInvoiceStore extends ChangeNotifier {
       cycle: rule.payoutCycle,
       createdAt: _formatDateTime(now),
       remark: remark.trim(),
+      applicationName: applicationName.trim().isEmpty
+          ? '租户空间'
+          : applicationName.trim(),
     );
     settlementBills.insert(0, bill);
     activityStore.record(
@@ -1115,6 +1119,40 @@ class BillingInvoiceStore extends ChangeNotifier {
     );
     notifyListeners();
     return bill;
+  }
+
+  /// 租户批量撤销仍处于处理中的收款申请。
+  int cancelSettlementRequests(Iterable<String> ids, {String? tenantName}) {
+    final selected = ids.toSet();
+    if (selected.isEmpty) {
+      throw StateError('请选择需要撤销的收款申请');
+    }
+    final reviewedAt = _formatDateTime(_clock());
+    var cancelledCount = 0;
+    for (var index = 0; index < settlementBills.length; index++) {
+      final bill = settlementBills[index];
+      if (!selected.contains(bill.id) ||
+          !bill.isProcessing ||
+          (tenantName != null && bill.tenantName != tenantName)) {
+        continue;
+      }
+      settlementBills[index] = bill.copyWith(
+        status: SettlementBillStatus.cancelled,
+        reviewNote: '租户撤销申请',
+        reviewedAt: reviewedAt,
+      );
+      cancelledCount++;
+    }
+    if (cancelledCount == 0) {
+      throw StateError('所选记录中没有可撤销的收款申请');
+    }
+    activityStore.record(
+      icon: Icons.undo_rounded,
+      title: '撤销收款申请',
+      description: '$cancelledCount 笔收款申请已撤销',
+    );
+    notifyListeners();
+    return cancelledCount;
   }
 
   /// 审核通过待审核的收款账单。
@@ -1130,7 +1168,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     );
     activityStore.record(
       icon: Icons.check_circle_outline_rounded,
-      title: '到账确认通过',
+      title: '收款确认通过',
       description: '${bill.tenantName} · ¥ ${bill.amount} · ${bill.method}',
       tenantName: bill.tenantName,
     );

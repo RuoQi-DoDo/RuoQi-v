@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruoqi_platform_pc/main.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/balance_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/finance_module/customer_card_wallet_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/invoice_review_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/invoice_records_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/invoice_rules_page/index.dart';
@@ -130,7 +131,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('到账确认支持确认到账、退回并更新租户余额', (tester) async {
+  testWidgets('收款确认支持确认收款、退回并更新租户余额', (tester) async {
     useDesktopViewport(tester);
     final billingStore = createBillingStore();
     final store = createStore(billingStore);
@@ -291,6 +292,104 @@ void main() {
       find.byKey(const ValueKey('balance-row-$defaultBusinessTenantName')),
       findsNothing,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('客户卡包支持跨租户筛选与管理操作', (tester) async {
+    useDesktopViewport(tester);
+    final billingStore = createBillingStore();
+    final walletStore = CardWalletStore();
+    final store = OperationsStore(
+      billingStore: billingStore,
+      cardWalletStore: walletStore,
+    );
+    addTearDown(() {
+      store.dispose();
+      walletStore.dispose();
+      billingStore.dispose();
+    });
+
+    await tester.pumpWidget(wrap(CustomerCardWalletBody(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('客户卡包'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('customer-card-wallet-row-CW0001')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('customer-card-wallet-row-CW0006')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('customer-card-wallet-row-CW0008')),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('customer-card-wallet-search')),
+      'MOMO',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('customer-card-wallet-row-CW0003')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('customer-card-wallet-row-CW0001')),
+      findsNothing,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('customer-card-wallet-search')),
+      '',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('customer-card-wallet-tenant')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('蓝海贸易有限公司').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('customer-card-wallet-row-CW0006')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('customer-card-wallet-row-CW0007')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('customer-card-wallet-row-CW0001')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('customer-card-wallet-default-CW0007')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      walletStore.accounts.firstWhere((item) => item.id == 'CW0007').isDefault,
+      isTrue,
+    );
+    expect(
+      walletStore.accounts.firstWhere((item) => item.id == 'CW0006').isDefault,
+      isFalse,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('customer-card-wallet-toggle-CW0007')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      walletStore.accounts.firstWhere((item) => item.id == 'CW0007').enabled,
+      isFalse,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('customer-card-wallet-remove-CW0007')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('customer-card-wallet-remove-confirm')),
+    );
+    await tester.pumpAndSettle();
+    expect(walletStore.accounts.any((item) => item.id == 'CW0007'), isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -911,12 +1010,12 @@ void main() {
     await tester.tap(refundReview);
     await tester.pumpAndSettle();
 
-    final payoutWechatSwitch = find.byKey(
-      const ValueKey('payment-rule-payout-method-微信'),
+    final payoutAlipaySwitch = find.byKey(
+      const ValueKey('payment-rule-payout-method-支付宝'),
     );
-    await tester.ensureVisible(payoutWechatSwitch);
+    await tester.ensureVisible(payoutAlipaySwitch);
     await tester.pumpAndSettle();
-    await tester.tap(payoutWechatSwitch);
+    await tester.tap(payoutAlipaySwitch);
     await tester.pumpAndSettle();
 
     final payoutCustomWechat = find.byKey(
@@ -1058,6 +1157,7 @@ void main() {
       ('/platform/tenant/refund-management', 'platform-refund-submit'),
       ('/platform/tenant/refund-review', 'settlement-review-search'),
       ('/platform/tenant/balance', 'balance-search'),
+      ('/platform/tenant/customer-card-wallet', 'customer-card-wallet-search'),
       ('/platform/tenant/invoice-apply', 'platform-invoice-submit'),
       ('/platform/tenant/invoice-review', 'invoice-review-search'),
       (

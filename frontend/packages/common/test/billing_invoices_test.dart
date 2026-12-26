@@ -301,11 +301,13 @@ void main() {
       amount: 600,
       method: '微信',
       remark: '  12月服务结算  ',
+      applicationName: 'TOS广告主',
     );
     expect(bill.id, startsWith('ST2026'));
     expect(bill.status, SettlementBillStatus.processing);
     expect(bill.cycle, 'T+7');
     expect(bill.remark, '12月服务结算');
+    expect(bill.applicationName, 'TOS广告主');
     expect(store.settlementBills.first.id, bill.id);
 
     store.approveSettlementBill(bill.id);
@@ -313,6 +315,21 @@ void main() {
       store.settlementBills.firstWhere((item) => item.id == bill.id).status,
       SettlementBillStatus.success,
     );
+
+    final withdrawable = store.requestSettlement(
+      tenantName: tenant,
+      amount: 600,
+      method: '微信',
+    );
+    expect(
+      store.cancelSettlementRequests([withdrawable.id], tenantName: tenant),
+      1,
+    );
+    final cancelled = store.settlementBills.firstWhere(
+      (item) => item.id == withdrawable.id,
+    );
+    expect(cancelled.status, SettlementBillStatus.cancelled);
+    expect(cancelled.reviewNote, '租户撤销申请');
   });
 
   test('个人抬头不保存税号，企业抬头可复用租户最近保存的信息', () {

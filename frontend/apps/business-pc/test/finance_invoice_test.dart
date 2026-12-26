@@ -2,7 +2,6 @@ import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruoqi_business_pc/console/finance/card_wallet_page.dart';
-import 'package:ruoqi_business_pc/console/finance/card_wallet_store.dart';
 import 'package:ruoqi_business_pc/console/finance/invoice_records_page.dart';
 import 'package:ruoqi_business_pc/console/finance/my_balance_page.dart';
 import 'package:ruoqi_business_pc/console/finance/recharge_page.dart';
@@ -859,6 +858,20 @@ void main() {
       find.byKey(const ValueKey('receipt-apply-method-银行转账')),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey('receipt-apply-method-微信')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('receipt-apply-method-支付宝')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('receipt-apply-application')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('TOS广告主').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('receipt-apply-method-微信')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('结算周期 T+1'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('receipt-apply-amount')),
@@ -886,9 +899,10 @@ void main() {
     final request = store.settlementBills.first;
     expect(request.id, startsWith('ST2026'));
     expect(request.amount, 600);
-    expect(request.method, '银行转账');
+    expect(request.method, '微信');
     expect(request.cycle, 'T+1');
     expect(request.remark, '12月服务结算');
+    expect(request.applicationName, 'TOS广告主');
     expect(request.status, SettlementBillStatus.processing);
     final applicationRow = find.byKey(
       ValueKey('receipt-apply-bill-${request.id}'),
@@ -912,6 +926,70 @@ void main() {
       find.descendant(of: row, matching: find.text('结算收款')),
       findsOneWidget,
     );
+    expect(
+      find.descendant(of: row, matching: find.text('TOS广告主')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('收款申请支持勾选处理中记录并批量撤销', (tester) async {
+    useDesktopViewport(tester);
+    final store = createStore();
+    addTearDown(store.dispose);
+    const processingId = 'ST202612240001';
+
+    await tester.pumpWidget(wrap(ReceiptApplyPage(billingStore: store)));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Checkbox>(
+            find.byKey(const ValueKey('receipt-apply-select-$processingId')),
+          )
+          .onChanged,
+      isNotNull,
+    );
+    final withdrawButton = find.descendant(
+      of: find.byKey(const ValueKey('receipt-apply-withdraw')),
+      matching: find.byType(OutlinedButton),
+    );
+    expect(tester.widget<OutlinedButton>(withdrawButton).onPressed, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('receipt-apply-select-all')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(withdrawButton).onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('receipt-apply-withdraw')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('receipt-apply-withdraw-dialog')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('1 笔收款申请'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('receipt-apply-withdraw-confirm')),
+    );
+    await tester.pumpAndSettle();
+
+    final cancelled = store.settlementBills.firstWhere(
+      (bill) => bill.id == processingId,
+    );
+    expect(cancelled.status, SettlementBillStatus.cancelled);
+    expect(cancelled.reviewNote, '租户撤销申请');
+    final row = find.byKey(ValueKey('receipt-apply-bill-$processingId'));
+    expect(row, findsOneWidget);
+    expect(
+      find.descendant(of: row, matching: find.text('已取消')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Checkbox>(
+            find.byKey(const ValueKey('receipt-apply-select-$processingId')),
+          )
+          .onChanged,
+      isNull,
+    );
+    expect(tester.widget<OutlinedButton>(withdrawButton).onPressed, isNull);
     expect(tester.takeException(), isNull);
   });
 

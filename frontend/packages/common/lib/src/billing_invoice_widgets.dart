@@ -311,6 +311,10 @@ class SettlementBillsPanel extends StatefulWidget {
     this.initialTenant,
     this.showTenantSelector = false,
     this.emptyDescription = '新的结算或退款账单生成后会显示在这里。',
+    this.selectable = false,
+    this.selectedIds = const {},
+    this.canSelect,
+    this.onSelectionChanged,
     this.keyPrefix = 'settlement-billing',
   });
 
@@ -326,6 +330,10 @@ class SettlementBillsPanel extends StatefulWidget {
   final String? initialTenant;
   final bool showTenantSelector;
   final String emptyDescription;
+  final bool selectable;
+  final Set<String> selectedIds;
+  final bool Function(String id, String status)? canSelect;
+  final ValueChanged<Set<String>>? onSelectionChanged;
   final String keyPrefix;
 
   @override
@@ -384,6 +392,52 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
           for (final request in refundRequests)
             _SettlementLedgerEntry.fromRefund(request),
         ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final selectableBills = widget.selectable
+            ? bills
+                  .where(
+                    (bill) =>
+                        widget.canSelect?.call(bill.id, bill.status) ?? true,
+                  )
+                  .toList(growable: false)
+            : const <_SettlementLedgerEntry>[];
+        final selectedVisible = selectableBills
+            .where((bill) => widget.selectedIds.contains(bill.id))
+            .length;
+        final allSelected =
+            selectableBills.isNotEmpty &&
+            selectedVisible == selectableBills.length;
+        final someSelected = selectedVisible > 0 && !allSelected;
+        final selectionHeader = widget.selectable
+            ? Checkbox(
+                key: ValueKey('${widget.keyPrefix}-select-all'),
+                tristate: true,
+                value: allSelected
+                    ? true
+                    : someSelected
+                    ? null
+                    : false,
+                onChanged: selectableBills.isEmpty
+                    ? null
+                    : (value) {
+                        final next = Set<String>.of(widget.selectedIds);
+                        if (value == true) {
+                          next.addAll(selectableBills.map((bill) => bill.id));
+                        } else {
+                          next.removeAll(
+                            selectableBills.map((bill) => bill.id),
+                          );
+                        }
+                        widget.onSelectionChanged?.call(next);
+                      },
+              )
+            : null;
+        final flex = widget.selectable
+            ? widget.showTenantSelector
+                  ? const [6, 15, 11, 7, 10, 8, 9, 7, 7, 20]
+                  : const [6, 19, 7, 11, 8, 11, 8, 8, 22]
+            : widget.showTenantSelector
+            ? const [16, 12, 7, 11, 8, 10, 7, 7, 22]
+            : const [20, 8, 12, 9, 12, 8, 9, 22];
         final selector = widget.showTenantSelector
             ? _TenantDropdown(
                 key: ValueKey('${widget.keyPrefix}-tenant'),
@@ -427,9 +481,8 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
                     )
                   else ...[
                     _FinanceTableHeader(
-                      flex: widget.showTenantSelector
-                          ? const [16, 12, 7, 11, 8, 10, 7, 7, 22]
-                          : const [20, 8, 12, 9, 12, 8, 9, 22],
+                      flex: flex,
+                      leading: selectionHeader,
                       labels: widget.showTenantSelector
                           ? [
                               widget.idColumnLabel,
@@ -456,11 +509,34 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
                     for (final (index, bill) in bills.indexed)
                       _FinanceTableRow(
                         key: ValueKey('${widget.keyPrefix}-bill-${bill.id}'),
-                        flex: widget.showTenantSelector
-                            ? const [16, 12, 7, 11, 8, 10, 7, 7, 22]
-                            : const [20, 8, 12, 9, 12, 8, 9, 22],
+                        flex: flex,
                         showDivider: index != bills.length - 1,
                         cells: [
+                          if (widget.selectable)
+                            Checkbox(
+                              key: ValueKey(
+                                '${widget.keyPrefix}-select-${bill.id}',
+                              ),
+                              value: widget.selectedIds.contains(bill.id),
+                              onChanged:
+                                  (widget.canSelect?.call(
+                                        bill.id,
+                                        bill.status,
+                                      ) ??
+                                      true)
+                                  ? (checked) {
+                                      final next = Set<String>.of(
+                                        widget.selectedIds,
+                                      );
+                                      if (checked == true) {
+                                        next.add(bill.id);
+                                      } else {
+                                        next.remove(bill.id);
+                                      }
+                                      widget.onSelectionChanged?.call(next);
+                                    }
+                                  : null,
+                            ),
                           _EllipsisText(bill.id, maxLines: 2),
                           if (widget.showTenantSelector)
                             _EllipsisText(bill.tenantName),

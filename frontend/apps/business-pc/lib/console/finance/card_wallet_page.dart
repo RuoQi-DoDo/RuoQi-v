@@ -3,12 +3,16 @@ import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../account_widgets.dart';
-import 'card_wallet_store.dart';
 
 class CardWalletPage extends StatefulWidget {
-  const CardWalletPage({super.key, required this.store});
+  const CardWalletPage({
+    super.key,
+    required this.store,
+    this.tenantName = defaultBusinessTenantName,
+  });
 
   final CardWalletStore store;
+  final String tenantName;
 
   @override
   State<CardWalletPage> createState() => _CardWalletPageState();
@@ -18,9 +22,10 @@ class _CardWalletPageState extends State<CardWalletPage> {
   CardWalletCategory? _filter;
 
   List<CardWalletAccount> get _accounts {
+    final accounts = widget.store.accountsFor(widget.tenantName);
     final category = _filter;
-    if (category == null) return widget.store.accounts;
-    return widget.store.accounts
+    if (category == null) return accounts;
+    return accounts
         .where((account) => account.category == category)
         .toList(growable: false);
   }
@@ -106,7 +111,7 @@ class _CardWalletPageState extends State<CardWalletPage> {
   Future<void> _addAccount() async {
     final draft = await showDialog<CardWalletDraft>(
       context: context,
-      builder: (_) => const _AddCardWalletDialog(),
+      builder: (_) => _AddCardWalletDialog(tenantName: widget.tenantName),
     );
     if (draft != null) {
       widget.store.add(draft);
@@ -258,7 +263,9 @@ class _CardWalletRow extends StatelessWidget {
 }
 
 class _AddCardWalletDialog extends StatefulWidget {
-  const _AddCardWalletDialog();
+  const _AddCardWalletDialog({required this.tenantName});
+
+  final String tenantName;
 
   @override
   State<_AddCardWalletDialog> createState() => _AddCardWalletDialogState();
@@ -320,6 +327,7 @@ class _AddCardWalletDialogState extends State<_AddCardWalletDialog> {
     }
     Navigator.of(context).pop(
       CardWalletDraft(
+        tenantName: widget.tenantName,
         category: _category,
         provider: _provider,
         name: name,

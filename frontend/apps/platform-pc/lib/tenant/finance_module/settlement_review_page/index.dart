@@ -326,6 +326,7 @@ class _PaymentReviewRecord {
     required this.reviewedAt,
     required this.reason,
     required this.remark,
+    required this.applicationName,
   });
 
   factory _PaymentReviewRecord.fromSettlement(SettlementBill bill) {
@@ -343,6 +344,7 @@ class _PaymentReviewRecord {
       reviewedAt: bill.reviewedAt,
       reason: '',
       remark: bill.remark,
+      applicationName: bill.applicationName,
     );
   }
 
@@ -361,6 +363,7 @@ class _PaymentReviewRecord {
       reviewedAt: request.reviewedAt,
       reason: request.reason,
       remark: '',
+      applicationName: request.applicationName,
     );
   }
 
@@ -377,6 +380,7 @@ class _PaymentReviewRecord {
   final String reviewedAt;
   final String reason;
   final String remark;
+  final String applicationName;
 
   bool get isRefund => type == _PaymentReviewType.refund;
 
@@ -520,7 +524,8 @@ class _PaymentReviewRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${record.id} · ${record.methodLabel} · '
+                  '${record.id} · ${record.applicationName} · '
+                  '${record.methodLabel} · '
                   '${record.createdAt}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: accountMuted(context),
@@ -633,6 +638,10 @@ class _PaymentReviewDetailDialog extends StatelessWidget {
                 children: [
                   ReviewDetailRow(label: '所属客户：', value: record.tenantName),
                   ReviewDetailRow(label: '业务类型：', value: record.typeLabel),
+                  ReviewDetailRow(
+                    label: '所属应用：',
+                    value: record.applicationName,
+                  ),
                   ReviewDetailRow(
                     label: record.isRefund ? '应退金额：' : '付款金额：',
                     value: '¥ ${record.amount}',

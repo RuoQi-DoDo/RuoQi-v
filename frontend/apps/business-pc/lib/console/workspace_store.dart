@@ -1,7 +1,6 @@
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'finance/card_wallet_store.dart';
 import 'team/data/team_fixtures.dart';
 import 'team/models/team_models.dart';
 
@@ -222,7 +221,7 @@ class BusinessConsoleStore extends ChangeNotifier {
        qualificationStore = qualificationStore ?? QualificationStore.shared,
        activityStore = activityStore ?? ConsoleActivityStore.shared,
        billingStore = billingStore ?? BillingInvoiceStore.shared,
-       cardWalletStore = cardWalletStore ?? CardWalletStore(),
+       cardWalletStore = cardWalletStore ?? CardWalletStore.shared,
        applications = List.of(_initialApplications),
        subscriptions = List.of(_initialSubscriptions),
        invoices = List.of(_initialInvoices),

@@ -89,11 +89,12 @@ void main() {
     expect(find.text('客户规则'), findsWidgets);
     expect(find.text('订阅规则'), findsWidgets);
     expect(find.text('收款账单'), findsWidgets);
-    expect(find.text('到账确认'), findsWidgets);
+    expect(find.text('收款确认'), findsWidgets);
     expect(find.text('付款账单'), findsWidgets);
     expect(find.text('付款审核'), findsWidgets);
     expect(find.text('退款管理'), findsNothing);
     expect(find.text('客户余额'), findsWidgets);
+    expect(find.text('客户卡包'), findsWidgets);
     expect(find.text('开票审核'), findsWidgets);
     expect(find.text('开票记录'), findsWidgets);
     expect(find.text('收款策略'), findsWidgets);
@@ -123,11 +124,12 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, '财务管理'));
     await tester.pumpAndSettle();
     expect(find.text('收款账单'), findsWidgets);
-    expect(find.text('到账确认'), findsWidgets);
+    expect(find.text('收款确认'), findsWidgets);
     expect(find.text('付款账单'), findsWidgets);
     expect(find.text('付款审核'), findsWidgets);
     expect(find.text('退款管理'), findsNothing);
     expect(find.text('客户余额'), findsWidgets);
+    expect(find.text('客户卡包'), findsWidgets);
     expect(find.text('收款策略'), findsWidgets);
     expect(find.text('退款策略'), findsNothing);
     expect(find.text('付款策略'), findsWidgets);

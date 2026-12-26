@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'tenant_context.dart';
+
 enum CardWalletCategory {
   mobileWallet('移动钱包'),
   debitCard('借记卡'),
@@ -13,6 +15,7 @@ enum CardWalletCategory {
 class CardWalletAccount {
   const CardWalletAccount({
     required this.id,
+    this.tenantName = defaultBusinessTenantName,
     required this.category,
     required this.provider,
     required this.name,
@@ -23,6 +26,7 @@ class CardWalletAccount {
   });
 
   final String id;
+  final String tenantName;
   final CardWalletCategory category;
   final String provider;
   final String name;
@@ -34,6 +38,7 @@ class CardWalletAccount {
   CardWalletAccount copyWith({bool? enabled, bool? isDefault}) {
     return CardWalletAccount(
       id: id,
+      tenantName: tenantName,
       category: category,
       provider: provider,
       name: name,
@@ -52,9 +57,11 @@ class CardWalletDraft {
     required this.name,
     required this.accountNumber,
     required this.holderName,
+    this.tenantName = defaultBusinessTenantName,
     this.isDefault = false,
   });
 
+  final String tenantName;
   final CardWalletCategory category;
   final String provider;
   final String name;
@@ -67,19 +74,31 @@ class CardWalletStore extends ChangeNotifier {
   CardWalletStore({List<CardWalletAccount>? accounts})
     : accounts = List.of(accounts ?? initialCardWalletAccounts);
 
+  static final CardWalletStore shared = CardWalletStore();
+
   final List<CardWalletAccount> accounts;
   int _sequence = 100;
 
+  List<CardWalletAccount> accountsFor(String tenantName) {
+    return accounts
+        .where((account) => account.tenantName == tenantName)
+        .toList(growable: false);
+  }
+
   CardWalletAccount add(CardWalletDraft draft) {
-    final shouldDefault = draft.isDefault || accounts.isEmpty;
+    final tenantAccounts = accountsFor(draft.tenantName);
+    final shouldDefault = draft.isDefault || tenantAccounts.isEmpty;
     if (shouldDefault) {
       for (var index = 0; index < accounts.length; index++) {
-        accounts[index] = accounts[index].copyWith(isDefault: false);
+        if (accounts[index].tenantName == draft.tenantName) {
+          accounts[index] = accounts[index].copyWith(isDefault: false);
+        }
       }
     }
     _sequence++;
     final account = CardWalletAccount(
       id: 'CW${_sequence.toString().padLeft(4, '0')}',
+      tenantName: draft.tenantName,
       category: draft.category,
       provider: draft.provider.trim(),
       name: draft.name.trim(),
@@ -95,7 +114,9 @@ class CardWalletStore extends ChangeNotifier {
   void setDefault(String id) {
     final index = accounts.indexWhere((account) => account.id == id);
     if (index < 0) return;
+    final tenantName = accounts[index].tenantName;
     for (var current = 0; current < accounts.length; current++) {
+      if (accounts[current].tenantName != tenantName) continue;
       accounts[current] = accounts[current].copyWith(
         isDefault: current == index,
         enabled: current == index ? true : accounts[current].enabled,
@@ -120,8 +141,11 @@ class CardWalletStore extends ChangeNotifier {
     final index = accounts.indexWhere((account) => account.id == id);
     if (index < 0) return;
     final removed = accounts.removeAt(index);
-    if (removed.isDefault && accounts.isNotEmpty) {
-      final replacement = accounts.indexWhere((account) => account.enabled);
+    if (removed.isDefault) {
+      final replacement = accounts.indexWhere(
+        (account) =>
+            account.tenantName == removed.tenantName && account.enabled,
+      );
       if (replacement >= 0) {
         accounts[replacement] = accounts[replacement].copyWith(isDefault: true);
       }
@@ -188,5 +212,43 @@ const initialCardWalletAccounts = <CardWalletAccount>[
     name: '建设银行信用卡',
     accountNumber: '**** 5632',
     holderName: '星云科技有限公司',
+  ),
+  CardWalletAccount(
+    id: 'CW0006',
+    tenantName: '蓝海贸易有限公司',
+    category: CardWalletCategory.mobileWallet,
+    provider: '支付宝',
+    name: '蓝海企业支付宝',
+    accountNumber: 'blue***@ruoqi.example',
+    holderName: '蓝海贸易有限公司',
+    isDefault: true,
+  ),
+  CardWalletAccount(
+    id: 'CW0007',
+    tenantName: '蓝海贸易有限公司',
+    category: CardWalletCategory.debitCard,
+    provider: '招商银行',
+    name: '蓝海结算借记卡',
+    accountNumber: '**** 2048',
+    holderName: '蓝海贸易有限公司',
+  ),
+  CardWalletAccount(
+    id: 'CW0008',
+    tenantName: '恒信金融服务有限公司',
+    category: CardWalletCategory.mobileWallet,
+    provider: '微信',
+    name: '恒信微信支付',
+    accountNumber: 'wx***9901',
+    holderName: '恒信金融服务有限公司',
+    isDefault: true,
+  ),
+  CardWalletAccount(
+    id: 'CW0009',
+    tenantName: '恒信金融服务有限公司',
+    category: CardWalletCategory.creditCard,
+    provider: '银联信用卡',
+    name: '恒信商务信用卡',
+    accountNumber: '**** 7812',
+    holderName: '恒信金融服务有限公司',
   ),
 ];

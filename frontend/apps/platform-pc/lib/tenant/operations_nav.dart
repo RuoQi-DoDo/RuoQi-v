@@ -8,6 +8,7 @@ import 'api_auth_module/api_token_page/index.dart';
 import 'api_auth_module/token_audit_page/index.dart';
 import 'api_auth_module/token_rules_page/index.dart';
 import 'finance_module/balance_page/index.dart';
+import 'finance_module/customer_card_wallet_page/index.dart';
 import 'finance_module/invoice_review_page/index.dart';
 import 'finance_module/invoice_records_page/index.dart';
 import 'finance_module/invoice_rules_page/index.dart';
@@ -89,15 +90,20 @@ const operationsNavSections = [
     OperationsNavItem('订阅规则', _build22, id: 'subscription-rules'),
   ]),
   OperationsNavSection('财务管理', [
-    OperationsNavItem('收款账单', _build24, id: 'recharge-billing'),
+    OperationsNavItem('客户余额', _buildBalance, id: 'balance'),
     OperationsNavItem(
-      '到账确认',
+      '收款确认',
       _buildReceiptConfirmation,
       id: 'receipt-confirmation',
     ),
-    OperationsNavItem('付款账单', _buildPayoutBills, id: 'payout-billing'),
+    OperationsNavItem('收款账单', _build24, id: 'recharge-billing'),
     OperationsNavItem('付款审核', _buildSettlementReview, id: 'payout-review'),
-    OperationsNavItem('客户余额', _buildBalance, id: 'balance'),
+    OperationsNavItem('付款账单', _buildPayoutBills, id: 'payout-billing'),
+    OperationsNavItem(
+      '客户卡包',
+      _buildCustomerCardWallet,
+      id: 'customer-card-wallet',
+    ),
     OperationsNavItem('收款策略', _buildCollectionRules, id: 'collection-rules'),
     OperationsNavItem('付款策略', _buildPayoutRules, id: 'payout-rules'),
   ]),
@@ -195,6 +201,8 @@ Widget _buildSettlementReview(BuildContext _, OperationsConsoleData data) =>
     SettlementReviewBody(store: data.operationsStore);
 Widget _buildBalance(BuildContext _, OperationsConsoleData data) =>
     BalanceBody(store: data.operationsStore);
+Widget _buildCustomerCardWallet(BuildContext _, OperationsConsoleData data) =>
+    CustomerCardWalletBody(store: data.operationsStore);
 Widget _build26(BuildContext _, OperationsConsoleData data) =>
     InvoiceReviewBody(store: data.operationsStore);
 Widget _build27(BuildContext _, OperationsConsoleData data) =>

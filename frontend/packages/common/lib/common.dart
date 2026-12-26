@@ -5,6 +5,7 @@ export 'src/app_badge.dart';
 export 'src/access_credentials.dart';
 export 'src/billing_invoices.dart';
 export 'src/billing_invoice_widgets.dart';
+export 'src/card_wallet.dart';
 export 'src/brand_mark.dart';
 export 'src/qualifications.dart';
 export 'src/console_top_bar.dart';

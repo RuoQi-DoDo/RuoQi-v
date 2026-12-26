@@ -1,4 +1,4 @@
-// 付款申请：当前租户在线付款或提交对公汇款到账确认。
+// 付款申请：当前租户在线付款或提交对公汇款收款确认。
 import 'package:flutter/services.dart';
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
@@ -542,7 +542,7 @@ class _RechargePageState extends State<RechargePage> {
                               onPressed: bankTransferEnabled
                                   ? () => _submitBankTransfer(rules)
                                   : null,
-                              child: const Text('提交到账确认'),
+                              child: const Text('提交收款确认'),
                             ),
                           ),
                         ],
@@ -943,7 +943,7 @@ class _RechargePageState extends State<RechargePage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         key: const ValueKey('recharge-transfer-success-dialog'),
-        title: const Text('到账确认已提交'),
+        title: const Text('收款确认已提交'),
         content: Text(
           '已提交对公转账 ¥ ${bill.amount}，银行流水号 ${bill.bankSerial}，'
           '订单号 ${bill.id}。财务确认到账后将计入当前账户余额。',

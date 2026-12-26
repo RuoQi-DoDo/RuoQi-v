@@ -33,11 +33,12 @@
 
 | 页面 | 路由 |
 | --- | --- |
-| 收款账单 | `/platform/tenant/recharge-billing` |
-| 到账确认 | `/platform/tenant/receipt-confirmation` |
-| 付款账单 | `/platform/tenant/payout-billing` |
-| 付款审核 | `/platform/tenant/payout-review` |
 | 客户余额 | `/platform/tenant/balance` |
+| 收款确认 | `/platform/tenant/receipt-confirmation` |
+| 收款账单 | `/platform/tenant/recharge-billing` |
+| 付款审核 | `/platform/tenant/payout-review` |
+| 付款账单 | `/platform/tenant/payout-billing` |
+| 客户卡包 | `/platform/tenant/customer-card-wallet` |
 | 开票审核 | `/platform/tenant/invoice-review` |
 | 开票记录 | `/platform/tenant/invoice-records` |
 | 收款策略 | `/platform/tenant/collection-rules` |
@@ -52,7 +53,7 @@
 旧地址 `/platform/tenant/refund-billing` 会兼容打开“付款账单”，
 旧地址 `/platform/tenant/refund-management` 会兼容打开“付款账单”的申请退款子视图，
 旧地址 `/platform/tenant/refund-review` 会兼容打开“付款审核”。
-旧地址 `/platform/tenant/receipt-review` 会兼容打开“到账确认”。
+旧地址 `/platform/tenant/receipt-review` 会兼容打开“收款确认”。
 
 - `sectionId` 对应 WMS 的 `rules`、`outbound`、`inbound` 和
   `in-warehouse`。

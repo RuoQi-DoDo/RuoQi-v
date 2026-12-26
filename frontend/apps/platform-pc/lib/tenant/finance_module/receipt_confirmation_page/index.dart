@@ -33,7 +33,7 @@ String _receiptReviewStatusLabel(String status) {
   };
 }
 
-/// 到账确认（运营后台）——核对并确认对公转账到账。
+/// 收款确认（运营后台）——核对并确认客户对公转账收款。
 class ReceiptConfirmationPage extends StatelessWidget {
   const ReceiptConfirmationPage({super.key, required this.store});
 
@@ -42,7 +42,7 @@ class ReceiptConfirmationPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('到账确认')),
+      appBar: AppBar(title: const Text('收款确认')),
       body: ReceiptConfirmationBody(store: store),
     );
   }
@@ -102,7 +102,7 @@ class _ReceiptConfirmationBodyState extends State<ReceiptConfirmationBody> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const AccountPageHeader(
-                title: '到账确认',
+                title: '收款确认',
                 description: '核对租户提交的对公转账银行流水；确认到账后计入账户余额，异常可退回。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
@@ -212,7 +212,7 @@ class _ReceiptConfirmationBodyState extends State<ReceiptConfirmationBody> {
   void _approve(RechargeBill bill) {
     showOperationsActionDialog(
       context,
-      title: '到账确认',
+      title: '收款确认',
       child: AuditFormOptionalDialog(
         subtitle: '${bill.tenantName} · ¥ ${bill.amount} · ${bill.id}',
         onConfirm: (note) {
@@ -227,7 +227,7 @@ class _ReceiptConfirmationBodyState extends State<ReceiptConfirmationBody> {
   void _reject(RechargeBill bill) {
     showOperationsActionDialog(
       context,
-      title: '到账确认',
+      title: '收款确认',
       child: AuditFormRequiredDialog(
         subtitle: '${bill.tenantName} · ¥ ${bill.amount} · ${bill.id}',
         confirmLabel: '退回',

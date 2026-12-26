@@ -6,6 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../account_widgets.dart';
 
 const _payoutMethods = ['银行转账', '微信', '支付宝'];
+const _applicationOptions = [
+  '租户空间',
+  'TOS广告主',
+  'TOS店铺',
+  'TosERP',
+  'TosWMS',
+  'TospinoMall',
+];
 
 class ReceiptApplyPage extends StatefulWidget {
   const ReceiptApplyPage({
@@ -26,8 +34,10 @@ class ReceiptApplyPage extends StatefulWidget {
 class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
   final _amountController = TextEditingController(text: '500');
   final _remarkController = TextEditingController();
+  String _selectedApplication = _applicationOptions.first;
   String? _selectedMethod;
   String? _amountError;
+  Set<String> _selectedIds = <String>{};
   late bool _applying;
 
   @override
@@ -63,6 +73,12 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
   }
 
   Widget _buildRecordsView(BuildContext context) {
+    final processingIds = widget.billingStore
+        .settlementBillsFor(tenantName: widget.tenantName)
+        .where((bill) => bill.isProcessing)
+        .map((bill) => bill.id)
+        .toSet();
+    final activeSelection = _selectedIds.intersection(processingIds);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
       child: Column(
@@ -72,6 +88,14 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
             title: '收款申请',
             description: '查看当前账户的收款申请记录与平台处理进度，支持筛选与导出。',
             actions: [
+              AccountOutlineButton(
+                key: const ValueKey('receipt-apply-withdraw'),
+                label: '撤销',
+                icon: Icons.undo_rounded,
+                onPressed: activeSelection.isEmpty
+                    ? null
+                    : () => _withdrawSelected(activeSelection),
+              ),
               AccountPrimaryButton(
                 key: const ValueKey('receipt-apply-open'),
                 label: '发起申请',
@@ -93,6 +117,12 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
             },
             emptyDescription: '待处理或已取消的收款申请会显示在这里。',
             tenantName: widget.tenantName,
+            selectable: true,
+            selectedIds: _selectedIds,
+            canSelect: (_, status) => status == SettlementBillStatus.processing,
+            onSelectionChanged: (ids) {
+              setState(() => _selectedIds = Set<String>.of(ids));
+            },
             keyPrefix: 'receipt-apply',
           ),
         ],
@@ -141,6 +171,24 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    RuQiSelectField<String>(
+                      key: const ValueKey('receipt-apply-application'),
+                      value: _selectedApplication,
+                      label: '所属应用',
+                      options: [
+                        for (final application in _applicationOptions)
+                          RuQiSelectOption(
+                            value: application,
+                            label: application,
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _selectedApplication = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: RuQiSpacing.lg),
                     Text(
                       '收款方式',
                       style: theme.textTheme.bodyMedium?.copyWith(
@@ -272,6 +320,7 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
         amount: amount,
         method: method,
         remark: _remarkController.text,
+        applicationName: _selectedApplication,
       );
       setState(() => _amountError = null);
       await _showSubmitted(bill);
@@ -284,6 +333,46 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
     }
   }
 
+  Future<void> _withdrawSelected(Set<String> ids) async {
+    final count = ids.length;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        key: const ValueKey('receipt-apply-withdraw-dialog'),
+        title: const Text('撤销收款申请'),
+        content: Text('确认撤销已选择的 $count 笔收款申请吗？撤销后记录将保留为“已取消”。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            key: const ValueKey('receipt-apply-withdraw-confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确认撤销'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final cancelledCount = widget.billingStore.cancelSettlementRequests(
+        ids,
+        tenantName: widget.tenantName,
+      );
+      setState(() => _selectedIds = <String>{});
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.showSnackBar(
+        SnackBar(content: Text('已撤销 $cancelledCount 笔收款申请')),
+      );
+    } on StateError catch (error) {
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      messenger?.showSnackBar(
+        SnackBar(content: Text(error.message.toString())),
+      );
+    }
+  }
+
   Future<void> _showSubmitted(SettlementBill bill) {
     return showDialog<void>(
       context: context,
@@ -292,7 +381,8 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
         title: const Text('收款申请已提交'),
         content: Text(
           '已提交 ¥ ${bill.amount} 的收款申请，收款方式 ${bill.method}，'
-          '结算周期 ${bill.cycle}，申请号 ${bill.id}。\n'
+          '所属应用 ${bill.applicationName}，结算周期 ${bill.cycle}，'
+          '申请号 ${bill.id}。\n'
           '平台审核通过后，记录会进入收款账单。',
         ),
         actions: [
