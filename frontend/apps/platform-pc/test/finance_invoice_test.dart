@@ -5,6 +5,7 @@ import 'package:ruoqi_platform_pc/main.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/balance_adjustment_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/balance_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/balance_ledger_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/finance_module/batch_payment_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/customer_card_wallet_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/invoice_review_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/invoice_records_page/index.dart';
@@ -99,7 +100,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('付款账单在同一流水展示结算付款与退款类型', (tester) async {
+  testWidgets('付款账单仅展示成功的结算付款与已完成退款', (tester) async {
     useDesktopViewport(tester);
     final billingStore = createBillingStore();
     final store = createStore(billingStore);
@@ -111,6 +112,8 @@ void main() {
       tenantName: defaultBusinessTenantName,
       reason: '项目调整',
     );
+    billingStore.approveRefundRequest(request.id);
+    billingStore.completeRefundRequest(request.id);
 
     await tester.pumpWidget(wrap(PayoutBillsBody(store: store)));
     await tester.pumpAndSettle();
@@ -118,17 +121,25 @@ void main() {
     expect(find.text('类型'), findsOneWidget);
     expect(find.text('结算付款'), findsWidgets);
     expect(find.text('退款'), findsOneWidget);
-    expect(find.text('ST202612240001'), findsOneWidget);
+    expect(find.text('ST202612240001'), findsNothing);
+    expect(find.text('ST202612250006'), findsNothing);
+    expect(find.text('ST202612190002'), findsOneWidget);
     expect(find.text('蓝海贸易有限公司'), findsWidgets);
     expect(find.text('ST202612200004'), findsOneWidget);
     expect(find.text(request.id), findsOneWidget);
     expect(find.text('原路退回'), findsOneWidget);
     expect(find.text('¥ 475'), findsOneWidget);
-    expect(find.text('待审核'), findsOneWidget);
+    expect(find.text('已退款'), findsOneWidget);
+    expect(find.text('待审核'), findsNothing);
+    expect(find.text('处理中'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('platform-payout-refund-apply-open')),
+      findsNothing,
+    );
 
     await selectTenant(tester, 'platform-payout-billing-tenant', '蓝海贸易有限公司');
     expect(find.text('ST202612200004'), findsOneWidget);
-    expect(find.text('ST202612240001'), findsNothing);
+    expect(find.text('ST202612190002'), findsNothing);
     expect(find.text(request.id), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -239,7 +250,7 @@ void main() {
       billingStore.settlementBills
           .firstWhere((bill) => bill.id == approvedId)
           .status,
-      SettlementBillStatus.success,
+      SettlementBillStatus.approved,
     );
 
     await tester.tap(
@@ -260,6 +271,88 @@ void main() {
     );
     expect(rejected.status, SettlementBillStatus.cancelled);
     expect(rejected.reviewNote, '收款账户异常');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('批量付款可勾选审核通过记录并指定付款方式', (tester) async {
+    useDesktopViewport(tester);
+    final billingStore = createBillingStore();
+    final store = createStore(billingStore);
+    addTearDown(() {
+      store.dispose();
+      billingStore.dispose();
+    });
+    const firstId = 'ST202612230007';
+    const secondId = 'ST202612220008';
+
+    await tester.pumpWidget(wrap(BatchPaymentBody(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('批量付款'), findsWidgets);
+    expect(find.byKey(const ValueKey('batch-payment-search')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('batch-payment-row-$firstId')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('batch-payment-row-$secondId')),
+      findsOneWidget,
+    );
+    final submitButton = find.descendant(
+      of: find.byKey(const ValueKey('batch-payment-submit')),
+      matching: find.byType(FilledButton),
+    );
+    expect(tester.widget<FilledButton>(submitButton).onPressed, isNull);
+
+    await tester.tap(find.byKey(const ValueKey('batch-payment-select-all')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(submitButton).onPressed, isNotNull);
+
+    await tester.tap(find.byKey(const ValueKey('batch-payment-method')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('微信').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('batch-payment-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('确认批量付款'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '确认付款'));
+    await tester.pumpAndSettle();
+
+    expect(
+      billingStore
+          .settlementBillsFor(tenantName: defaultBusinessTenantName)
+          .firstWhere((bill) => bill.id == firstId)
+          .status,
+      SettlementBillStatus.success,
+    );
+    expect(
+      billingStore
+          .settlementBillsFor(tenantName: '蓝海贸易有限公司')
+          .firstWhere((bill) => bill.id == secondId)
+          .status,
+      SettlementBillStatus.success,
+    );
+    expect(
+      billingStore.settlementBills
+          .where((bill) => bill.id == firstId || bill.id == secondId)
+          .every((bill) => bill.method == '微信'),
+      isTrue,
+    );
+    expect(
+      find.byKey(const ValueKey('batch-payment-row-$firstId')),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(wrap(PayoutBillsBody(store: store)));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('platform-payout-billing-bill-$firstId')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('platform-payout-billing-bill-$secondId')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -285,6 +378,28 @@ void main() {
           .widget<Text>(find.byKey(const ValueKey('balance-amount-星云科技有限公司')))
           .data,
       '¥ 3625',
+    );
+    billingStore.payPayableBills(const [
+      '1797800000001SubscriptionXingYunPayable',
+      '1797800000002DepositXingYunPayable',
+    ]);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('balance-amount-星云科技有限公司')))
+          .data,
+      '¥ 2326',
+    );
+    final breakdown = find.byKey(
+      const ValueKey('balance-payment-breakdown-星云科技有限公司'),
+    );
+    expect(
+      find.descendant(of: breakdown, matching: find.text('TOS广告主 ¥299')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: breakdown, matching: find.text('租户空间 ¥1000')),
+      findsOneWidget,
     );
 
     await tester.enterText(find.byKey(const ValueKey('balance-search')), '蓝海');
@@ -614,7 +729,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('付款账单选择租户后可提交退款申请并合并展示', (tester) async {
+  testWidgets('付款账单不再展示申请退款按钮，旧退款子视图仍可提交申请', (tester) async {
     useDesktopViewport(tester);
     final billingStore = createBillingStore();
     final store = createStore(billingStore);
@@ -625,8 +740,13 @@ void main() {
 
     await tester.pumpWidget(wrap(PayoutBillsBody(store: store)));
     await tester.pumpAndSettle();
-    await tester.tap(
+    expect(
       find.byKey(const ValueKey('platform-payout-refund-apply-open')),
+      findsNothing,
+    );
+
+    await tester.pumpWidget(
+      wrap(PayoutBillsBody(store: store, initialApply: true)),
     );
     await tester.pumpAndSettle();
     expect(
@@ -661,7 +781,7 @@ void main() {
     expect(request.status, RefundRequestStatus.pending);
     expect(
       find.byKey(ValueKey('platform-payout-billing-bill-${request.id}')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
   });
@@ -1012,10 +1132,8 @@ void main() {
       findsNothing,
     );
 
-    await tester.pumpWidget(wrap(PayoutBillsBody(store: store)));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('platform-payout-refund-apply-open')),
+    await tester.pumpWidget(
+      wrap(PayoutBillsBody(store: store, initialApply: true)),
     );
     await tester.pumpAndSettle();
     expect(
@@ -1277,12 +1395,13 @@ void main() {
       ('/platform/tenant/receipt-review', 'receipt-confirmation-search'),
       (
         '/platform/tenant/payout-billing',
-        'platform-payout-billing-bill-ST202612240001',
+        'platform-payout-billing-bill-ST202612190002',
       ),
       ('/platform/tenant/payout-review', 'settlement-review-search'),
+      ('/platform/tenant/batch-payment', 'batch-payment-search'),
       (
         '/platform/tenant/refund-billing',
-        'platform-payout-billing-bill-ST202612240001',
+        'platform-payout-billing-bill-ST202612190002',
       ),
       ('/platform/tenant/refund-management', 'platform-refund-submit'),
       ('/platform/tenant/refund-review', 'settlement-review-search'),

@@ -106,7 +106,7 @@ class _SettlementReviewBodyState extends State<SettlementReviewBody> {
             children: [
               const AccountPageHeader(
                 title: '付款审核',
-                description: '统一审核平台向租户支付的结算与退款；结算通过后确认付款，退款通过后可完成退款。',
+                description: '统一审核平台向租户支付的结算与退款；结算通过后进入批量付款，退款通过后可完成退款。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
               Wrap(
@@ -122,7 +122,7 @@ class _SettlementReviewBodyState extends State<SettlementReviewBody> {
                   ReviewMetricCard(
                     label: '处理中',
                     value: '$processingCount',
-                    note: '退款已通过，等待退回',
+                    note: '已通过审核，等待批量付款或退款到账',
                   ),
                   ReviewMetricCard(
                     label: '已完成',
@@ -402,6 +402,7 @@ class _PaymentReviewRecord {
     }
     return switch (status) {
       SettlementBillStatus.processing => _PaymentReviewStage.pending,
+      SettlementBillStatus.approved => _PaymentReviewStage.processing,
       SettlementBillStatus.success => _PaymentReviewStage.completed,
       _ => _PaymentReviewStage.closed,
     };
@@ -425,6 +426,7 @@ class _PaymentReviewRecord {
     return switch (status) {
       SettlementBillStatus.success => accountGreen,
       SettlementBillStatus.processing => accountOrange,
+      SettlementBillStatus.approved => _infoColor(context),
       _ => accountRed,
     };
   }

@@ -163,6 +163,7 @@ void main() {
     expect(inSidebar('收款确认'), findsOneWidget);
     expect(inSidebar('收款账单'), findsOneWidget);
     expect(inSidebar('付款审核'), findsOneWidget);
+    expect(inSidebar('批量付款'), findsOneWidget);
     expect(inSidebar('付款账单'), findsOneWidget);
     expect(inSidebar('收款策略'), findsOneWidget);
     expect(inSidebar('付款策略'), findsOneWidget);

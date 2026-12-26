@@ -116,10 +116,10 @@ const tenantConsoleLinkages = <TenantConsoleLinkage>[
     businessSection: 'receiptApply',
     businessLabel: '收款申请',
     businessRoute: '/business/receipt-apply',
-    platformNavIds: ['payout-billing', 'payout-review'],
-    platformLabels: ['付款账单', '付款审核'],
+    platformNavIds: ['payout-review', 'batch-payment', 'payout-billing'],
+    platformLabels: ['付款审核', '批量付款', '付款账单'],
     stateSource: 'BillingInvoiceStore.shared',
-    note: '租户按平台付款策略提交收款申请；平台在付款审核中处理，通过后成功记录进入租户收款账单。',
+    note: '租户按平台付款策略提交收款申请；平台付款审核通过后进入批量付款，付款成功后记录进入租户收款账单。',
   ),
   TenantConsoleLinkage(
     businessSection: 'receiptBilling',
@@ -128,7 +128,7 @@ const tenantConsoleLinkages = <TenantConsoleLinkage>[
     platformNavIds: ['payout-billing'],
     platformLabels: ['付款账单'],
     stateSource: 'BillingInvoiceStore.shared',
-    note: '租户在收款账单只查看已成功的结算收款和已完成退款；平台以付款账单查看向全部租户支付的结算与退款流水。',
+    note: '两端收款/付款账单业务均只展示已成功的结算和已完成退款；平台通过付款审核处理待处理记录。',
   ),
   TenantConsoleLinkage(
     businessSection: 'cardWallet',

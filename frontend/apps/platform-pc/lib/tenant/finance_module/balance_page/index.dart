@@ -223,8 +223,15 @@ class _BalanceBodyState extends State<BalanceBody> {
                                         Text(
                                           '¥ ${billingStore.promotionIncomeBalance(tenants[index])}',
                                         ),
-                                        Text(
-                                          '¥ ${billingStore.balanceDeduction(tenants[index])}',
+                                        _BalancePaymentDeductionCell(
+                                          tenantName: tenants[index],
+                                          total: billingStore.balanceDeduction(
+                                            tenants[index],
+                                          ),
+                                          breakdown: billingStore
+                                              .balancePaymentBreakdown(
+                                                tenants[index],
+                                              ),
                                         ),
                                         Text(
                                           '¥ ${billingStore.consumedTotal(tenants[index])}',
@@ -281,4 +288,39 @@ String _formatSignedAmount(int amount) {
   if (amount > 0) return '+ ¥ $amount';
   if (amount < 0) return '- ¥ ${amount.abs()}';
   return '¥ 0';
+}
+
+class _BalancePaymentDeductionCell extends StatelessWidget {
+  const _BalancePaymentDeductionCell({
+    required this.tenantName,
+    required this.total,
+    required this.breakdown,
+  });
+
+  final String tenantName;
+  final int total;
+  final Map<String, int> breakdown;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      key: ValueKey('balance-payment-breakdown-$tenantName'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('¥ $total'),
+        if (total > 0)
+          for (final entry in breakdown.entries)
+            Text(
+              '${entry.key} ¥${entry.value}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+      ],
+    );
+  }
 }

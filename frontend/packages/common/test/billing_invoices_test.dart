@@ -49,12 +49,12 @@ void main() {
     expect(store.accountBalance(tenant), 3625);
     expect(store.availableRechargeAmount(tenant), 1975);
     expect(store.availableConsumptionAmount(tenant), 680);
-    expect(store.settlementBillsFor(tenantName: tenant).length, 3);
+    expect(store.settlementBillsFor(tenantName: tenant).length, 4);
     expect(
       store.settlementBillsFor(tenantName: tenant).first.id,
       'ST202612240001',
     );
-    expect(store.settlementBillsFor(tenantName: otherTenant).length, 2);
+    expect(store.settlementBillsFor(tenantName: otherTenant).length, 3);
 
     final otherBills = store.billsFor(tenantName: otherTenant);
     expect(otherBills, isNotEmpty);
@@ -118,6 +118,14 @@ void main() {
     expect(payments.first.balanceAfter, 2326);
     expect(payments.last.balanceBefore, 3625);
     expect(payments.fold(0, (total, entry) => total + entry.amount), 1299);
+    expect(
+      payments.firstWhere((entry) => entry.applicationName == 'TOS广告主').amount,
+      299,
+    );
+    expect(store.balancePaymentBreakdown(tenant), {
+      'TOS广告主': 299,
+      '租户空间': 1000,
+    });
 
     final refundStore = createStore();
     addTearDown(refundStore.dispose);
@@ -367,9 +375,24 @@ void main() {
     for (final id in ids) {
       final bill = store.orders.firstWhere((item) => item.id == id);
       expect(bill.status, RechargeBillStatus.success);
-      expect(bill.applicationName, '租户空间');
       expect(bill.reviewedAt, '2026-12-25 10:20:30');
     }
+    expect(
+      store.orders
+          .firstWhere(
+            (item) => item.id == '1797800000001SubscriptionXingYunPayable',
+          )
+          .applicationName,
+      'TOS广告主',
+    );
+    expect(
+      store.orders
+          .firstWhere(
+            (item) => item.id == '1797800000002DepositXingYunPayable',
+          )
+          .applicationName,
+      '租户空间',
+    );
     expect(activityStore.entries.first.title, '批量发起付款');
     expect(activityStore.entries.first.description, '2 笔 · 合计 ¥ 1299 · 余额支付');
     expect(store.balanceDeduction(tenant), 1299);
@@ -439,8 +462,22 @@ void main() {
     final approvedPayout = store.settlementBills.firstWhere(
       (bill) => bill.id == approvedPayoutId,
     );
-    expect(approvedPayout.status, SettlementBillStatus.success);
+    expect(approvedPayout.status, SettlementBillStatus.approved);
     expect(approvedPayout.reviewNote, '核对无误');
+    expect(
+      store.batchPaySettlementBills([approvedPayoutId], paymentMethod: '微信'),
+      1,
+    );
+    final paidPayout = store.settlementBills.firstWhere(
+      (bill) => bill.id == approvedPayoutId,
+    );
+    expect(paidPayout.status, SettlementBillStatus.success);
+    expect(paidPayout.method, '微信');
+    expect(() => store.batchPaySettlementBills(const []), throwsStateError);
+    expect(
+      () => store.batchPaySettlementBills([approvedPayoutId]),
+      throwsStateError,
+    );
 
     const rejectedPayoutId = 'ST202612250006';
     store.rejectSettlementBill(rejectedPayoutId, reason: '收款账户异常');
@@ -500,6 +537,11 @@ void main() {
     expect(store.settlementBills.first.id, bill.id);
 
     store.approveSettlementBill(bill.id);
+    expect(
+      store.settlementBills.firstWhere((item) => item.id == bill.id).status,
+      SettlementBillStatus.approved,
+    );
+    expect(store.batchPaySettlementBills([bill.id]), 1);
     expect(
       store.settlementBills.firstWhere((item) => item.id == bill.id).status,
       SettlementBillStatus.success,

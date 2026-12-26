@@ -29,6 +29,7 @@ abstract final class RechargeBillStatus {
 /// 平台付款/租户收款结算账单状态。
 abstract final class SettlementBillStatus {
   static const processing = '处理中';
+  static const approved = '待付款';
   static const success = '成功';
   static const cancelled = '已取消';
 }
@@ -139,8 +140,11 @@ class SettlementBill {
 
   bool get isProcessing => status == SettlementBillStatus.processing;
 
+  bool get isApproved => status == SettlementBillStatus.approved;
+
   SettlementBill copyWith({
     String? status,
+    String? method,
     String? reviewNote,
     String? reviewedAt,
     String? remark,
@@ -151,7 +155,7 @@ class SettlementBill {
       tenantName: tenantName,
       amount: amount,
       status: status ?? this.status,
-      method: method,
+      method: method ?? this.method,
       cycle: cycle,
       createdAt: createdAt,
       reviewNote: reviewNote ?? this.reviewNote,
@@ -927,6 +931,37 @@ class BillingInvoiceStore extends ChangeNotifier {
     return balanceDeductions[tenantName] ?? 0;
   }
 
+  /// 余额支付扣减按所属应用拆分，供余额构成和平台余额页展示。
+  Map<String, int> balancePaymentBreakdown(String tenantName) {
+    final breakdown = <String, int>{};
+    var mappedTotal = 0;
+    for (final entry in balanceLedgerEntries) {
+      if (entry.tenantName != tenantName ||
+          entry.businessType != BalanceLedgerBusinessType.balancePayment ||
+          entry.direction != BalanceLedgerDirection.expense) {
+        continue;
+      }
+      final application = entry.applicationName.trim().isEmpty
+          ? '租户空间'
+          : entry.applicationName.trim();
+      breakdown.update(
+        application,
+        (total) => total + entry.amount,
+        ifAbsent: () => entry.amount,
+      );
+      mappedTotal += entry.amount;
+    }
+    final unmapped = balanceDeduction(tenantName) - mappedTotal;
+    if (unmapped > 0) {
+      breakdown.update(
+        '租户空间',
+        (total) => total + unmapped,
+        ifAbsent: () => unmapped,
+      );
+    }
+    return Map.unmodifiable(breakdown);
+  }
+
   /// 商业运营余额调整净额：调增为正，调减为负。
   int balanceAdjustmentTotal(String tenantName) {
     return balanceAdjustments
@@ -1587,7 +1622,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     final bill = settlementBills[index];
     if (!bill.isProcessing) return;
     settlementBills[index] = bill.copyWith(
-      status: SettlementBillStatus.success,
+      status: SettlementBillStatus.approved,
       reviewNote: note?.trim() ?? '',
       reviewedAt: _formatDateTime(_clock()),
     );
@@ -1598,6 +1633,47 @@ class BillingInvoiceStore extends ChangeNotifier {
       tenantName: bill.tenantName,
     );
     notifyListeners();
+  }
+
+  /// 对付款审核通过的结算账单批量发起付款，成功后进入付款账单。
+  int batchPaySettlementBills(Iterable<String> ids, {String? paymentMethod}) {
+    final selected = ids.toSet();
+    if (selected.isEmpty) {
+      throw StateError('请选择需要付款的记录');
+    }
+    final normalizedMethod = paymentMethod?.trim() ?? '';
+    if (normalizedMethod.isNotEmpty &&
+        !paymentRules.payoutMethods.contains(normalizedMethod)) {
+      throw StateError('当前付款策略未开启该付款方式');
+    }
+
+    final now = _clock();
+    final paidAt = _formatDateTime(now);
+    var count = 0;
+    var totalAmount = 0;
+    for (var index = 0; index < settlementBills.length; index++) {
+      final bill = settlementBills[index];
+      if (!selected.contains(bill.id) || !bill.isApproved) continue;
+      settlementBills[index] = bill.copyWith(
+        status: SettlementBillStatus.success,
+        method: normalizedMethod.isEmpty ? null : normalizedMethod,
+        reviewedAt: paidAt,
+      );
+      count++;
+      totalAmount += bill.amount;
+    }
+    if (count == 0) {
+      throw StateError('所选记录中没有待付款项目');
+    }
+    activityStore.record(
+      icon: Icons.payments_outlined,
+      title: '批量付款',
+      description:
+          '$count 笔 · 合计 ¥ $totalAmount'
+          '${normalizedMethod.isEmpty ? '' : ' · $normalizedMethod'}',
+    );
+    notifyListeners();
+    return count;
   }
 
   /// 驳回处理中的付款结算账单。
@@ -2545,6 +2621,7 @@ const initialRechargeBills = <RechargeBill>[
     status: RechargeBillStatus.success,
     method: '订阅扣费',
     createdAt: '2026-12-22 08:00:00',
+    applicationName: 'TOS广告主',
   ),
   RechargeBill(
     id: '1797880000002SubscriptionBlueSeaA1',
@@ -2554,6 +2631,7 @@ const initialRechargeBills = <RechargeBill>[
     status: RechargeBillStatus.success,
     method: '订阅扣费',
     createdAt: '2026-12-21 09:00:00',
+    applicationName: 'TospinoMall',
   ),
   RechargeBill(
     id: '1797850000003SubscriptionHengXinA1',
@@ -2563,6 +2641,7 @@ const initialRechargeBills = <RechargeBill>[
     status: RechargeBillStatus.success,
     method: '订阅扣费',
     createdAt: '2026-12-17 08:30:00',
+    applicationName: 'TosERP',
   ),
   RechargeBill(
     id: '1797800000001SubscriptionXingYunPayable',
@@ -2572,6 +2651,7 @@ const initialRechargeBills = <RechargeBill>[
     status: RechargeBillStatus.payable,
     method: '订阅续费',
     createdAt: '2026-12-25 09:00:00',
+    applicationName: 'TOS广告主',
   ),
   RechargeBill(
     id: '1797800000002DepositXingYunPayable',
@@ -2593,6 +2673,16 @@ const initialSettlementBills = <SettlementBill>[
     method: '银行转账',
     cycle: 'T+1',
     createdAt: '2026-12-24 15:30:00',
+  ),
+  SettlementBill(
+    id: 'ST202612230007',
+    tenantName: defaultBusinessTenantName,
+    amount: 880,
+    status: SettlementBillStatus.approved,
+    method: '银行转账',
+    cycle: 'T+1',
+    createdAt: '2026-12-23 14:00:00',
+    reviewedAt: '2026-12-23 18:20:00',
   ),
   SettlementBill(
     id: 'ST202612190002',
@@ -2629,6 +2719,16 @@ const initialSettlementBills = <SettlementBill>[
     method: '支付宝',
     cycle: 'T+7',
     createdAt: '2026-12-25 09:10:00',
+  ),
+  SettlementBill(
+    id: 'ST202612220008',
+    tenantName: '蓝海贸易有限公司',
+    amount: 520,
+    status: SettlementBillStatus.approved,
+    method: '支付宝',
+    cycle: 'T+7',
+    createdAt: '2026-12-22 11:00:00',
+    reviewedAt: '2026-12-22 16:30:00',
   ),
   SettlementBill(
     id: 'ST202612180005',

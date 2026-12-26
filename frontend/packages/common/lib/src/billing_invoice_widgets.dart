@@ -1045,6 +1045,7 @@ class _SettlementLedgerEntry {
     return switch (status) {
       SettlementBillStatus.success => _successColor(theme),
       SettlementBillStatus.processing => _warningColor(theme),
+      SettlementBillStatus.approved => theme.colorScheme.primary,
       _ => _mutedColor(theme),
     };
   }

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../console/account_widgets.dart';
 import '../../operations_store.dart';
 
-/// 付款账单（运营后台）——查看平台向全部租户支付的结算与退款流水。
+/// 付款账单（运营后台）——仅查看已成功的结算付款与已完成退款。
 class PayoutBillsPage extends StatelessWidget {
   const PayoutBillsPage({
     super.key,
@@ -106,17 +106,9 @@ class _PayoutBillsBodyState extends State<PayoutBillsBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AccountPageHeader(
+          const AccountPageHeader(
             title: '付款账单',
-            description: '查看平台向全部租户支付的结算与退款流水，支持按客户筛选与导出。',
-            actions: [
-              AccountPrimaryButton(
-                key: const ValueKey('platform-payout-refund-apply-open'),
-                label: '申请退款',
-                icon: Icons.currency_exchange_rounded,
-                onPressed: () => setState(() => _applying = true),
-              ),
-            ],
+            description: '仅展示平台已成功的结算付款和已完成退款，支持按租户筛选与导出；待审核、处理中和已驳回记录不在此展示。',
           ),
           const SizedBox(height: RuQiSpacing.lg),
           SettlementBillsPanel(
@@ -126,6 +118,7 @@ class _PayoutBillsBodyState extends State<PayoutBillsBody> {
             settlementTypeLabel: '结算付款',
             tenantNames: widget.store.billingStore.tenantNames,
             showTenantSelector: true,
+            successfulOnly: true,
             keyPrefix: 'platform-payout-billing',
           ),
         ],

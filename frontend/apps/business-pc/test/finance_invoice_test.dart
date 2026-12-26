@@ -152,6 +152,68 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('余额支付扣减在余额构成中对应到订阅应用', (tester) async {
+    useDesktopViewport(tester);
+    final store = createStore();
+    addTearDown(store.dispose);
+    store.payPayableBills(const [
+      '1797800000001SubscriptionXingYunPayable',
+      '1797800000002DepositXingYunPayable',
+    ]);
+    expect(store.balancePaymentBreakdown(defaultBusinessTenantName), {
+      'TOS广告主': 299,
+      '租户空间': 1000,
+    });
+
+    await tester.pumpWidget(wrap(MyBalancePage(billingStore: store)));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('my-balance-detail-balance-paid')),
+          )
+          .data,
+      '- ¥ 1299',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('my-balance-detail-balance-paid-TOS广告主')),
+          )
+          .data,
+      '- ¥ 299',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('my-balance-detail-balance-paid-租户空间')),
+          )
+          .data,
+      '- ¥ 1000',
+    );
+
+    await tester.pumpWidget(wrap(BalanceLedgerPage(billingStore: store)));
+    await tester.pumpAndSettle();
+    final subscriptionEntry = store
+        .balanceLedgerFor(
+          tenantName: defaultBusinessTenantName,
+          businessType: BalanceLedgerBusinessType.balancePayment,
+        )
+        .firstWhere((entry) => entry.applicationName == 'TOS广告主');
+    expect(
+      subscriptionEntry.relatedOrderId,
+      '1797800000001SubscriptionXingYunPayable',
+    );
+    expect(
+      find.byKey(
+        ValueKey('business-balance-ledger-entry-${subscriptionEntry.id}'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('TOS广告主'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('平台余额调整同步到我的余额和余额流水', (tester) async {
     useDesktopViewport(tester);
     final store = createStore();
@@ -1046,6 +1108,7 @@ void main() {
     expect(find.text(request.id), findsNothing);
 
     store.approveSettlementBill(request.id);
+    store.batchPaySettlementBills([request.id]);
     await tester.pumpAndSettle();
     final row = find.byKey(ValueKey('settlement-billing-bill-${request.id}'));
     expect(row, findsOneWidget);

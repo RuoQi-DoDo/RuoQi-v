@@ -53,6 +53,8 @@ class _MyBalancePageState extends State<MyBalancePage> {
         final balancePaymentDeduction = widget.billingStore.balanceDeduction(
           widget.tenantName,
         );
+        final balancePaymentBreakdown = widget.billingStore
+            .balancePaymentBreakdown(widget.tenantName);
         final reservedRefund = widget.billingStore.reservedRefundAmount(
           widget.tenantName,
         );
@@ -175,6 +177,16 @@ class _MyBalancePageState extends State<MyBalancePage> {
                           'my-balance-detail-balance-paid',
                         ),
                       ),
+                    if (balancePaymentDeduction > 0)
+                      for (final entry in balancePaymentBreakdown.entries)
+                        _BalanceDetailRow(
+                          label: entry.key,
+                          value: '- ¥ ${entry.value}',
+                          valueKey: ValueKey(
+                            'my-balance-detail-balance-paid-${entry.key}',
+                          ),
+                          indent: 20,
+                        ),
                     if (reservedRefund > 0)
                       _BalanceDetailRow(
                         label: '退款冻结金额',
@@ -267,12 +279,14 @@ class _BalanceDetailRow extends StatelessWidget {
     required this.value,
     required this.valueKey,
     this.emphasized = false,
+    this.indent = 0,
   });
 
   final String label;
   final String value;
   final Key valueKey;
   final bool emphasized;
+  final double indent;
 
   @override
   Widget build(BuildContext context) {
@@ -282,10 +296,13 @@ class _BalanceDetailRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: emphasized ? FontWeight.w600 : null,
+            child: Padding(
+              padding: EdgeInsets.only(left: indent),
+              child: Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: emphasized ? FontWeight.w600 : null,
+                ),
               ),
             ),
           ),

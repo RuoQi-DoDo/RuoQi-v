@@ -10,6 +10,7 @@ import 'api_auth_module/token_rules_page/index.dart';
 import 'finance_module/balance_adjustment_page/index.dart';
 import 'finance_module/balance_page/index.dart';
 import 'finance_module/balance_ledger_page/index.dart';
+import 'finance_module/batch_payment_page/index.dart';
 import 'finance_module/customer_card_wallet_page/index.dart';
 import 'finance_module/invoice_review_page/index.dart';
 import 'finance_module/invoice_records_page/index.dart';
@@ -136,6 +137,12 @@ const operationsNavSections = [
       groupLabel: '外部收支',
     ),
     OperationsNavItem(
+      '批量付款',
+      _buildBatchPayment,
+      id: 'batch-payment',
+      groupLabel: '外部收支',
+    ),
+    OperationsNavItem(
       '付款账单',
       _buildPayoutBills,
       id: 'payout-billing',
@@ -246,6 +253,8 @@ Widget _buildPayoutBills(BuildContext _, OperationsConsoleData data) =>
     );
 Widget _buildSettlementReview(BuildContext _, OperationsConsoleData data) =>
     SettlementReviewBody(store: data.operationsStore);
+Widget _buildBatchPayment(BuildContext _, OperationsConsoleData data) =>
+    BatchPaymentBody(store: data.operationsStore);
 Widget _buildBalance(BuildContext _, OperationsConsoleData data) =>
     BalanceBody(store: data.operationsStore);
 Widget _buildBalanceLedger(BuildContext _, OperationsConsoleData data) =>

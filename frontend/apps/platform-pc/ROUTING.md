@@ -39,6 +39,7 @@
 | 收款确认 | `/platform/tenant/receipt-confirmation` |
 | 收款账单 | `/platform/tenant/recharge-billing` |
 | 付款审核 | `/platform/tenant/payout-review` |
+| 批量付款 | `/platform/tenant/batch-payment` |
 | 付款账单 | `/platform/tenant/payout-billing` |
 | 客户卡包 | `/platform/tenant/customer-card-wallet` |
 | 开票审核 | `/platform/tenant/invoice-review` |
@@ -50,7 +51,7 @@
 财务管理菜单分为两组：
 
 - `客户资金`：客户余额、客户余额流水、余额调整
-- `外部收支`：客户卡包、收款确认、收款账单、付款审核、付款账单、收款策略、付款策略
+- `外部收支`：客户卡包、收款确认、收款账单、付款审核、批量付款、付款账单、收款策略、付款策略
 
 申请开票位于“开票记录”页的子视图中，可通过页头“申请开票”按钮进入；
 旧地址 `/platform/tenant/invoice-apply` 会兼容打开该子视图。
