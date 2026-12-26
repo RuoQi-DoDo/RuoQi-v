@@ -29,7 +29,40 @@
 - `pageRouteId` 使用可读、稳定的英文语义段，例如
   `/platform/system/settings/general`。
 - 原型导出的随机页面 ID 只用于内部组件映射，不属于有效路由。
-- `itemId` 来自 `operations_nav.dart` 的 `OperationsNavItem.id`。
+- `itemId` 来自 `operations_nav.dart` 的 `OperationsNavItem.id`。财务、发票板块：
+
+| 页面 | 路由 |
+| --- | --- |
+| 客户余额 | `/platform/tenant/balance` |
+| 客户余额流水 | `/platform/tenant/balance-ledger` |
+| 余额调整 | `/platform/tenant/balance-adjustment` |
+| 收款确认 | `/platform/tenant/receipt-confirmation` |
+| 收款账单 | `/platform/tenant/recharge-billing` |
+| 付款审核 | `/platform/tenant/payout-review` |
+| 批量付款 | `/platform/tenant/batch-payment` |
+| 付款账单 | `/platform/tenant/payout-billing` |
+| 客户卡包 | `/platform/tenant/customer-card-wallet` |
+| 开票审核 | `/platform/tenant/invoice-review` |
+| 开票记录 | `/platform/tenant/invoice-records` |
+| 收款策略 | `/platform/tenant/collection-rules` |
+| 付款策略 | `/platform/tenant/payout-rules` |
+| 开票策略 | `/platform/tenant/invoice-rules` |
+
+财务管理菜单分为两组：
+
+- `客户资金`：客户余额、客户余额流水、余额调整
+- `外部收支`：客户卡包、收款确认、收款账单、付款审核、批量付款、付款账单、收款策略、付款策略
+
+申请开票位于“开票记录”页的子视图中，可通过页头“申请开票”按钮进入；
+旧地址 `/platform/tenant/invoice-apply` 会兼容打开该子视图。
+旧地址 `/platform/tenant/payment-rules` 会兼容打开“收款策略”。
+退款策略已合并到“付款策略”，旧地址 `/platform/tenant/refund-rules` 会兼容打开“付款策略”。
+退款作为“付款账单 / 付款审核”中的一种业务类型，不再单独设置菜单。
+旧地址 `/platform/tenant/refund-billing` 会兼容打开“付款账单”，
+旧地址 `/platform/tenant/refund-management` 会兼容打开“付款账单”的申请退款子视图，
+旧地址 `/platform/tenant/refund-review` 会兼容打开“付款审核”。
+旧地址 `/platform/tenant/receipt-review` 会兼容打开“收款确认”。
+
 - `sectionId` 对应 WMS 的 `rules`、`outbound`、`inbound` 和
   `in-warehouse`。
 

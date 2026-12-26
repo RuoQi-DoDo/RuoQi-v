@@ -77,6 +77,14 @@ void main() {
       'activity',
       'team',
       'billing',
+      'recharge',
+      'rechargeBilling',
+      'receiptBilling',
+      'receiptApply',
+      'myBalance',
+      'balanceLedger',
+      'cardWallet',
+      'invoiceRecords',
       'localization',
       'keys',
       'mfa',
@@ -92,9 +100,18 @@ void main() {
         reason: '应有 $section 账户菜单',
       );
     }
-    for (final group in ['业务', '协作', '账号', '个人', '发现']) {
+    expect(
+      find.byKey(const ValueKey('business-nav-invoiceApply')),
+      findsNothing,
+    );
+    for (final group in ['业务', '我的钱包', '外部收支', '发票', '协作', '账号', '个人', '发现']) {
       expect(find.text(group), findsOneWidget, reason: '侧栏应有 $group 分组');
     }
+    expect(
+      find.byKey(const ValueKey('business-group-财务')),
+      findsNothing,
+      reason: '我的钱包和外部收支应直接作为一级分组',
+    );
     final groupLabel = tester.widget<Text>(find.text('账号'));
     expect(groupLabel.style?.fontSize, 11);
     expect(groupLabel.style?.fontWeight, FontWeight.w500);
@@ -115,6 +132,31 @@ void main() {
       navTop('qualification'),
       greaterThan(navTop('billing')),
       reason: '资质管理应位于业务分组内',
+    );
+    expect(
+      navTop('myBalance'),
+      lessThan(navTop('balanceLedger')),
+      reason: '我的钱包应按我的余额、余额流水排列',
+    );
+    expect(
+      navTop('balanceLedger'),
+      lessThan(navTop('recharge')),
+      reason: '外部收支应位于我的钱包之后',
+    );
+    expect(
+      navTop('recharge'),
+      lessThan(navTop('rechargeBilling')),
+      reason: '外部收支应依次展示支付申请、支付账单',
+    );
+    expect(
+      navTop('receiptApply'),
+      lessThan(navTop('receiptBilling')),
+      reason: '外部收支应依次展示收款申请、收款账单',
+    );
+    expect(
+      navTop('receiptBilling'),
+      lessThan(navTop('cardWallet')),
+      reason: '卡包管理应位于收款账单下方',
     );
     expect(
       navTop('team'),
@@ -155,6 +197,10 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-profile')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-profile')));
     await tester.pumpAndSettle();
     expect(find.text('个人档案'), findsWidgets);
@@ -168,6 +214,10 @@ void main() {
     expect(find.text('新增资质'), findsOneWidget);
     expect(find.text('Growth Partner Ltd.'), findsOneWidget);
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-market')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
     expect(find.text('应用市场'), findsWidgets);
@@ -193,6 +243,10 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-market')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '申请订阅').first);
@@ -266,6 +320,10 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-market')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '申请订阅').first);
@@ -366,6 +424,10 @@ void main() {
   testWidgets('侧栏悬停只加深图标文字，选中项保持主色容器', (tester) async {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-tasks')),
+    );
+    await tester.pumpAndSettle();
 
     Color? backgroundOf(String section) {
       final item = find.byKey(ValueKey('business-nav-$section'));
@@ -443,6 +505,10 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-theme')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-theme')));
     await tester.pumpAndSettle();
 
@@ -470,7 +536,15 @@ void main() {
       ThemeMode.dark,
     );
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-profile')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-profile')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-theme')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-theme')));
     await tester.pumpAndSettle();

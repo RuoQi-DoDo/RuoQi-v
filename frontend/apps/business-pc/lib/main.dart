@@ -97,9 +97,46 @@ class _BusinessAppState extends State<BusinessApp> {
               builder: (context, _) =>
                   _buildHome(context, BusinessConsoleSection.participation),
             ),
+            GoRoute(
+              path: 'invoice-apply',
+              redirect: (_, _) => '/business/invoice-records?tab=apply',
+            ),
+            GoRoute(
+              path: 'refund-management',
+              redirect: (_, _) => '/business/receipt-billing',
+            ),
+            GoRoute(
+              path: 'refund-apply',
+              redirect: (_, _) => '/business/receipt-billing',
+            ),
+            GoRoute(
+              path: 'refund-billing',
+              redirect: (_, _) => '/business/receipt-billing',
+            ),
+            GoRoute(
+              path: 'receipt-billing',
+              redirect: (_, state) =>
+                  state.uri.queryParameters.containsKey('apply')
+                  ? '/business/receipt-billing'
+                  : null,
+              builder: (context, _) =>
+                  _buildHome(context, BusinessConsoleSection.receiptBilling),
+            ),
+            GoRoute(
+              path: 'invoice-records',
+              builder: (context, state) => _buildHome(
+                context,
+                BusinessConsoleSection.invoiceRecords,
+                invoiceInitialTab: state.uri.queryParameters['tab'] == 'apply'
+                    ? InvoiceCenterTab.apply
+                    : InvoiceCenterTab.records,
+              ),
+            ),
             for (final section in BusinessConsoleSection.values)
               if (section != BusinessConsoleSection.participation &&
-                  section != BusinessConsoleSection.team)
+                  section != BusinessConsoleSection.team &&
+                  section != BusinessConsoleSection.invoiceRecords &&
+                  section != BusinessConsoleSection.receiptBilling)
                 GoRoute(
                   path: _sectionSegment(section),
                   builder: (context, _) => _buildHome(context, section),
@@ -216,7 +253,11 @@ class _BusinessAppState extends State<BusinessApp> {
     _applyDataSource(_dataSource, force: true);
   }
 
-  Widget _buildHome(BuildContext context, BusinessConsoleSection section) {
+  Widget _buildHome(
+    BuildContext context,
+    BusinessConsoleSection section, {
+    InvoiceCenterTab invoiceInitialTab = InvoiceCenterTab.records,
+  }) {
     return ValueListenableBuilder<(ThemeMode, Color)>(
       valueListenable: _appearance,
       builder: (context, appearance, _) {
@@ -237,6 +278,7 @@ class _BusinessAppState extends State<BusinessApp> {
           onThemeModeChanged: _setThemeMode,
           accent: accent,
           onAccentChanged: _setAccent,
+          invoiceInitialTab: invoiceInitialTab,
         );
       },
     );

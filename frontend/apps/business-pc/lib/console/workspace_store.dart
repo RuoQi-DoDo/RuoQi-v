@@ -215,9 +215,13 @@ class BusinessConsoleStore extends ChangeNotifier {
     AccessCredentialStore? credentialStore,
     QualificationStore? qualificationStore,
     ConsoleActivityStore? activityStore,
+    BillingInvoiceStore? billingStore,
+    CardWalletStore? cardWalletStore,
   }) : credentialStore = credentialStore ?? AccessCredentialStore.shared,
        qualificationStore = qualificationStore ?? QualificationStore.shared,
        activityStore = activityStore ?? ConsoleActivityStore.shared,
+       billingStore = billingStore ?? BillingInvoiceStore.shared,
+       cardWalletStore = cardWalletStore ?? CardWalletStore.shared,
        applications = List.of(_initialApplications),
        subscriptions = List.of(_initialSubscriptions),
        invoices = List.of(_initialInvoices),
@@ -229,6 +233,8 @@ class BusinessConsoleStore extends ChangeNotifier {
   final AccessCredentialStore credentialStore;
   final QualificationStore qualificationStore;
   final ConsoleActivityStore activityStore;
+  final BillingInvoiceStore billingStore;
+  final CardWalletStore cardWalletStore;
   final List<BusinessApplicationRecord> applications;
   final List<BusinessSubscriptionRecord> subscriptions;
   final List<BusinessInvoiceRecord> invoices;
