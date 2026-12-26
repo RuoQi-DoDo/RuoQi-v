@@ -88,11 +88,23 @@ void main() {
     expect(find.text('令牌规则'), findsWidgets);
     expect(find.text('客户规则'), findsWidgets);
     expect(find.text('订阅规则'), findsWidgets);
+    expect(find.text('收款账单'), findsWidgets);
+    expect(find.text('到账确认'), findsWidgets);
+    expect(find.text('付款账单'), findsWidgets);
+    expect(find.text('付款审核'), findsWidgets);
+    expect(find.text('退款管理'), findsNothing);
+    expect(find.text('客户余额'), findsWidgets);
+    expect(find.text('开票审核'), findsWidgets);
+    expect(find.text('开票记录'), findsWidgets);
+    expect(find.text('收款策略'), findsWidgets);
+    expect(find.text('退款策略'), findsNothing);
+    expect(find.text('付款策略'), findsWidgets);
+    expect(find.text('开票策略'), findsWidgets);
     expect(find.text('资质规则'), findsWidgets);
     expect(find.text('应用入驻审核'), findsNothing);
 
     // 商业运营范围下按模块筛选
-    await tester.tap(find.widgetWithText(ChoiceChip, '协作'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '协作管理'));
     await tester.pumpAndSettle();
     expect(find.text('任务'), findsWidgets);
     expect(find.text('动态'), findsWidgets);
@@ -108,7 +120,31 @@ void main() {
     expect(find.text('应用入驻审核'), findsNothing);
     expect(find.text('应用列表'), findsNothing);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, '客户'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '财务管理'));
+    await tester.pumpAndSettle();
+    expect(find.text('收款账单'), findsWidgets);
+    expect(find.text('到账确认'), findsWidgets);
+    expect(find.text('付款账单'), findsWidgets);
+    expect(find.text('付款审核'), findsWidgets);
+    expect(find.text('退款管理'), findsNothing);
+    expect(find.text('客户余额'), findsWidgets);
+    expect(find.text('收款策略'), findsWidgets);
+    expect(find.text('退款策略'), findsNothing);
+    expect(find.text('付款策略'), findsWidgets);
+    expect(find.text('开票审核'), findsNothing);
+    expect(find.text('开票记录'), findsNothing);
+    expect(find.text('开票策略'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '发票管理'));
+    await tester.pumpAndSettle();
+    expect(find.text('申请开票'), findsNothing);
+    expect(find.text('开票审核'), findsWidgets);
+    expect(find.text('开票记录'), findsWidgets);
+    expect(find.text('开票策略'), findsWidgets);
+    expect(find.text('收款账单'), findsNothing);
+    expect(find.text('退款管理'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, '客户管理'));
     await tester.pumpAndSettle();
     expect(find.text('客户列表'), findsWidgets);
     expect(find.text('订阅列表'), findsNothing);

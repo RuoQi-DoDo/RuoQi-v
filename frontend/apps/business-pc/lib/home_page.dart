@@ -7,6 +7,13 @@ import 'console/account_pages.dart';
 import 'console/billing/billing_page.dart';
 import 'console/catalog/data/console_catalog.dart';
 import 'console/catalog/models/console_entry.dart';
+import 'console/finance/card_wallet_page.dart';
+import 'console/finance/invoice_records_page.dart';
+import 'console/finance/my_balance_page.dart';
+import 'console/finance/recharge_page.dart';
+import 'console/finance/recharge_bills_page.dart';
+import 'console/finance/receipt_bills_page.dart';
+import 'console/finance/receipt_apply_page.dart';
 import 'console/market/market_page.dart';
 import 'console/participation.dart';
 import 'console/shell/business_top_bar.dart';
@@ -31,6 +38,7 @@ class HomePage extends StatefulWidget {
     this.accent = defaultAccentColor,
     this.onAccentChanged,
     this.consoleStore,
+    this.invoiceInitialTab = InvoiceCenterTab.records,
   });
 
   final BusinessConsoleSection section;
@@ -42,6 +50,7 @@ class HomePage extends StatefulWidget {
   final Color accent;
   final ValueChanged<Color>? onAccentChanged;
   final BusinessConsoleStore? consoleStore;
+  final InvoiceCenterTab invoiceInitialTab;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -116,6 +125,7 @@ class _HomePageState extends State<HomePage> {
                 onOpenMarket: () =>
                     _selectSection(BusinessConsoleSection.market),
                 consoleStore: _consoleStore,
+                invoiceInitialTab: widget.invoiceInitialTab,
               ),
             ),
           ),
@@ -134,6 +144,33 @@ enum BusinessConsoleSection {
   activity('activity', label: '动态', icon: Icons.notifications_none_rounded),
   team('team', label: '团队', icon: Icons.groups_outlined),
   billing('billing', label: '订阅计费', icon: Icons.receipt_long_outlined),
+  recharge('recharge', label: '付款申请', icon: Icons.add_card_outlined),
+  rechargeBilling(
+    'recharge-billing',
+    label: '付款账单',
+    icon: Icons.receipt_outlined,
+  ),
+  receiptBilling(
+    'receipt-billing',
+    label: '收款账单',
+    icon: Icons.account_balance_wallet_outlined,
+  ),
+  myBalance('my-balance', label: '我的余额', icon: Icons.account_balance_outlined),
+  cardWallet(
+    'card-wallet',
+    label: '卡包管理',
+    icon: Icons.account_balance_wallet_outlined,
+  ),
+  receiptApply(
+    'receipt-apply',
+    label: '收款申请',
+    icon: Icons.currency_exchange_rounded,
+  ),
+  invoiceRecords(
+    'invoice-records',
+    label: '开票记录',
+    icon: Icons.description_outlined,
+  ),
   localization('localization', label: '本土化', icon: Icons.language_rounded),
   keys('keys', label: '密钥', icon: Icons.vpn_key_outlined),
   mfa('mfa', label: '多因素', icon: Icons.security_outlined),
@@ -167,6 +204,15 @@ const _sidebarGroups = [
     BusinessConsoleSection.billing,
     BusinessConsoleSection.qualification,
   ]),
+  _SidebarGroup('财务', [
+    BusinessConsoleSection.myBalance,
+    BusinessConsoleSection.recharge,
+    BusinessConsoleSection.rechargeBilling,
+    BusinessConsoleSection.receiptApply,
+    BusinessConsoleSection.receiptBilling,
+    BusinessConsoleSection.cardWallet,
+  ]),
+  _SidebarGroup('发票', [BusinessConsoleSection.invoiceRecords]),
   _SidebarGroup('协作', [
     BusinessConsoleSection.team,
     BusinessConsoleSection.tasks,
@@ -197,6 +243,7 @@ class _ConsoleContent extends StatelessWidget {
     this.onOpenBilling,
     this.onOpenMarket,
     required this.consoleStore,
+    required this.invoiceInitialTab,
   });
 
   final BusinessConsoleSection section;
@@ -209,6 +256,7 @@ class _ConsoleContent extends StatelessWidget {
   final VoidCallback? onOpenBilling;
   final VoidCallback? onOpenMarket;
   final BusinessConsoleStore consoleStore;
+  final InvoiceCenterTab invoiceInitialTab;
 
   @override
   Widget build(BuildContext context) {
@@ -229,6 +277,28 @@ class _ConsoleContent extends StatelessWidget {
         onOpenMarket: onOpenMarket,
       ),
       BusinessConsoleSection.billing => BillingPage(consoleStore: consoleStore),
+      BusinessConsoleSection.recharge => PaymentApplyPage(
+        billingStore: consoleStore.billingStore,
+      ),
+      BusinessConsoleSection.rechargeBilling => RechargeBillsPage(
+        billingStore: consoleStore.billingStore,
+      ),
+      BusinessConsoleSection.receiptBilling => ReceiptBillsPage(
+        billingStore: consoleStore.billingStore,
+      ),
+      BusinessConsoleSection.myBalance => MyBalancePage(
+        billingStore: consoleStore.billingStore,
+      ),
+      BusinessConsoleSection.cardWallet => CardWalletPage(
+        store: consoleStore.cardWalletStore,
+      ),
+      BusinessConsoleSection.receiptApply => ReceiptApplyPage(
+        billingStore: consoleStore.billingStore,
+      ),
+      BusinessConsoleSection.invoiceRecords => InvoiceRecordsPage(
+        billingStore: consoleStore.billingStore,
+        initialTab: invoiceInitialTab,
+      ),
       BusinessConsoleSection.localization => const LocalizationPage(),
       BusinessConsoleSection.keys => KeysPage(
         credentialStore: consoleStore.credentialStore,
@@ -281,49 +351,60 @@ class _AccountSidebar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(top: 4, bottom: 12),
-              children: [
-                _SidebarItem(
-                  key: ValueKey(
-                    'business-nav-${BusinessConsoleSection.participation.name}',
-                  ),
-                  section: BusinessConsoleSection.participation,
-                  selected: selected == BusinessConsoleSection.participation,
-                  count: businessConsoleApps.length,
-                  onTap: () => onSelected(BusinessConsoleSection.participation),
-                ),
-                for (final (groupIndex, group) in _sidebarGroups.indexed) ...[
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      groupIndex == 0 ? 4 : 10,
-                      16,
-                      2,
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(context)
+                  .copyWith(scrollbars: false),
+              child: SingleChildScrollView(
+                key: const ValueKey('business-sidebar-scroll'),
+                padding: const EdgeInsets.only(top: 4, bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SidebarItem(
+                      key: ValueKey(
+                        'business-nav-${BusinessConsoleSection.participation.name}',
+                      ),
+                      section: BusinessConsoleSection.participation,
+                      selected:
+                          selected == BusinessConsoleSection.participation,
+                      count: businessConsoleApps.length,
+                      onTap: () =>
+                          onSelected(BusinessConsoleSection.participation),
                     ),
-                    child: Text(
-                      group.label,
-                      style: zh(
-                        theme.textTheme.labelSmall!.copyWith(
-                          color: groupColor,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                    for (final (groupIndex, group)
+                        in _sidebarGroups.indexed) ...[
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          20,
+                          groupIndex == 0 ? 4 : 10,
+                          16,
+                          2,
+                        ),
+                        child: Text(
+                          group.label,
+                          style: zh(
+                            theme.textTheme.labelSmall!.copyWith(
+                              color: groupColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  for (final section in group.sections)
-                    _SidebarItem(
-                      key: ValueKey('business-nav-${section.name}'),
-                      section: section,
-                      selected: section == selected,
-                      count: section == BusinessConsoleSection.participation
-                          ? businessConsoleApps.length
-                          : null,
-                      onTap: () => onSelected(section),
-                    ),
-                ],
-              ],
+                      for (final section in group.sections)
+                        _SidebarItem(
+                          key: ValueKey('business-nav-${section.name}'),
+                          section: section,
+                          selected: section == selected,
+                          count: section == BusinessConsoleSection.participation
+                              ? businessConsoleApps.length
+                              : null,
+                          onTap: () => onSelected(section),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ],

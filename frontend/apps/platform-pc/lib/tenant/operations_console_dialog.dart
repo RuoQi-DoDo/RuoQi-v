@@ -41,9 +41,20 @@ class OperationsConsoleDialog {
 
 OperationsNavItem? operationsNavItemById(String? id) {
   // 原“应用入驻审核”已并入“订阅与计费-订阅审核”，保留旧地址兼容跳转。
-  final resolvedId = id == 'application-review'
-      ? 'subscription-open-audit'
-      : id;
+  // 原“申请开票”已并入“开票”的申请开票子视图，保留旧地址兼容跳转。
+  // 原“支付规则”拆分为收款 / 付款策略，退款策略并入付款策略。
+  // 退款已作为付款账单 / 付款审核的业务类型，旧退款菜单地址兼容跳转。
+  final resolvedId = switch (id) {
+    'application-review' => 'subscription-open-audit',
+    'invoice-apply' => 'invoice-records',
+    'refund-management' => 'payout-billing',
+    'refund-billing' => 'payout-billing',
+    'refund-review' => 'payout-review',
+    'receipt-review' => 'receipt-confirmation',
+    'payment-rules' => 'collection-rules',
+    'refund-rules' => 'payout-rules',
+    _ => id,
+  };
   for (final section in operationsNavSections) {
     for (final item in section.items) {
       if (item.id == resolvedId) return item;
@@ -104,12 +115,18 @@ class _OperationsConsoleRoutePageState
 
   @override
   Widget build(BuildContext context) {
+    final legacyInvoiceApply = widget.selectedId == 'invoice-apply';
+    final legacyRefundApply = widget.selectedId == 'refund-management';
     final selected =
         operationsNavItemById(widget.selectedId) ??
         operationsNavSections.first.items.first;
     final data = OperationsConsoleData(
       reviewStore: _reviewStore,
       operationsStore: _operationsStore,
+      invoiceInitialTab: legacyInvoiceApply
+          ? InvoiceCenterTab.apply
+          : InvoiceCenterTab.records,
+      refundInitialApply: legacyRefundApply,
     );
     return Dialog(
       insetPadding: EdgeInsets.zero,

@@ -88,13 +88,13 @@ void main() {
     expect(find.text('开户审核').hitTestable(), findsWidgets);
 
     // 折叠 客户 板块：页面项隐藏
-    await tester.tap(find.text('客户').hitTestable().first);
+    await tester.tap(find.text('客户管理').hitTestable().first);
     await tester.pumpAndSettle();
     expect(find.text('客户列表').hitTestable(), findsNothing);
     expect(find.text('开户审核').hitTestable(), findsNothing);
 
     // 再次点击展开：页面项恢复可见
-    await tester.tap(find.text('客户').hitTestable().first);
+    await tester.tap(find.text('客户管理').hitTestable().first);
     await tester.pumpAndSettle();
     expect(find.text('客户列表').hitTestable(), findsWidgets);
     expect(find.text('开户审核').hitTestable(), findsWidgets);
@@ -128,7 +128,7 @@ void main() {
     await openDialog(tester);
 
     expect(inSidebar('客户规则'), findsOneWidget);
-    await tester.tap(inSidebar('客户').first);
+    await tester.tap(inSidebar('客户管理').first);
     await tester.pumpAndSettle();
 
     await tester.tap(inSidebar('订阅与计费').first);
@@ -155,7 +155,7 @@ void main() {
     await tester.tap(inSidebar('资质管理').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(inSidebar('API授权').first);
+    await tester.tap(inSidebar('密钥管理').first);
     await tester.pumpAndSettle();
     expect(inSidebar('令牌列表'), findsOneWidget);
     expect(inSidebar('令牌审核'), findsOneWidget);
@@ -167,7 +167,7 @@ void main() {
   testWidgets('协作分组任务与动态使用共享状态并即时联动', (tester) async {
     await openDialog(tester);
 
-    await tester.tap(inSidebar('协作').first);
+    await tester.tap(inSidebar('协作管理').first);
     await tester.pumpAndSettle();
     expect(inSidebar('任务'), findsOneWidget);
     expect(inSidebar('动态'), findsOneWidget);

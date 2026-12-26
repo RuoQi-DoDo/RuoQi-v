@@ -1,0 +1,717 @@
+import 'package:common/common.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  const tenant = '星云科技有限公司';
+  const otherTenant = '蓝海贸易有限公司';
+
+  BillingInvoiceStore createStore({
+    ConsoleActivityStore? activityStore,
+    DateTime? now,
+  }) {
+    return BillingInvoiceStore(
+      activityStore: activityStore,
+      clock: () => now ?? DateTime(2026, 12, 25, 10, 20, 30),
+    );
+  }
+
+  test('账单按租户隔离，可开票金额按充值 / 消耗口径计算', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    expect(
+      store
+          .billsFor(tenantName: tenant, kind: RechargeBillKind.recharge)
+          .length,
+      13,
+    );
+    expect(
+      store.billsFor(tenantName: tenant, kind: RechargeBillKind.gift).length,
+      3,
+    );
+    expect(
+      store
+          .billsFor(tenantName: tenant, kind: RechargeBillKind.subscription)
+          .length,
+      2,
+    );
+    expect(
+      store.billsFor(tenantName: tenant, kind: RechargeBillKind.deposit).length,
+      1,
+    );
+    expect(store.rechargeTotal(tenant), 2795);
+    expect(store.giftTotal(tenant), 150);
+    expect(store.depositBalance(tenant), 1000);
+    expect(store.salesSettlementBalance(tenant), 1800);
+    expect(store.promotionIncomeBalance(tenant), 200);
+    expect(store.consumedTotal(tenant), 1500);
+    expect(store.invoicedTotal(tenant), 820);
+    expect(store.accountBalance(tenant), 3625);
+    expect(store.availableRechargeAmount(tenant), 1975);
+    expect(store.availableConsumptionAmount(tenant), 680);
+    expect(store.settlementBillsFor(tenantName: tenant).length, 3);
+    expect(
+      store.settlementBillsFor(tenantName: tenant).first.id,
+      'ST202612240001',
+    );
+    expect(store.settlementBillsFor(tenantName: otherTenant).length, 2);
+
+    final otherBills = store.billsFor(tenantName: otherTenant);
+    expect(otherBills, isNotEmpty);
+    expect(otherBills.every((bill) => bill.tenantName == otherTenant), isTrue);
+    expect(store.availableRechargeAmount(otherTenant), 1000);
+  });
+
+  test('提交开票申请后待审核、占用额度并写入租户动态', () {
+    final activityStore = ConsoleActivityStore(initial: const []);
+    final store = createStore(activityStore: activityStore);
+    addTearDown(store.dispose);
+
+    final record = store.applyInvoice(
+      const InvoiceApplicationDraft(
+        tenantName: tenant,
+        mode: InvoiceApplicationMode.recharge,
+        amount: 100,
+        email: 'finance@example.com',
+        titleType: InvoiceTitleType.company,
+        invoiceType: InvoiceType.general,
+        title: '测试企业有限公司',
+        taxpayerId: '91440300MA5F8Q2K9X',
+        remark: '合同编号：HT-2026-001',
+      ),
+    );
+
+    expect(record.status, InvoiceStatus.pending);
+    expect(record.appliedAt, '2026-12-25 10:20:30');
+    expect(record.id, startsWith('26332026'));
+    expect(record.remark, '合同编号：HT-2026-001');
+    expect(store.availableRechargeAmount(tenant), 1875);
+    expect(store.invoicesFor(tenantName: tenant).first.id, record.id);
+    expect(activityStore.entries.first.tenantName, tenant);
+    expect(activityStore.entries.first.title, '提交开票申请');
+    expect(
+      () => store.applyInvoice(
+        const InvoiceApplicationDraft(
+          tenantName: tenant,
+          mode: InvoiceApplicationMode.recharge,
+          amount: 5000,
+          email: 'finance@example.com',
+          titleType: InvoiceTitleType.company,
+          invoiceType: InvoiceType.general,
+          title: '测试企业有限公司',
+          taxpayerId: '91440300MA5F8Q2K9X',
+        ),
+      ),
+      throwsStateError,
+    );
+  });
+
+  test('在线充值遵循收款策略并生成充值账单', () {
+    final activityStore = ConsoleActivityStore(initial: const []);
+    final store = createStore(activityStore: activityStore);
+    addTearDown(store.dispose);
+
+    expect(store.paymentRules.minRechargeAmount, 10);
+    store.updatePaymentRules(
+      store.paymentRules.copyWith(
+        collectionMethodRules: const {
+          '微信': CollectionMethodRuleConfig(
+            useGlobalStrategy: false,
+            minRechargeAmount: 50,
+            maxRechargeAmount: 500,
+          ),
+          '对公转账': CollectionMethodRuleConfig(
+            useGlobalStrategy: false,
+            minRechargeAmount: 200,
+            maxRechargeAmount: 5000,
+          ),
+        },
+      ),
+    );
+    expect(
+      store.paymentRules.effectiveCollectionRuleFor('微信').minRechargeAmount,
+      50,
+    );
+    expect(
+      store.paymentRules.effectiveCollectionRuleFor('支付宝').minRechargeAmount,
+      store.paymentRules.minRechargeAmount,
+    );
+    expect(
+      () => store.submitRecharge(tenantName: tenant, amount: 5, method: '微信'),
+      throwsStateError,
+    );
+    expect(
+      () => store.submitRecharge(tenantName: tenant, amount: 40, method: '微信'),
+      throwsStateError,
+    );
+    expect(
+      () =>
+          store.submitRecharge(tenantName: tenant, amount: 100, method: '对公转账'),
+      throwsStateError,
+    );
+
+    final bill = store.submitRecharge(
+      tenantName: tenant,
+      amount: 100,
+      method: '微信',
+    );
+    expect(bill.id, startsWith('RC2026'));
+    expect(bill.kind, RechargeBillKind.recharge);
+    expect(bill.amount, 100);
+    expect(bill.status, RechargeBillStatus.success);
+    expect(store.billsFor(tenantName: tenant).first.id, bill.id);
+    expect(store.rechargeTotal(tenant), 2895);
+    expect(store.availableRechargeAmount(tenant), 2075);
+    expect(activityStore.entries.first.title, '账户充值');
+  });
+
+  test('批量支付待付款申请后转为成功并进入付款账单', () {
+    final activityStore = ConsoleActivityStore(initial: const []);
+    final store = createStore(activityStore: activityStore);
+    addTearDown(store.dispose);
+    const ids = [
+      '1797800000001SubscriptionXingYunPayable',
+      '1797800000002DepositXingYunPayable',
+    ];
+
+    expect(store.payPayableBills(ids), 2);
+    for (final id in ids) {
+      final bill = store.orders.firstWhere((item) => item.id == id);
+      expect(bill.status, RechargeBillStatus.success);
+      expect(bill.applicationName, '租户空间');
+      expect(bill.reviewedAt, '2026-12-25 10:20:30');
+    }
+    expect(activityStore.entries.first.title, '批量发起付款');
+    expect(activityStore.entries.first.description, '2 笔 · 合计 ¥ 1299 · 余额支付');
+    expect(store.balanceDeduction(tenant), 1299);
+    expect(store.accountBalance(tenant), 2326);
+    expect(() => store.payPayableBills(ids), throwsStateError);
+  });
+
+  test('对公转账提交后待确认到账，确认前不计入余额', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    expect(
+      () => store.submitBankTransfer(
+        tenantName: tenant,
+        amount: 200,
+        payerName: '',
+        bankSerial: 'CMB001',
+      ),
+      throwsArgumentError,
+    );
+    final bill = store.submitBankTransfer(
+      tenantName: tenant,
+      amount: 200,
+      payerName: tenant,
+      bankSerial: 'CMB202612250001',
+      remark: '项目充值',
+    );
+    expect(bill.id, startsWith('BT2026'));
+    expect(bill.status, RechargeBillStatus.pending);
+    expect(bill.method, '对公转账');
+    expect(bill.payerName, tenant);
+    expect(bill.bankSerial, 'CMB202612250001');
+    expect(bill.remark, '项目充值');
+    expect(store.rechargeTotal(tenant), 2795);
+    expect(store.accountBalance(tenant), 3625);
+
+    store.approveRechargeBill(bill.id, note: '银行流水核对一致');
+    expect(store.rechargeTotal(tenant), 2995);
+    expect(store.accountBalance(tenant), 3825);
+  });
+
+  test('收款与付款审核通过、驳回并更新账单状态', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    const approvedReceiptId = '1798000000001BlueSeaReceiptReview';
+    final blueSeaBefore = store.rechargeTotal(otherTenant);
+    store.approveRechargeBill(approvedReceiptId, note: '凭证清晰');
+    final approvedReceipt = store.orders.firstWhere(
+      (bill) => bill.id == approvedReceiptId,
+    );
+    expect(approvedReceipt.status, RechargeBillStatus.success);
+    expect(approvedReceipt.reviewNote, '凭证清晰');
+    expect(approvedReceipt.reviewedAt, '2026-12-25 10:20:30');
+    expect(store.rechargeTotal(otherTenant), blueSeaBefore + 500);
+
+    const rejectedReceiptId = '1798000000002HengXinReceiptReview';
+    store.rejectRechargeBill(rejectedReceiptId, reason: '汇款凭证缺失');
+    final rejectedReceipt = store.orders.firstWhere(
+      (bill) => bill.id == rejectedReceiptId,
+    );
+    expect(rejectedReceipt.status, RechargeBillStatus.cancelled);
+    expect(rejectedReceipt.reviewNote, '汇款凭证缺失');
+
+    const approvedPayoutId = 'ST202612240001';
+    store.approveSettlementBill(approvedPayoutId, note: '核对无误');
+    final approvedPayout = store.settlementBills.firstWhere(
+      (bill) => bill.id == approvedPayoutId,
+    );
+    expect(approvedPayout.status, SettlementBillStatus.success);
+    expect(approvedPayout.reviewNote, '核对无误');
+
+    const rejectedPayoutId = 'ST202612250006';
+    store.rejectSettlementBill(rejectedPayoutId, reason: '收款账户异常');
+    final rejectedPayout = store.settlementBills.firstWhere(
+      (bill) => bill.id == rejectedPayoutId,
+    );
+    expect(rejectedPayout.status, SettlementBillStatus.cancelled);
+    expect(rejectedPayout.reviewNote, '收款账户异常');
+  });
+
+  test('租户收款申请按付款类型策略校验并进入平台审核', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+    store.updatePaymentRules(
+      store.paymentRules.copyWith(
+        payoutMethods: {'微信'},
+        payoutMethodRules: const {
+          '微信': PayoutMethodRuleConfig(
+            useGlobalStrategy: false,
+            payoutCycle: 'T+7',
+            minPayoutAmount: 500,
+            autoPayout: true,
+          ),
+        },
+      ),
+    );
+
+    expect(
+      () => store.requestSettlement(
+        tenantName: tenant,
+        amount: 100,
+        method: '微信',
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => store.requestSettlement(
+        tenantName: tenant,
+        amount: 600,
+        method: '银行转账',
+      ),
+      throwsStateError,
+    );
+
+    final bill = store.requestSettlement(
+      tenantName: tenant,
+      amount: 600,
+      method: '微信',
+      remark: '  12月服务结算  ',
+    );
+    expect(bill.id, startsWith('ST2026'));
+    expect(bill.status, SettlementBillStatus.processing);
+    expect(bill.cycle, 'T+7');
+    expect(bill.remark, '12月服务结算');
+    expect(store.settlementBills.first.id, bill.id);
+
+    store.approveSettlementBill(bill.id);
+    expect(
+      store.settlementBills.firstWhere((item) => item.id == bill.id).status,
+      SettlementBillStatus.success,
+    );
+  });
+
+  test('个人抬头不保存税号，企业抬头可复用租户最近保存的信息', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    final saved = store.savedCompanyTitleRecords(tenant);
+    expect(saved.map((record) => record.title), ['星云科技有限公司', '深圳市禾元供应链管理有限公司']);
+    expect(saved.first.taxpayerId, '91440300MA5G2T7C1M');
+    expect(store.savedCompanyTitleRecords(otherTenant).first.title, '蓝海贸易有限公司');
+
+    final record = store.applyInvoice(
+      const InvoiceApplicationDraft(
+        tenantName: tenant,
+        mode: InvoiceApplicationMode.recharge,
+        amount: 20,
+        email: 'personal@example.com',
+        titleType: InvoiceTitleType.individual,
+        invoiceType: InvoiceType.general,
+        title: '个人',
+        taxpayerId: '91440300MA5F8Q2K9X',
+        remark: '  报销凭证  ',
+      ),
+    );
+
+    expect(record.titleType, InvoiceTitleType.individual);
+    expect(record.taxpayerId, isEmpty);
+    expect(record.remark, '报销凭证');
+    expect(record.status, InvoiceStatus.pending);
+    expect(
+      () => store.applyInvoice(
+        const InvoiceApplicationDraft(
+          tenantName: tenant,
+          mode: InvoiceApplicationMode.recharge,
+          amount: 10,
+          email: 'invalid-email',
+          titleType: InvoiceTitleType.company,
+          invoiceType: InvoiceType.general,
+          title: '测试企业有限公司',
+          taxpayerId: '91440300MA5F8Q2K9X',
+        ),
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('作废发票与退款释放额度，且不影响其他租户', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    store.voidInvoice('26332000005095216561');
+    expect(store.invoicedTotal(tenant), 0);
+    expect(store.availableRechargeAmount(tenant), 2795);
+
+    store.refundBill('1797747247484SuZXppAwhBjZDuJ');
+    expect(
+      store
+          .billsFor(tenantName: tenant)
+          .firstWhere((bill) => bill.id == '1797747247484SuZXppAwhBjZDuJ')
+          .status,
+      RechargeBillStatus.refunded,
+    );
+    expect(store.rechargeTotal(tenant), 2745);
+    expect(store.availableRechargeAmount(tenant), 2745);
+    expect(store.availableRechargeAmount(otherTenant), 1000);
+  });
+
+  test('退款余额按未消耗且未开票余额计算，同一账号仅允许一笔处理中申请', () {
+    final activityStore = ConsoleActivityStore(initial: const []);
+    final store = createStore(activityStore: activityStore);
+    addTearDown(store.dispose);
+
+    expect(store.refundableAmount(tenant), 475);
+    expect(store.hasPendingRefund(tenant), isFalse);
+
+    final request = store.requestRefund(
+      tenantName: tenant,
+      reason: '  项目调整，不再使用平台  ',
+    );
+    expect(request.id, startsWith('RF2026'));
+    expect(request.amount, 475);
+    expect(request.actualAmount, 0);
+    expect(request.status, RefundRequestStatus.pending);
+    expect(request.reason, '项目调整，不再使用平台');
+    expect(store.refundableAmount(tenant), 0);
+    expect(store.hasPendingRefund(tenant), isTrue);
+    expect(store.refundRequestsFor(tenantName: tenant).first.id, request.id);
+    expect(store.refundRequestsFor(tenantName: otherTenant), isEmpty);
+    expect(activityStore.entries.first.title, '提交退款申请');
+    expect(() => store.requestRefund(tenantName: tenant), throwsStateError);
+
+    store.rejectRefundRequest(request.id, reason: '资料不完整');
+    expect(store.refundableAmount(tenant), 475);
+    expect(store.hasPendingRefund(tenant), isFalse);
+    expect(
+      store.refundRequests.firstWhere((item) => item.id == request.id).status,
+      RefundRequestStatus.rejected,
+    );
+    expect(
+      store.refundRequests
+          .firstWhere((item) => item.id == request.id)
+          .reviewNote,
+      '资料不完整',
+    );
+
+    final second = store.requestRefund(tenantName: tenant, amount: 200);
+    expect(second.amount, 200);
+    expect(store.refundableAmount(tenant), 275);
+    store.approveRefundRequest(second.id, note: '核对无误');
+    final approved = store.refundRequests.firstWhere(
+      (item) => item.id == second.id,
+    );
+    expect(approved.status, RefundRequestStatus.processing);
+    expect(approved.reviewNote, '核对无误');
+    expect(approved.reviewedAt, '2026-12-25 10:20:30');
+    store.completeRefundRequest(second.id, actualAmount: 198);
+    final completed = store.refundRequests.firstWhere(
+      (item) => item.id == second.id,
+    );
+    expect(completed.status, RefundRequestStatus.completed);
+    expect(completed.actualAmount, 198);
+  });
+
+  test('退款规则排除超期、对公汇款及超期 PayPal 订单', () {
+    final store = BillingInvoiceStore(
+      orders: const [
+        RechargeBill(
+          id: 'old-wechat',
+          tenantName: tenant,
+          kind: RechargeBillKind.recharge,
+          amount: 400,
+          status: RechargeBillStatus.success,
+          method: '微信',
+          createdAt: '2025-11-01 10:00:00',
+        ),
+        RechargeBill(
+          id: 'old-paypal',
+          tenantName: tenant,
+          kind: RechargeBillKind.recharge,
+          amount: 300,
+          status: RechargeBillStatus.success,
+          method: 'PayPal',
+          createdAt: '2026-05-01 10:00:00',
+        ),
+        RechargeBill(
+          id: 'corporate',
+          tenantName: tenant,
+          kind: RechargeBillKind.recharge,
+          amount: 200,
+          status: RechargeBillStatus.success,
+          method: '对公汇款',
+          createdAt: '2026-12-01 10:00:00',
+        ),
+        RechargeBill(
+          id: 'recent-wechat',
+          tenantName: tenant,
+          kind: RechargeBillKind.recharge,
+          amount: 100,
+          status: RechargeBillStatus.success,
+          method: '微信',
+          createdAt: '2026-12-20 10:00:00',
+        ),
+      ],
+      invoiceRecords: const [],
+      consumedAmounts: const {tenant: 0},
+      activityStore: ConsoleActivityStore(initial: const []),
+      clock: () => DateTime(2026, 12, 25, 10, 20, 30),
+    );
+    addTearDown(store.dispose);
+
+    expect(store.refundableBills.map((bill) => bill.id), ['recent-wechat']);
+    expect(store.refundableAmount(tenant), 100);
+  });
+
+  test('开票审核通过、驳回与完成开票的流转', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    final approved = store.applyInvoice(
+      const InvoiceApplicationDraft(
+        tenantName: tenant,
+        mode: InvoiceApplicationMode.recharge,
+        amount: 100,
+        email: 'finance@example.com',
+        titleType: InvoiceTitleType.company,
+        invoiceType: InvoiceType.general,
+        title: '测试企业有限公司',
+        taxpayerId: '91440300MA5F8Q2K9X',
+      ),
+    );
+    expect(approved.status, InvoiceStatus.pending);
+    store.approveInvoice(approved.id, note: '资料齐全');
+    var reviewed = store.invoiceRecords.firstWhere(
+      (record) => record.id == approved.id,
+    );
+    expect(reviewed.status, InvoiceStatus.processing);
+    expect(reviewed.reviewNote, '资料齐全');
+    expect(reviewed.reviewedAt, '2026-12-25 10:20:30');
+
+    store.completeInvoice(approved.id);
+    reviewed = store.invoiceRecords.firstWhere(
+      (record) => record.id == approved.id,
+    );
+    expect(reviewed.status, InvoiceStatus.completed);
+    expect(reviewed.canDownload, isTrue);
+
+    final rejected = store.applyInvoice(
+      const InvoiceApplicationDraft(
+        tenantName: tenant,
+        mode: InvoiceApplicationMode.recharge,
+        amount: 50,
+        email: 'finance@example.com',
+        titleType: InvoiceTitleType.company,
+        invoiceType: InvoiceType.general,
+        title: '测试企业有限公司',
+        taxpayerId: '91440300MA5F8Q2K9X',
+      ),
+    );
+    expect(rejected.status, InvoiceStatus.pending);
+    expect(
+      () => store.rejectInvoice(rejected.id, reason: '  '),
+      throwsArgumentError,
+    );
+    store.rejectInvoice(rejected.id, reason: '发票抬头不一致');
+    final rejectedRecord = store.invoiceRecords.firstWhere(
+      (record) => record.id == rejected.id,
+    );
+    expect(rejectedRecord.status, InvoiceStatus.rejected);
+    expect(rejectedRecord.reviewNote, '发票抬头不一致');
+    expect(store.invoicedTotal(tenant), 920);
+    expect(store.availableRechargeAmount(tenant), 1875);
+  });
+
+  test('开票策略限制可选类型，关闭审核后申请直接进入开票中', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    store.updateInvoiceRules(
+      store.invoiceRules.copyWith(
+        requireReview: false,
+        allowConsumptionMode: false,
+        allowPersonalTitle: false,
+        allowSpecialInvoice: false,
+      ),
+    );
+    expect(
+      () => store.applyInvoice(
+        const InvoiceApplicationDraft(
+          tenantName: tenant,
+          mode: InvoiceApplicationMode.consumption,
+          amount: 10,
+          email: 'finance@example.com',
+          titleType: InvoiceTitleType.company,
+          invoiceType: InvoiceType.general,
+          title: '测试企业有限公司',
+          taxpayerId: '91440300MA5F8Q2K9X',
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => store.applyInvoice(
+        const InvoiceApplicationDraft(
+          tenantName: tenant,
+          mode: InvoiceApplicationMode.recharge,
+          amount: 10,
+          email: 'finance@example.com',
+          titleType: InvoiceTitleType.individual,
+          invoiceType: InvoiceType.general,
+          title: '张三',
+          taxpayerId: '',
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => store.applyInvoice(
+        const InvoiceApplicationDraft(
+          tenantName: tenant,
+          mode: InvoiceApplicationMode.recharge,
+          amount: 10,
+          email: 'finance@example.com',
+          titleType: InvoiceTitleType.company,
+          invoiceType: InvoiceType.special,
+          title: '测试企业有限公司',
+          taxpayerId: '91440300MA5F8Q2K9X',
+        ),
+      ),
+      throwsArgumentError,
+    );
+
+    final record = store.applyInvoice(
+      const InvoiceApplicationDraft(
+        tenantName: tenant,
+        mode: InvoiceApplicationMode.recharge,
+        amount: 10,
+        email: 'finance@example.com',
+        titleType: InvoiceTitleType.company,
+        invoiceType: InvoiceType.general,
+        title: '测试企业有限公司',
+        taxpayerId: '91440300MA5F8Q2K9X',
+      ),
+    );
+    expect(record.status, InvoiceStatus.processing);
+    expect(record.reviewedAt, '2026-12-25 10:20:30');
+  });
+
+  test('支付规则关闭退款后不再允许退款', () {
+    final activityStore = ConsoleActivityStore(initial: const []);
+    final store = createStore(activityStore: activityStore);
+    addTearDown(store.dispose);
+    const billId = '1797747247484SuZXppAwhBjZDuJ';
+
+    store.updatePaymentRules(
+      store.paymentRules.copyWith(allowRefund: false, enabledMethods: {'微信'}),
+    );
+    expect(store.paymentRules.allowRefund, isFalse);
+    expect(store.paymentRules.enabledMethods, {'微信'});
+    expect(store.refundableBills, isEmpty);
+    expect(store.refundableAmount(tenant), 0);
+    store.refundBill(billId);
+    expect(
+      store
+          .billsFor(tenantName: tenant)
+          .firstWhere((bill) => bill.id == billId)
+          .status,
+      RechargeBillStatus.success,
+    );
+    expect(activityStore.entries.first.title, '更新支付规则');
+
+    store.updatePaymentRules(store.paymentRules.copyWith(allowRefund: true));
+    expect(store.refundableBills, isNotEmpty);
+    expect(store.refundableAmount(tenant), 475);
+    store.refundBill(billId);
+    expect(
+      store
+          .billsFor(tenantName: tenant)
+          .firstWhere((bill) => bill.id == billId)
+          .status,
+      RechargeBillStatus.refunded,
+    );
+  });
+
+  test('退款审核与付款策略配置生效', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+    store.updatePaymentRules(
+      store.paymentRules.copyWith(
+        requireRefundReview: false,
+        refundProcessingDays: 7,
+        payoutMethods: {'银行转账', '微信'},
+        payoutCycle: '月结',
+        minPayoutAmount: 500,
+        autoPayout: true,
+        payoutMethodRules: const {
+          '微信': PayoutMethodRuleConfig(
+            useGlobalStrategy: false,
+            payoutCycle: 'T+7',
+            minPayoutAmount: 50,
+            autoPayout: false,
+          ),
+        },
+      ),
+    );
+
+    expect(store.paymentRules.requireRefundReview, isFalse);
+    expect(store.paymentRules.refundProcessingDays, 7);
+    expect(store.paymentRules.payoutMethods, {'银行转账', '微信'});
+    expect(store.paymentRules.payoutCycle, '月结');
+    expect(store.paymentRules.minPayoutAmount, 500);
+    expect(store.paymentRules.autoPayout, isTrue);
+    expect(store.paymentRules.effectivePayoutRuleFor('银行转账').payoutCycle, '月结');
+    expect(store.paymentRules.effectivePayoutRuleFor('微信').payoutCycle, 'T+7');
+    expect(store.paymentRules.effectivePayoutRuleFor('微信').minPayoutAmount, 50);
+    expect(store.paymentRules.effectivePayoutRuleFor('微信').autoPayout, isFalse);
+
+    final request = store.requestRefund(tenantName: tenant, reason: '关闭审核');
+    expect(request.status, RefundRequestStatus.processing);
+    expect(store.hasPendingRefund(tenant), isTrue);
+  });
+
+  test('个人抬头不能开具增值税专用发票', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    expect(
+      () => store.applyInvoice(
+        const InvoiceApplicationDraft(
+          tenantName: tenant,
+          mode: InvoiceApplicationMode.recharge,
+          amount: 10,
+          email: 'finance@example.com',
+          titleType: InvoiceTitleType.individual,
+          invoiceType: InvoiceType.special,
+          title: '张三',
+          taxpayerId: '',
+        ),
+      ),
+      throwsArgumentError,
+    );
+  });
+}

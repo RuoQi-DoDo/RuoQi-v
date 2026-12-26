@@ -77,6 +77,13 @@ void main() {
       'activity',
       'team',
       'billing',
+      'recharge',
+      'rechargeBilling',
+      'receiptBilling',
+      'receiptApply',
+      'myBalance',
+      'cardWallet',
+      'invoiceRecords',
       'localization',
       'keys',
       'mfa',
@@ -92,7 +99,11 @@ void main() {
         reason: '应有 $section 账户菜单',
       );
     }
-    for (final group in ['业务', '协作', '账号', '个人', '发现']) {
+    expect(
+      find.byKey(const ValueKey('business-nav-invoiceApply')),
+      findsNothing,
+    );
+    for (final group in ['业务', '财务', '发票', '协作', '账号', '个人', '发现']) {
       expect(find.text(group), findsOneWidget, reason: '侧栏应有 $group 分组');
     }
     final groupLabel = tester.widget<Text>(find.text('账号'));
@@ -155,6 +166,10 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-profile')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-profile')));
     await tester.pumpAndSettle();
     expect(find.text('个人档案'), findsWidgets);
@@ -168,6 +183,10 @@ void main() {
     expect(find.text('新增资质'), findsOneWidget);
     expect(find.text('Growth Partner Ltd.'), findsOneWidget);
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-market')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
     expect(find.text('应用市场'), findsWidgets);
@@ -193,6 +212,10 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-market')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '申请订阅').first);
@@ -266,6 +289,10 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-market')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-market')));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, '申请订阅').first);
@@ -365,6 +392,10 @@ void main() {
 
   testWidgets('侧栏悬停只加深图标文字，选中项保持主色容器', (tester) async {
     await tester.pumpWidget(const BusinessApp());
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-tasks')),
+    );
     await tester.pumpAndSettle();
 
     Color? backgroundOf(String section) {
@@ -470,6 +501,10 @@ void main() {
       ThemeMode.dark,
     );
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-profile')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-profile')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-theme')));
