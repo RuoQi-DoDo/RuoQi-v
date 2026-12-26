@@ -53,6 +53,12 @@ class _MyBalancePageState extends State<MyBalancePage> {
         final balancePaymentDeduction = widget.billingStore.balanceDeduction(
           widget.tenantName,
         );
+        final reservedRefund = widget.billingStore.reservedRefundAmount(
+          widget.tenantName,
+        );
+        final completedRefund = widget.billingStore.completedRefundTotal(
+          widget.tenantName,
+        );
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
           child: Column(
@@ -60,7 +66,7 @@ class _MyBalancePageState extends State<MyBalancePage> {
             children: [
               AccountPageHeader(
                 title: '我的余额',
-                description: '查看当前账户的可用余额、充值、赠送、消耗、开票占用及可退款金额。',
+                description: '查看当前账户的可用余额、充值、赠送、消耗、开票占用、退款冻结及可退款金额。',
                 actions: [
                   AccountPrimaryButton(
                     key: const ValueKey('my-balance-recharge-open'),
@@ -79,7 +85,7 @@ class _MyBalancePageState extends State<MyBalancePage> {
                     label: '当前可用余额',
                     value: '¥ $balance',
                     valueKey: const ValueKey('my-balance-amount'),
-                    note: '充值 + 赠送 + 其他收入 - 消耗 - 开票占用 - 余额支付',
+                    note: '充值 + 赠送 + 其他收入 - 消耗 - 开票占用 - 余额支付 - 退款',
                     highlight: true,
                   ),
                   _BalanceMetricCard(
@@ -109,7 +115,8 @@ class _MyBalancePageState extends State<MyBalancePage> {
                   children: [
                     const AccountSectionTitle(
                       title: '余额构成',
-                      description: '余额会随充值、赠送、保证金、销售结算、推广收益、消耗、开票占用及退款到账实时更新。',
+                      description:
+                          '余额会随充值、赠送、保证金、销售结算、推广收益、消耗、开票占用、余额支付及退款冻结与到账实时更新。',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
                     const Divider(height: 1),
@@ -155,6 +162,20 @@ class _MyBalancePageState extends State<MyBalancePage> {
                         valueKey: const ValueKey(
                           'my-balance-detail-balance-paid',
                         ),
+                      ),
+                    if (reservedRefund > 0)
+                      _BalanceDetailRow(
+                        label: '退款冻结金额',
+                        value: '- ¥ $reservedRefund',
+                        valueKey: const ValueKey(
+                          'my-balance-detail-refund-reserved',
+                        ),
+                      ),
+                    if (completedRefund > 0)
+                      _BalanceDetailRow(
+                        label: '已退款金额',
+                        value: '- ¥ $completedRefund',
+                        valueKey: const ValueKey('my-balance-detail-refunded'),
                       ),
                     const Divider(height: 1),
                     _BalanceDetailRow(

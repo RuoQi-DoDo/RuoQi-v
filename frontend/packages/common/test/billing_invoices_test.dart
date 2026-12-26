@@ -62,6 +62,86 @@ void main() {
     expect(store.availableRechargeAmount(otherTenant), 1000);
   });
 
+  test('余额流水覆盖余额构成且流水净额与当前余额一致', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+
+    final entries = store.balanceLedgerFor(tenantName: tenant);
+    expect(entries, isNotEmpty);
+    expect(
+      entries.map((entry) => entry.businessType).toSet(),
+      containsAll({
+        BalanceLedgerBusinessType.recharge,
+        BalanceLedgerBusinessType.gift,
+        BalanceLedgerBusinessType.deposit,
+        BalanceLedgerBusinessType.salesSettlement,
+        BalanceLedgerBusinessType.promotionIncome,
+        BalanceLedgerBusinessType.invoiceOccupation,
+        BalanceLedgerBusinessType.consumption,
+      }),
+    );
+    expect(
+      entries.fold(0, (total, entry) => total + entry.signedAmount),
+      store.accountBalance(tenant),
+    );
+    expect(entries.first.balanceAfter, store.accountBalance(tenant));
+
+    final bill = store.submitRecharge(
+      tenantName: tenant,
+      amount: 100,
+      method: '微信',
+    );
+    final latest = store.balanceLedgerFor(tenantName: tenant).first;
+    expect(latest.businessType, BalanceLedgerBusinessType.recharge);
+    expect(latest.direction, BalanceLedgerDirection.income);
+    expect(latest.amount, 100);
+    expect(latest.balanceBefore, 3625);
+    expect(latest.balanceAfter, 3725);
+    expect(latest.relatedOrderId, bill.id);
+    expect(latest.channel, '微信');
+  });
+
+  test('余额支付逐笔写入支出流水，退款冻结和解冻保持余额一致', () {
+    final store = createStore();
+    addTearDown(store.dispose);
+    const ids = [
+      '1797800000001SubscriptionXingYunPayable',
+      '1797800000002DepositXingYunPayable',
+    ];
+
+    store.payPayableBills(ids);
+    final payments = store.balanceLedgerFor(
+      tenantName: tenant,
+      businessType: BalanceLedgerBusinessType.balancePayment,
+    );
+    expect(payments.length, 2);
+    expect(payments.first.balanceAfter, 2326);
+    expect(payments.last.balanceBefore, 3625);
+    expect(payments.fold(0, (total, entry) => total + entry.amount), 1299);
+
+    final refundStore = createStore();
+    addTearDown(refundStore.dispose);
+    final request = refundStore.requestRefund(
+      tenantName: tenant,
+      reason: '项目结束',
+    );
+    expect(refundStore.accountBalance(tenant), 3150);
+    expect(
+      refundStore.balanceLedgerFor(tenantName: tenant).first.direction,
+      BalanceLedgerDirection.freeze,
+    );
+
+    refundStore.approveRefundRequest(request.id);
+    refundStore.completeRefundRequest(request.id, actualAmount: 400);
+    expect(refundStore.accountBalance(tenant), 3225);
+    final ledger = refundStore.balanceLedgerFor(tenantName: tenant);
+    expect(ledger.first.businessType, BalanceLedgerBusinessType.refund);
+    expect(ledger.first.direction, BalanceLedgerDirection.expense);
+    expect(ledger.first.amount, 400);
+    expect(ledger.first.balanceAfter, 3225);
+    expect(ledger.fold(0, (total, entry) => total + entry.signedAmount), 3225);
+  });
+
   test('提交开票申请后待审核、占用额度并写入租户动态', () {
     final activityStore = ConsoleActivityStore(initial: const []);
     final store = createStore(activityStore: activityStore);

@@ -1,6 +1,7 @@
 import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ruoqi_business_pc/console/finance/balance_ledger_page.dart';
 import 'package:ruoqi_business_pc/console/finance/card_wallet_page.dart';
 import 'package:ruoqi_business_pc/console/finance/invoice_records_page.dart';
 import 'package:ruoqi_business_pc/console/finance/my_balance_page.dart';
@@ -31,7 +32,7 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('付款账单在同一表格展示充值、赠送与订阅类型', (tester) async {
+  testWidgets('支付账单在同一表格展示充值、赠送与订阅类型', (tester) async {
     useDesktopViewport(tester);
     final store = createStore();
     addTearDown(store.dispose);
@@ -39,7 +40,7 @@ void main() {
     await tester.pumpWidget(wrap(RechargeBillsPage(billingStore: store)));
     await tester.pumpAndSettle();
 
-    expect(find.text('付款账单'), findsOneWidget);
+    expect(find.text('支付账单'), findsOneWidget);
     expect(find.text('类型'), findsOneWidget);
     expect(find.text('付款编号'), findsOneWidget);
     expect(find.text('应用'), findsOneWidget);
@@ -50,10 +51,14 @@ void main() {
     expect(find.text('1797747247484SuZXppAwhBjZDuJ'), findsOneWidget);
     expect(find.text('1796901122401GiftWelcomeQmNc'), findsOneWidget);
     expect(find.text('1797900000001SubscriptionXingYunA1'), findsOneWidget);
+    expect(find.text('1797800000001SubscriptionXingYunPayable'), findsNothing);
+    expect(find.text('1797800000002DepositXingYunPayable'), findsNothing);
+    expect(find.text('1795872430578VrPzERFruKtowcl'), findsNothing);
     expect(find.byKey(const ValueKey('billing-kind-recharge')), findsNothing);
     expect(find.byKey(const ValueKey('billing-kind-gift')), findsNothing);
     expect(find.text('成功'), findsWidgets);
-    expect(find.text('已取消'), findsWidgets);
+    expect(find.text('已取消'), findsNothing);
+    expect(find.text('待付款'), findsNothing);
     expect(find.text('退款管理'), findsNothing);
     expect(find.text('发票管理'), findsNothing);
     expect(find.byKey(const ValueKey('billing-refund')), findsNothing);
@@ -143,6 +148,83 @@ void main() {
           .widget<Text>(find.byKey(const ValueKey('my-balance-recharge')))
           .data,
       '¥ 2895',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('余额流水展示当前租户流水并支持搜索和方向筛选', (tester) async {
+    useDesktopViewport(tester);
+    final store = createStore();
+    addTearDown(store.dispose);
+    final recharge = store.submitRecharge(
+      tenantName: defaultBusinessTenantName,
+      amount: 100,
+      method: '微信',
+    );
+    final latestEntry = store
+        .balanceLedgerFor(tenantName: defaultBusinessTenantName)
+        .first;
+
+    await tester.pumpWidget(wrap(BalanceLedgerPage(billingStore: store)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('余额流水'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('business-balance-ledger-search')),
+      findsOneWidget,
+    );
+    expect(find.text('交易时间'), findsOneWidget);
+    expect(find.text('方向'), findsOneWidget);
+    expect(find.text('业务类型'), findsOneWidget);
+    expect(find.text('关联单号'), findsOneWidget);
+    expect(find.text('渠道 / 卡包'), findsOneWidget);
+    expect(find.text('变动前余额'), findsOneWidget);
+    expect(find.text('变动后余额'), findsOneWidget);
+    expect(find.text(recharge.id), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(
+              ValueKey('business-balance-ledger-amount-${latestEntry.id}'),
+            ),
+          )
+          .data,
+      '+ ¥ 100',
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('business-balance-ledger-search')),
+      recharge.id,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(recharge.id), findsWidgets);
+    expect(
+      find.byKey(ValueKey('business-balance-ledger-entry-${latestEntry.id}')),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('business-balance-ledger-search')),
+      '不存在的流水',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('暂无符合条件的余额流水'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('business-balance-ledger-search')),
+      '',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('business-balance-ledger-direction')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('支出').last);
+    await tester.pumpAndSettle();
+    expect(find.text(recharge.id), findsNothing);
+    expect(find.text('消费'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('business-balance-ledger-reset')),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });
@@ -241,7 +323,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('付款申请页面展示可付款记录与应用类型', (tester) async {
+  testWidgets('支付申请页面展示待支付记录与应用类型', (tester) async {
     useDesktopViewport(tester);
     final store = createStore();
     addTearDown(store.dispose);
@@ -249,7 +331,7 @@ void main() {
     await tester.pumpWidget(wrap(PaymentApplyPage(billingStore: store)));
     await tester.pumpAndSettle();
 
-    expect(find.text('付款申请'), findsOneWidget);
+    expect(find.text('支付申请'), findsOneWidget);
     expect(find.byKey(const ValueKey('payment-apply-open')), findsNothing);
     expect(find.text('申请编号'), findsOneWidget);
     expect(find.text('订单编号'), findsNothing);
@@ -1168,7 +1250,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('财务菜单与旧申请开票深链接可打开并归入财务分组', (tester) async {
+  testWidgets('财务相关菜单与旧申请开票深链接可打开并归入一级分组', (tester) async {
     useDesktopViewport(tester);
     for (final (location, marker) in const [
       (
@@ -1181,6 +1263,7 @@ void main() {
       ),
       ('/business/receipt-billing', 'settlement-billing-bill-ST202612190002'),
       ('/business/my-balance', 'my-balance-amount'),
+      ('/business/balance-ledger', 'business-balance-ledger-search'),
       ('/business/card-wallet', 'card-wallet-add-open'),
       ('/business/receipt-apply', 'receipt-apply-open'),
       ('/business/refund-billing', 'settlement-billing-bill-ST202612190002'),
@@ -1198,8 +1281,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byKey(ValueKey(marker)), findsOneWidget);
-      expect(find.text('财务'), findsOneWidget);
-      expect(find.text('发票'), findsOneWidget);
+      expect(find.byKey(const ValueKey('business-group-我的钱包')), findsOneWidget);
+      expect(find.byKey(const ValueKey('business-group-外部收支')), findsOneWidget);
+      expect(find.byKey(const ValueKey('business-group-财务')), findsNothing);
+      expect(find.byKey(const ValueKey('business-group-发票')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('business-nav-rechargeBilling')),
         findsOneWidget,
@@ -1218,6 +1303,10 @@ void main() {
       );
       expect(
         find.byKey(const ValueKey('business-nav-myBalance')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('business-nav-balanceLedger')),
         findsOneWidget,
       );
       expect(

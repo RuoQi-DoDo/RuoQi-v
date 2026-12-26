@@ -1,4 +1,4 @@
-// 付款申请：当前租户在线付款或提交对公汇款收款确认。
+// 支付申请：当前租户在线付款或提交对公汇款收款确认。
 import 'package:flutter/services.dart';
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,7 +56,7 @@ const _onlineMethods = [
   ),
 ];
 
-/// 付款申请：当前租户的可付款及历史申请记录。
+/// 支付申请：当前租户的待支付及历史申请记录。
 class PaymentApplyPage extends StatefulWidget {
   const PaymentApplyPage({
     super.key,
@@ -98,8 +98,8 @@ class _PaymentApplyPageState extends State<PaymentApplyPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AccountPageHeader(
-                title: '付款申请',
-                description: '查看可付款申请记录，支持选择多笔待付款申请批量发起付款。',
+                title: '支付申请',
+                description: '管理充值、订阅、保证金等待支付订单；确认后通过微信、支付宝、银行卡等实际支付渠道完成资金扣款。',
                 actions: [
                   AccountPrimaryButton(
                     key: const ValueKey('payment-apply-batch-pay'),
@@ -119,9 +119,9 @@ class _PaymentApplyPageState extends State<PaymentApplyPage> {
                 statuses: _paymentApplyStatuses,
                 idColumnLabel: '申请编号',
                 shortTypeLabels: true,
-                ledgerLabel: '付款申请',
-                emptyTitle: '暂无付款申请',
-                emptyDescription: '待付款或已取消的付款申请会显示在这里。',
+                ledgerLabel: '支付申请',
+                emptyTitle: '暂无支付申请',
+                emptyDescription: '待付款或已取消的支付申请会显示在这里。',
                 selectable: true,
                 selectedIds: _selectedIds,
                 canSelect: (bill) => bill.status == RechargeBillStatus.payable,
@@ -207,7 +207,7 @@ class _PaymentApplyPageState extends State<PaymentApplyPage> {
               children: [
                 Text(
                   '已选择 $count 笔申请，合计 ¥ $totalAmount。'
-                  '付款成功后，记录将从付款申请移入付款账单。',
+                  '付款成功后，记录将从支付申请移入支付账单。',
                 ),
                 const SizedBox(height: RuQiSpacing.lg),
                 Wrap(
@@ -473,7 +473,7 @@ class _RechargePageState extends State<RechargePage> {
               const Expanded(
                 child: AccountPageHeader(
                   title: '充值',
-                  description: '在线充值即时到账；对公汇款需财务确认到账后计入账户余额。',
+                  description: '选择微信、支付宝或对公汇款等实际支付渠道完成充值；在线支付即时到账，对公汇款经平台确认后入账。',
                 ),
               ),
             ],
@@ -742,7 +742,7 @@ class _RechargePageState extends State<RechargePage> {
               _BankInfoRow(label: '收款账号', value: '7559 0123 4567 8821'),
               const SizedBox(height: RuQiSpacing.sm),
               Text(
-                '请使用企业对公账户汇款，并在附言中填写租户名称；到账后由运营确认并生成付款账单。',
+                '请使用企业对公账户汇款，并在附言中填写租户名称；到账后由运营确认并生成支付账单。',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: _mutedColor(theme),
                   height: 1.5,
@@ -819,7 +819,7 @@ class _RechargePageState extends State<RechargePage> {
         ),
         const SizedBox(height: 6),
         Text('1. 充值金额仅用于调用 API 服务，网页版及 App 对话免费使用，无需充值。', style: style),
-        Text('2. 充值后可以前往付款账单页面查看记录并申请开票。', style: style),
+        Text('2. 充值后可以前往支付账单页面查看记录并申请开票。', style: style),
       ],
     );
   }

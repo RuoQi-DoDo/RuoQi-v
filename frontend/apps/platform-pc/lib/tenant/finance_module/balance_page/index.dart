@@ -77,8 +77,7 @@ class _BalanceBodyState extends State<BalanceBody> {
             children: [
               const AccountPageHeader(
                 title: '客户余额',
-                description:
-                    '查看全部租户的账户余额、充值、赠送、保证金、销售结算、推广收益、消耗、开票占用、余额支付扣减及可退款金额。',
+                description: '查看全部租户的账户余额、充值、赠送、保证金、销售结算、推广收益、消耗、开票占用、余额支付扣减、退款冻结与已退款金额。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
               Wrap(
@@ -148,9 +147,9 @@ class _BalanceBodyState extends State<BalanceBody> {
                         builder: (context, constraints) {
                           final tableWidth = math.max(
                             constraints.maxWidth,
-                            1520.0,
+                            1780.0,
                           );
-                          const flex = [14, 8, 8, 8, 9, 9, 9, 8, 9, 10, 8];
+                          const flex = [13, 7, 7, 7, 8, 8, 8, 7, 8, 8, 8, 9, 8];
                           return SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: SizedBox(
@@ -170,6 +169,8 @@ class _BalanceBodyState extends State<BalanceBody> {
                                       '余额支付扣减',
                                       '已消耗',
                                       '开票占用',
+                                      '退款冻结',
+                                      '已退款',
                                       '当前余额',
                                       '可退款余额',
                                     ],
@@ -214,6 +215,12 @@ class _BalanceBodyState extends State<BalanceBody> {
                                         ),
                                         Text(
                                           '¥ ${billingStore.invoicedTotal(tenants[index])}',
+                                        ),
+                                        Text(
+                                          '¥ ${billingStore.reservedRefundAmount(tenants[index])}',
+                                        ),
+                                        Text(
+                                          '¥ ${billingStore.completedRefundTotal(tenants[index])}',
                                         ),
                                         Text(
                                           '¥ ${billingStore.accountBalance(tenants[index])}',

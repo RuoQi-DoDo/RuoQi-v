@@ -1,4 +1,4 @@
-// 付款账单：当前租户向平台支付的充值与赠送账单。
+// 支付账单：当前租户向平台支付的充值与赠送账单。
 import 'package:common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,13 +22,14 @@ class RechargeBillsPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const AccountPageHeader(
-            title: '付款账单',
-            description: '查看当前账户向平台支付的充值、赠送与订阅账单，支持导出。',
+            title: '支付账单',
+            description: '查看已通过微信、支付宝、银行卡等实际支付渠道成功付款的充值、赠送与订阅流水；待支付和已取消记录不在此展示。',
           ),
           const SizedBox(height: RuQiSpacing.lg),
           BillingLedgerPanel(
             store: billingStore,
             tenantName: tenantName,
+            statuses: const {RechargeBillStatus.success},
             idColumnLabel: '付款编号',
           ),
         ],

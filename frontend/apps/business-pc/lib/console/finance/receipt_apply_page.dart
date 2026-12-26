@@ -86,7 +86,7 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
         children: [
           AccountPageHeader(
             title: '收款申请',
-            description: '查看当前账户的收款申请记录与平台处理进度，支持筛选与导出。',
+            description: '提交并跟踪银行转账、微信、支付宝等实际收款渠道的入账申请；平台确认后进入收款账单。',
             actions: [
               AccountOutlineButton(
                 key: const ValueKey('receipt-apply-withdraw'),
@@ -156,7 +156,7 @@ class _ReceiptApplyPageState extends State<ReceiptApplyPage> {
               const Expanded(
                 child: AccountPageHeader(
                   title: '申请收款',
-                  description: '按平台付款策略提交收款申请；审核通过后会进入收款账单。',
+                  description: '选择所属应用和实际收款方式，提交后由平台核对资金入账；确认成功后进入收款账单。',
                 ),
               ),
             ],

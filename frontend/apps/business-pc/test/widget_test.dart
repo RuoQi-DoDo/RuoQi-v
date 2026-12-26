@@ -82,6 +82,7 @@ void main() {
       'receiptBilling',
       'receiptApply',
       'myBalance',
+      'balanceLedger',
       'cardWallet',
       'invoiceRecords',
       'localization',
@@ -103,9 +104,14 @@ void main() {
       find.byKey(const ValueKey('business-nav-invoiceApply')),
       findsNothing,
     );
-    for (final group in ['业务', '财务', '发票', '协作', '账号', '个人', '发现']) {
+    for (final group in ['业务', '我的钱包', '外部收支', '发票', '协作', '账号', '个人', '发现']) {
       expect(find.text(group), findsOneWidget, reason: '侧栏应有 $group 分组');
     }
+    expect(
+      find.byKey(const ValueKey('business-group-财务')),
+      findsNothing,
+      reason: '我的钱包和外部收支应直接作为一级分组',
+    );
     final groupLabel = tester.widget<Text>(find.text('账号'));
     expect(groupLabel.style?.fontSize, 11);
     expect(groupLabel.style?.fontWeight, FontWeight.w500);
@@ -126,6 +132,26 @@ void main() {
       navTop('qualification'),
       greaterThan(navTop('billing')),
       reason: '资质管理应位于业务分组内',
+    );
+    expect(
+      navTop('myBalance'),
+      lessThan(navTop('balanceLedger')),
+      reason: '我的钱包应按我的余额、余额流水排列',
+    );
+    expect(
+      navTop('balanceLedger'),
+      lessThan(navTop('cardWallet')),
+      reason: '外部收支应位于我的钱包之后',
+    );
+    expect(
+      navTop('cardWallet'),
+      lessThan(navTop('recharge')),
+      reason: '外部收支应先展示卡包管理，再展示支付申请',
+    );
+    expect(
+      navTop('receiptApply'),
+      lessThan(navTop('receiptBilling')),
+      reason: '外部收支应依次展示收款申请、收款账单',
     );
     expect(
       navTop('team'),
@@ -474,6 +500,10 @@ void main() {
     await tester.pumpWidget(const BusinessApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-theme')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-theme')));
     await tester.pumpAndSettle();
 
@@ -506,6 +536,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-profile')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-theme')),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-theme')));
     await tester.pumpAndSettle();

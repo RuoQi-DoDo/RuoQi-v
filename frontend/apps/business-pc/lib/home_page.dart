@@ -7,6 +7,7 @@ import 'console/account_pages.dart';
 import 'console/billing/billing_page.dart';
 import 'console/catalog/data/console_catalog.dart';
 import 'console/catalog/models/console_entry.dart';
+import 'console/finance/balance_ledger_page.dart';
 import 'console/finance/card_wallet_page.dart';
 import 'console/finance/invoice_records_page.dart';
 import 'console/finance/my_balance_page.dart';
@@ -144,10 +145,10 @@ enum BusinessConsoleSection {
   activity('activity', label: '动态', icon: Icons.notifications_none_rounded),
   team('team', label: '团队', icon: Icons.groups_outlined),
   billing('billing', label: '订阅计费', icon: Icons.receipt_long_outlined),
-  recharge('recharge', label: '付款申请', icon: Icons.add_card_outlined),
+  recharge('recharge', label: '支付申请', icon: Icons.add_card_outlined),
   rechargeBilling(
     'recharge-billing',
-    label: '付款账单',
+    label: '支付账单',
     icon: Icons.receipt_outlined,
   ),
   receiptBilling(
@@ -156,6 +157,11 @@ enum BusinessConsoleSection {
     icon: Icons.account_balance_wallet_outlined,
   ),
   myBalance('my-balance', label: '我的余额', icon: Icons.account_balance_outlined),
+  balanceLedger(
+    'balance-ledger',
+    label: '余额流水',
+    icon: Icons.receipt_long_outlined,
+  ),
   cardWallet(
     'card-wallet',
     label: '卡包管理',
@@ -204,13 +210,16 @@ const _sidebarGroups = [
     BusinessConsoleSection.billing,
     BusinessConsoleSection.qualification,
   ]),
-  _SidebarGroup('财务', [
+  _SidebarGroup('我的钱包', [
     BusinessConsoleSection.myBalance,
+    BusinessConsoleSection.balanceLedger,
+  ]),
+  _SidebarGroup('外部收支', [
+    BusinessConsoleSection.cardWallet,
     BusinessConsoleSection.recharge,
     BusinessConsoleSection.rechargeBilling,
     BusinessConsoleSection.receiptApply,
     BusinessConsoleSection.receiptBilling,
-    BusinessConsoleSection.cardWallet,
   ]),
   _SidebarGroup('发票', [BusinessConsoleSection.invoiceRecords]),
   _SidebarGroup('协作', [
@@ -287,6 +296,9 @@ class _ConsoleContent extends StatelessWidget {
         billingStore: consoleStore.billingStore,
       ),
       BusinessConsoleSection.myBalance => MyBalancePage(
+        billingStore: consoleStore.billingStore,
+      ),
+      BusinessConsoleSection.balanceLedger => BalanceLedgerPage(
         billingStore: consoleStore.billingStore,
       ),
       BusinessConsoleSection.cardWallet => CardWalletPage(
@@ -374,6 +386,7 @@ class _AccountSidebar extends StatelessWidget {
                     for (final (groupIndex, group)
                         in _sidebarGroups.indexed) ...[
                       Padding(
+                        key: ValueKey('business-group-${group.label}'),
                         padding: EdgeInsets.fromLTRB(
                           20,
                           groupIndex == 0 ? 4 : 10,

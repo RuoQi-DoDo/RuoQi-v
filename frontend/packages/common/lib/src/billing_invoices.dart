@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'activity_feed.dart';
+import 'balance_ledger.dart';
 import 'tenant_context.dart';
 
 /// 账单类型：充值、赠送、订阅与保证金。
@@ -558,6 +559,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     List<SettlementBill>? settlementBills,
     List<InvoiceRecord>? invoiceRecords,
     List<RefundRequest>? refundRequests,
+    List<BalanceLedgerEntry>? balanceLedgerEntries,
     List<String>? tenantNames,
     Map<String, int>? consumedAmounts,
     Map<String, int>? depositBalances,
@@ -572,6 +574,7 @@ class BillingInvoiceStore extends ChangeNotifier {
        settlementBills = List.of(settlementBills ?? initialSettlementBills),
        invoiceRecords = List.of(invoiceRecords ?? initialInvoiceRecords),
        refundRequests = List.of(refundRequests ?? initialRefundRequests),
+       balanceLedgerEntries = List.of(balanceLedgerEntries ?? const []),
        tenantNames = List.unmodifiable(
          tenantNames ?? initialBillingTenantNames,
        ),
@@ -587,7 +590,11 @@ class BillingInvoiceStore extends ChangeNotifier {
        paymentRules = paymentRules ?? const PaymentRuleConfig(),
        invoiceRules = invoiceRules ?? const InvoiceRuleConfig(),
        activityStore = activityStore ?? ConsoleActivityStore.shared,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    if (balanceLedgerEntries == null) {
+      _seedBalanceLedger();
+    }
+  }
 
   static final BillingInvoiceStore shared = BillingInvoiceStore();
 
@@ -595,6 +602,7 @@ class BillingInvoiceStore extends ChangeNotifier {
   final List<SettlementBill> settlementBills;
   final List<InvoiceRecord> invoiceRecords;
   final List<RefundRequest> refundRequests;
+  final List<BalanceLedgerEntry> balanceLedgerEntries;
   final List<String> tenantNames;
   final Map<String, int> consumedAmounts;
   final Map<String, int> depositBalances;
@@ -610,6 +618,7 @@ class BillingInvoiceStore extends ChangeNotifier {
   int _refundSequence = 1000;
   int _rechargeSequence = 1000;
   int _settlementSequence = 1000;
+  int _balanceLedgerSequence = 1000;
 
   List<RechargeBill> billsFor({
     String? tenantName,
@@ -721,6 +730,44 @@ class BillingInvoiceStore extends ChangeNotifier {
     return records;
   }
 
+  /// 查询余额流水；平台侧可跨租户查询，租户侧应固定传入当前租户。
+  List<BalanceLedgerEntry> balanceLedgerFor({
+    String? tenantName,
+    BalanceLedgerDirection? direction,
+    BalanceLedgerBusinessType? businessType,
+    String? query,
+  }) {
+    final keyword = query?.trim().toLowerCase() ?? '';
+    final records = balanceLedgerEntries.where((entry) {
+      if (tenantName != null && entry.tenantName != tenantName) return false;
+      if (direction != null && entry.direction != direction) return false;
+      if (businessType != null && entry.businessType != businessType) {
+        return false;
+      }
+      if (keyword.isEmpty) return true;
+      return [
+        entry.id,
+        entry.tenantName,
+        entry.occurredAt,
+        entry.direction.label,
+        entry.businessType.label,
+        entry.applicationName,
+        entry.relatedOrderId,
+        entry.channel,
+        entry.remark,
+        entry.amount.toString(),
+        entry.balanceBefore.toString(),
+        entry.balanceAfter.toString(),
+      ].any((value) => value.toLowerCase().contains(keyword));
+    }).toList();
+    records.sort((a, b) {
+      final byTime = b.occurredAt.compareTo(a.occurredAt);
+      if (byTime != 0) return byTime;
+      return b.id.compareTo(a.id);
+    });
+    return records;
+  }
+
   /// 当前租户已保存的企业抬头，按名称去重并保留最近一次信息。
   ///
   /// 抬头来源于该租户已经提交过的企业开票申请，可直接用于再次开票。
@@ -801,7 +848,7 @@ class BillingInvoiceStore extends ChangeNotifier {
         .fold(0, (total, bill) => total + bill.amount);
   }
 
-  /// 当前账户可用余额：充值 + 赠送 + 其他收入 - 已消耗 - 开票占用。
+  /// 当前账户可用余额：充值 + 赠送 + 其他收入 - 消耗 - 开票占用 - 其他占用。
   int accountBalance(String tenantName) {
     final remaining =
         rechargeTotal(tenantName) +
@@ -811,7 +858,9 @@ class BillingInvoiceStore extends ChangeNotifier {
         promotionIncomeBalance(tenantName) -
         consumedTotal(tenantName) -
         invoicedTotal(tenantName) -
-        balanceDeduction(tenantName);
+        balanceDeduction(tenantName) -
+        reservedRefundAmount(tenantName) -
+        completedRefundTotal(tenantName);
     return remaining < 0 ? 0 : remaining;
   }
 
@@ -833,6 +882,29 @@ class BillingInvoiceStore extends ChangeNotifier {
 
   int balanceDeduction(String tenantName) {
     return balanceDeductions[tenantName] ?? 0;
+  }
+
+  /// 退款待审核或处理中时暂时占用的余额。
+  int reservedRefundAmount(String tenantName) {
+    return refundRequests
+        .where(
+          (request) =>
+              request.tenantName == tenantName &&
+              (request.status == RefundRequestStatus.pending ||
+                  request.status == RefundRequestStatus.processing),
+        )
+        .fold(0, (total, request) => total + request.amount);
+  }
+
+  /// 已完成退款实际扣减的余额。
+  int completedRefundTotal(String tenantName) {
+    return refundRequests
+        .where(
+          (request) =>
+              request.tenantName == tenantName &&
+              request.status == RefundRequestStatus.completed,
+        )
+        .fold(0, (total, request) => total + request.actualAmount);
   }
 
   /// 待审核 + 开票中 + 已完成的金额；已驳回、已作废记录不计入占用。
@@ -926,6 +998,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     }
 
     final now = _clock();
+    final balanceBefore = accountBalance(draft.tenantName);
     final appliedAt = _formatDateTime(now);
     final requiresReview = invoiceRules.requireReview;
     _invoiceSequence++;
@@ -945,6 +1018,17 @@ class BillingInvoiceStore extends ChangeNotifier {
       remark: remark,
     );
     invoiceRecords.insert(0, record);
+    _appendLedgerChange(
+      tenantName: draft.tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.freeze,
+      businessType: BalanceLedgerBusinessType.invoiceOccupation,
+      balanceBefore: balanceBefore,
+      balanceAfter: accountBalance(draft.tenantName),
+      relatedOrderId: record.id,
+      channel: '发票',
+      remark: '${record.mode.label} · ${record.title}',
+    );
     activityStore.record(
       icon: Icons.request_quote_outlined,
       title: '提交开票申请',
@@ -960,7 +1044,23 @@ class BillingInvoiceStore extends ChangeNotifier {
     if (index < 0) return;
     final record = invoiceRecords[index];
     if (!record.canVoid) return;
-    invoiceRecords[index] = record.copyWith(status: InvoiceStatus.voided);
+    final now = _clock();
+    final balanceBefore = accountBalance(record.tenantName);
+    invoiceRecords[index] = record.copyWith(
+      status: InvoiceStatus.voided,
+      reviewedAt: _formatDateTime(now),
+    );
+    _appendLedgerChange(
+      tenantName: record.tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.unfreeze,
+      businessType: BalanceLedgerBusinessType.invoiceRelease,
+      balanceBefore: balanceBefore,
+      balanceAfter: accountBalance(record.tenantName),
+      relatedOrderId: record.id,
+      channel: '发票',
+      remark: '开票记录作废，释放占用额度',
+    );
     activityStore.record(
       icon: Icons.block_outlined,
       title: '开票记录作废',
@@ -977,7 +1077,24 @@ class BillingInvoiceStore extends ChangeNotifier {
     if (index < 0) return;
     final bill = orders[index];
     if (!bill.canRefund) return;
-    orders[index] = bill.copyWith(status: RechargeBillStatus.refunded);
+    final now = _clock();
+    final balanceBefore = accountBalance(bill.tenantName);
+    orders[index] = bill.copyWith(
+      status: RechargeBillStatus.refunded,
+      reviewedAt: _formatDateTime(now),
+    );
+    _appendLedgerChange(
+      tenantName: bill.tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.expense,
+      businessType: BalanceLedgerBusinessType.refund,
+      balanceBefore: balanceBefore,
+      balanceAfter: accountBalance(bill.tenantName),
+      applicationName: bill.applicationName,
+      relatedOrderId: bill.id,
+      channel: bill.method,
+      remark: '充值账单退款',
+    );
     activityStore.record(
       icon: Icons.currency_yen_outlined,
       title: '发起充值退款',
@@ -1007,6 +1124,7 @@ class BillingInvoiceStore extends ChangeNotifier {
       throw StateError('单笔充值金额不能超过 ¥ ${rule.maxRechargeAmount}');
     }
     final now = _clock();
+    final balanceBefore = accountBalance(tenantName);
     _rechargeSequence++;
     final bill = RechargeBill(
       id: 'RC${now.year}${_rechargeSequence.toString().padLeft(12, '0')}',
@@ -1018,6 +1136,18 @@ class BillingInvoiceStore extends ChangeNotifier {
       createdAt: _formatDateTime(now),
     );
     orders.insert(0, bill);
+    _appendLedgerChange(
+      tenantName: tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.income,
+      businessType: BalanceLedgerBusinessType.recharge,
+      balanceBefore: balanceBefore,
+      balanceAfter: accountBalance(tenantName),
+      applicationName: bill.applicationName,
+      relatedOrderId: bill.id,
+      channel: method,
+      remark: '在线充值到账',
+    );
     activityStore.record(
       icon: Icons.credit_card_outlined,
       title: '账户充值',
@@ -1161,10 +1291,24 @@ class BillingInvoiceStore extends ChangeNotifier {
     if (index < 0) return;
     final bill = orders[index];
     if (!bill.isPending) return;
+    final now = _clock();
+    final balanceBefore = accountBalance(bill.tenantName);
     orders[index] = bill.copyWith(
       status: RechargeBillStatus.success,
       reviewNote: note?.trim() ?? '',
-      reviewedAt: _formatDateTime(_clock()),
+      reviewedAt: _formatDateTime(now),
+    );
+    _appendLedgerChange(
+      tenantName: bill.tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.income,
+      businessType: BalanceLedgerBusinessType.recharge,
+      balanceBefore: balanceBefore,
+      balanceAfter: accountBalance(bill.tenantName),
+      applicationName: bill.applicationName,
+      relatedOrderId: bill.id,
+      channel: bill.method,
+      remark: '对公转账收款确认',
     );
     activityStore.record(
       icon: Icons.check_circle_outline_rounded,
@@ -1214,7 +1358,8 @@ class BillingInvoiceStore extends ChangeNotifier {
         }
       }
     }
-    final reviewedAt = _formatDateTime(_clock());
+    final now = _clock();
+    final reviewedAt = _formatDateTime(now);
     var paidAmount = 0;
     for (final (index, bill) in payable) {
       orders[index] = bill.copyWith(
@@ -1225,12 +1370,34 @@ class BillingInvoiceStore extends ChangeNotifier {
       paidAmount += bill.amount;
     }
     if (method == '余额支付') {
+      final billsByTenant = <String, List<RechargeBill>>{};
+      for (final (_, bill) in payable) {
+        billsByTenant.putIfAbsent(bill.tenantName, () => []).add(bill);
+      }
       for (final entry in tenantTotals.entries) {
+        final balanceBefore = accountBalance(entry.key);
         balanceDeductions.update(
           entry.key,
           (value) => value + entry.value,
           ifAbsent: () => entry.value,
         );
+        var runningBalance = balanceBefore;
+        for (final bill in billsByTenant[entry.key] ?? const <RechargeBill>[]) {
+          final balanceAfter = runningBalance - bill.amount;
+          _appendLedgerChange(
+            tenantName: bill.tenantName,
+            occurredAt: now,
+            direction: BalanceLedgerDirection.expense,
+            businessType: BalanceLedgerBusinessType.balancePayment,
+            balanceBefore: runningBalance,
+            balanceAfter: balanceAfter,
+            applicationName: bill.applicationName,
+            relatedOrderId: bill.id,
+            channel: method,
+            remark: '${bill.kind.shortLabel} · ${bill.method}',
+          );
+          runningBalance = balanceAfter;
+        }
       }
     }
     activityStore.record(
@@ -1332,6 +1499,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     }
 
     final now = _clock();
+    final balanceBefore = accountBalance(tenantName);
     _refundSequence++;
     final request = RefundRequest(
       id: 'RF${now.year}${_refundSequence.toString().padLeft(12, '0')}',
@@ -1344,6 +1512,18 @@ class BillingInvoiceStore extends ChangeNotifier {
           : RefundRequestStatus.processing,
     );
     refundRequests.insert(0, request);
+    _appendLedgerChange(
+      tenantName: tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.freeze,
+      businessType: BalanceLedgerBusinessType.refund,
+      balanceBefore: balanceBefore,
+      balanceAfter: accountBalance(tenantName),
+      applicationName: request.applicationName,
+      relatedOrderId: request.id,
+      channel: '原路退回',
+      remark: request.reason.isEmpty ? '退款申请占用余额' : request.reason,
+    );
     activityStore.record(
       icon: Icons.currency_yen_outlined,
       title: '提交退款申请',
@@ -1381,12 +1561,40 @@ class BillingInvoiceStore extends ChangeNotifier {
     if (index < 0) return;
     final request = refundRequests[index];
     if (!request.canComplete) return;
+    final now = _clock();
+    final balanceBefore = accountBalance(request.tenantName);
     final resolvedActual = (actualAmount ?? request.amount)
         .clamp(0, request.amount)
         .toInt();
     refundRequests[index] = request.copyWith(
       status: RefundRequestStatus.completed,
       actualAmount: resolvedActual,
+    );
+    final releasedBalance = balanceBefore + request.amount;
+    final balanceAfter = accountBalance(request.tenantName);
+    _appendLedgerChange(
+      tenantName: request.tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.unfreeze,
+      businessType: BalanceLedgerBusinessType.refund,
+      balanceBefore: balanceBefore,
+      balanceAfter: releasedBalance,
+      applicationName: request.applicationName,
+      relatedOrderId: request.id,
+      channel: '原路退回',
+      remark: '退款完成，解除冻结并扣减实际退款金额',
+    );
+    _appendLedgerChange(
+      tenantName: request.tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.expense,
+      businessType: BalanceLedgerBusinessType.refund,
+      balanceBefore: releasedBalance,
+      balanceAfter: balanceAfter,
+      applicationName: request.applicationName,
+      relatedOrderId: request.id,
+      channel: '原路退回',
+      remark: '实际退款 ¥ $resolvedActual',
     );
     activityStore.record(
       icon: Icons.task_alt_outlined,
@@ -1403,10 +1611,24 @@ class BillingInvoiceStore extends ChangeNotifier {
     if (index < 0) return;
     final request = refundRequests[index];
     if (!request.canReject) return;
+    final now = _clock();
+    final balanceBefore = accountBalance(request.tenantName);
     refundRequests[index] = request.copyWith(
       status: RefundRequestStatus.rejected,
       reviewNote: reason?.trim() ?? '',
-      reviewedAt: _formatDateTime(_clock()),
+      reviewedAt: _formatDateTime(now),
+    );
+    _appendLedgerChange(
+      tenantName: request.tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.unfreeze,
+      businessType: BalanceLedgerBusinessType.refund,
+      balanceBefore: balanceBefore,
+      balanceAfter: accountBalance(request.tenantName),
+      applicationName: request.applicationName,
+      relatedOrderId: request.id,
+      channel: '原路退回',
+      remark: '退款申请驳回，释放冻结余额',
     );
     activityStore.record(
       icon: Icons.block_outlined,
@@ -1450,10 +1672,23 @@ class BillingInvoiceStore extends ChangeNotifier {
     if (index < 0) return;
     final record = invoiceRecords[index];
     if (!record.isPending) return;
+    final now = _clock();
+    final balanceBefore = accountBalance(record.tenantName);
     invoiceRecords[index] = record.copyWith(
       status: InvoiceStatus.rejected,
       reviewNote: trimmed,
-      reviewedAt: _formatDateTime(_clock()),
+      reviewedAt: _formatDateTime(now),
+    );
+    _appendLedgerChange(
+      tenantName: record.tenantName,
+      occurredAt: now,
+      direction: BalanceLedgerDirection.unfreeze,
+      businessType: BalanceLedgerBusinessType.invoiceRelease,
+      balanceBefore: balanceBefore,
+      balanceAfter: accountBalance(record.tenantName),
+      relatedOrderId: record.id,
+      channel: '发票',
+      remark: '开票申请驳回，释放占用额度',
     );
     activityStore.record(
       icon: Icons.block_outlined,
@@ -1511,6 +1746,328 @@ class BillingInvoiceStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _seedBalanceLedger() {
+    if (balanceLedgerEntries.isNotEmpty) return;
+
+    for (final tenant in tenantNames) {
+      final drafts = <_BalanceLedgerDraft>[];
+      var draftOrder = 0;
+
+      void addDraft({
+        required DateTime occurredAt,
+        required BalanceLedgerDirection direction,
+        required BalanceLedgerBusinessType businessType,
+        required int amount,
+        String applicationName = '租户空间',
+        String relatedOrderId = '',
+        String channel = '',
+        String remark = '',
+      }) {
+        if (amount <= 0) return;
+        drafts.add(
+          _BalanceLedgerDraft(
+            occurredAt: occurredAt,
+            order: draftOrder++,
+            direction: direction,
+            businessType: businessType,
+            amount: amount,
+            applicationName: applicationName,
+            relatedOrderId: relatedOrderId,
+            channel: channel,
+            remark: remark,
+          ),
+        );
+      }
+
+      final tenantOrders = orders.where((bill) => bill.tenantName == tenant);
+      final tenantInvoices = invoiceRecords.where(
+        (record) => record.tenantName == tenant,
+      );
+      final tenantRefunds = refundRequests.where(
+        (request) => request.tenantName == tenant,
+      );
+      final knownDates = <DateTime>[
+        for (final bill in tenantOrders) ?DateTime.tryParse(bill.createdAt),
+        for (final bill in tenantOrders) ?DateTime.tryParse(bill.reviewedAt),
+        for (final record in tenantInvoices)
+          ?DateTime.tryParse(record.appliedAt),
+        for (final request in tenantRefunds)
+          ?DateTime.tryParse(request.appliedAt),
+        for (final request in tenantRefunds)
+          ?DateTime.tryParse(request.reviewedAt),
+      ]..sort();
+      final earliest =
+          knownDates.firstOrNull ?? _clock().subtract(const Duration(days: 30));
+      final openingTime = earliest.subtract(const Duration(minutes: 3));
+      final latest = knownDates.lastOrNull ?? _clock();
+      final closingTime = latest.isAfter(_clock()) ? latest : _clock();
+
+      final deposit = depositBalance(tenant);
+      if (deposit > 0) {
+        addDraft(
+          occurredAt: openingTime,
+          direction: BalanceLedgerDirection.income,
+          businessType: BalanceLedgerBusinessType.deposit,
+          amount: deposit,
+          channel: '账户结转',
+          remark: '期初保证金余额',
+        );
+      }
+      final salesSettlement = salesSettlementBalance(tenant);
+      if (salesSettlement > 0) {
+        addDraft(
+          occurredAt: openingTime.add(const Duration(seconds: 1)),
+          direction: BalanceLedgerDirection.income,
+          businessType: BalanceLedgerBusinessType.salesSettlement,
+          amount: salesSettlement,
+          channel: '账户结转',
+          remark: '期初销售结算余额',
+        );
+      }
+      final promotionIncome = promotionIncomeBalance(tenant);
+      if (promotionIncome > 0) {
+        addDraft(
+          occurredAt: openingTime.add(const Duration(seconds: 2)),
+          direction: BalanceLedgerDirection.income,
+          businessType: BalanceLedgerBusinessType.promotionIncome,
+          amount: promotionIncome,
+          channel: '账户结转',
+          remark: '期初推广收益余额',
+        );
+      }
+
+      for (final bill in tenantOrders) {
+        if (bill.kind != RechargeBillKind.recharge &&
+            bill.kind != RechargeBillKind.gift) {
+          continue;
+        }
+        if (bill.status != RechargeBillStatus.success &&
+            bill.status != RechargeBillStatus.refunded) {
+          continue;
+        }
+        final occurredAt =
+            DateTime.tryParse(bill.createdAt) ??
+            openingTime.add(const Duration(seconds: 3));
+        addDraft(
+          occurredAt: occurredAt,
+          direction: BalanceLedgerDirection.income,
+          businessType: bill.kind == RechargeBillKind.recharge
+              ? BalanceLedgerBusinessType.recharge
+              : BalanceLedgerBusinessType.gift,
+          amount: bill.amount,
+          applicationName: bill.applicationName,
+          relatedOrderId: bill.id,
+          channel: bill.method,
+          remark: bill.kind == RechargeBillKind.recharge ? '充值到账' : '活动或邀请赠送',
+        );
+        if (bill.status == RechargeBillStatus.refunded) {
+          final refundedAt =
+              DateTime.tryParse(bill.reviewedAt) ??
+              occurredAt.add(const Duration(seconds: 1));
+          addDraft(
+            occurredAt: refundedAt,
+            direction: BalanceLedgerDirection.expense,
+            businessType: BalanceLedgerBusinessType.refund,
+            amount: bill.amount,
+            applicationName: bill.applicationName,
+            relatedOrderId: bill.id,
+            channel: bill.method,
+            remark: '充值账单退款',
+          );
+        }
+      }
+
+      const occupiedInvoiceStatuses = {
+        InvoiceStatus.pending,
+        InvoiceStatus.processing,
+        InvoiceStatus.completed,
+      };
+      for (final record in tenantInvoices) {
+        final appliedAt =
+            DateTime.tryParse(record.appliedAt) ??
+            openingTime.add(const Duration(seconds: 3));
+        addDraft(
+          occurredAt: appliedAt,
+          direction: BalanceLedgerDirection.freeze,
+          businessType: BalanceLedgerBusinessType.invoiceOccupation,
+          amount: record.amount,
+          relatedOrderId: record.id,
+          channel: '发票',
+          remark: '${record.mode.label} · ${record.title}',
+        );
+        if (!occupiedInvoiceStatuses.contains(record.status)) {
+          addDraft(
+            occurredAt:
+                DateTime.tryParse(record.reviewedAt) ??
+                appliedAt.add(const Duration(seconds: 1)),
+            direction: BalanceLedgerDirection.unfreeze,
+            businessType: BalanceLedgerBusinessType.invoiceRelease,
+            amount: record.amount,
+            relatedOrderId: record.id,
+            channel: '发票',
+            remark: record.isRejected ? '开票申请驳回，释放占用额度' : '开票记录作废，释放占用额度',
+          );
+        }
+      }
+
+      for (final request in tenantRefunds) {
+        final appliedAt = DateTime.tryParse(request.appliedAt) ?? closingTime;
+        addDraft(
+          occurredAt: appliedAt,
+          direction: BalanceLedgerDirection.freeze,
+          businessType: BalanceLedgerBusinessType.refund,
+          amount: request.amount,
+          applicationName: request.applicationName,
+          relatedOrderId: request.id,
+          channel: '原路退回',
+          remark: request.reason.isEmpty ? '退款申请占用余额' : request.reason,
+        );
+        if (request.status == RefundRequestStatus.rejected) {
+          addDraft(
+            occurredAt:
+                DateTime.tryParse(request.reviewedAt) ??
+                appliedAt.add(const Duration(seconds: 1)),
+            direction: BalanceLedgerDirection.unfreeze,
+            businessType: BalanceLedgerBusinessType.refund,
+            amount: request.amount,
+            applicationName: request.applicationName,
+            relatedOrderId: request.id,
+            channel: '原路退回',
+            remark: '退款申请驳回，释放冻结余额',
+          );
+        } else if (request.status == RefundRequestStatus.completed) {
+          final completedAt =
+              DateTime.tryParse(request.reviewedAt) ??
+              appliedAt.add(const Duration(seconds: 1));
+          addDraft(
+            occurredAt: completedAt,
+            direction: BalanceLedgerDirection.unfreeze,
+            businessType: BalanceLedgerBusinessType.refund,
+            amount: request.amount,
+            applicationName: request.applicationName,
+            relatedOrderId: request.id,
+            channel: '原路退回',
+            remark: '退款完成，解除冻结',
+          );
+          final actualAmount = request.actualAmount;
+          addDraft(
+            occurredAt: completedAt.add(const Duration(milliseconds: 1)),
+            direction: BalanceLedgerDirection.expense,
+            businessType: BalanceLedgerBusinessType.refund,
+            amount: actualAmount,
+            applicationName: request.applicationName,
+            relatedOrderId: request.id,
+            channel: '原路退回',
+            remark: '实际退款 ¥ $actualAmount',
+          );
+        }
+      }
+
+      final consumed = consumedTotal(tenant);
+      if (consumed > 0) {
+        addDraft(
+          occurredAt: closingTime,
+          direction: BalanceLedgerDirection.expense,
+          businessType: BalanceLedgerBusinessType.consumption,
+          amount: consumed,
+          channel: '余额扣费',
+          remark: '累计消费扣减',
+        );
+      }
+      final balancePaid = balanceDeduction(tenant);
+      if (balancePaid > 0) {
+        addDraft(
+          occurredAt: closingTime,
+          direction: BalanceLedgerDirection.expense,
+          businessType: BalanceLedgerBusinessType.balancePayment,
+          amount: balancePaid,
+          channel: '余额支付',
+          remark: '历史支付申请余额扣减',
+        );
+      }
+
+      drafts.sort((a, b) {
+        final byTime = a.occurredAt.compareTo(b.occurredAt);
+        if (byTime != 0) return byTime;
+        return a.order.compareTo(b.order);
+      });
+
+      var runningBalance = 0;
+      for (final draft in drafts) {
+        final balanceBefore = runningBalance;
+        final balanceAfter = runningBalance + draft.signedAmount;
+        _appendLedgerChange(
+          tenantName: tenant,
+          occurredAt: draft.occurredAt,
+          direction: draft.direction,
+          businessType: draft.businessType,
+          balanceBefore: balanceBefore,
+          balanceAfter: balanceAfter,
+          applicationName: draft.applicationName,
+          relatedOrderId: draft.relatedOrderId,
+          channel: draft.channel,
+          remark: draft.remark,
+        );
+        runningBalance = balanceAfter;
+      }
+
+      final targetBalance = accountBalance(tenant);
+      if (runningBalance != targetBalance) {
+        final delta = targetBalance - runningBalance;
+        _appendLedgerChange(
+          tenantName: tenant,
+          occurredAt: closingTime.add(const Duration(milliseconds: 2)),
+          direction: delta >= 0
+              ? BalanceLedgerDirection.income
+              : BalanceLedgerDirection.expense,
+          businessType: BalanceLedgerBusinessType.adjustment,
+          balanceBefore: runningBalance,
+          balanceAfter: targetBalance,
+          channel: '系统校准',
+          remark: '使期初流水余额与账户余额一致',
+        );
+      }
+    }
+  }
+
+  void _appendLedgerChange({
+    required String tenantName,
+    required DateTime occurredAt,
+    required BalanceLedgerDirection direction,
+    required BalanceLedgerBusinessType businessType,
+    required int balanceBefore,
+    required int balanceAfter,
+    String applicationName = '租户空间',
+    String relatedOrderId = '',
+    String channel = '',
+    String remark = '',
+  }) {
+    final amount = (balanceAfter - balanceBefore).abs();
+    if (amount == 0) return;
+    balanceLedgerEntries.add(
+      BalanceLedgerEntry(
+        id: _nextBalanceLedgerId(occurredAt),
+        tenantName: tenantName,
+        occurredAt: _formatDateTime(occurredAt),
+        direction: direction,
+        businessType: businessType,
+        amount: amount,
+        balanceBefore: balanceBefore,
+        balanceAfter: balanceAfter,
+        applicationName: applicationName,
+        relatedOrderId: relatedOrderId,
+        channel: channel,
+        remark: remark,
+      ),
+    );
+  }
+
+  String _nextBalanceLedgerId(DateTime occurredAt) {
+    _balanceLedgerSequence++;
+    return 'BL${occurredAt.year}'
+        '${_balanceLedgerSequence.toString().padLeft(12, '0')}';
+  }
+
   String _formatDateTime(DateTime value) {
     String two(int number) => number.toString().padLeft(2, '0');
     return '${value.year}-${two(value.month)}-${two(value.day)} '
@@ -1531,6 +2088,32 @@ class BillingInvoiceStore extends ChangeNotifier {
     }
     return false;
   }
+}
+
+class _BalanceLedgerDraft {
+  const _BalanceLedgerDraft({
+    required this.occurredAt,
+    required this.order,
+    required this.direction,
+    required this.businessType,
+    required this.amount,
+    required this.applicationName,
+    required this.relatedOrderId,
+    required this.channel,
+    required this.remark,
+  });
+
+  final DateTime occurredAt;
+  final int order;
+  final BalanceLedgerDirection direction;
+  final BalanceLedgerBusinessType businessType;
+  final int amount;
+  final String applicationName;
+  final String relatedOrderId;
+  final String channel;
+  final String remark;
+
+  int get signedAmount => direction.increasesBalance ? amount : -amount;
 }
 
 const initialRefundRequests = <RefundRequest>[];

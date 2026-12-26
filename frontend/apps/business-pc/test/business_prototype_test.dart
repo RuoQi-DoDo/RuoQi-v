@@ -122,6 +122,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('TOS广告主 Pro'), findsOneWidget);
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('business-nav-profile')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-profile')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('business-nav-participation')));

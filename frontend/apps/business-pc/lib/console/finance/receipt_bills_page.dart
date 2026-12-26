@@ -23,7 +23,7 @@ class ReceiptBillsPage extends StatelessWidget {
         children: [
           const AccountPageHeader(
             title: '收款账单',
-            description: '仅展示已成功的结算收款与已完成退款，支持筛选与导出。',
+            description: '查看平台已通过银行转账、微信、支付宝等实际收款渠道成功结算到账的流水，以及已完成退款记录。',
           ),
           const SizedBox(height: RuQiSpacing.lg),
           SettlementBillsPanel(

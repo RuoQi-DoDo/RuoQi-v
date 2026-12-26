@@ -3,6 +3,7 @@ library;
 export 'src/activity_feed.dart';
 export 'src/app_badge.dart';
 export 'src/access_credentials.dart';
+export 'src/balance_ledger.dart';
 export 'src/billing_invoices.dart';
 export 'src/billing_invoice_widgets.dart';
 export 'src/card_wallet.dart';

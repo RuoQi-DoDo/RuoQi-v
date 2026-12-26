@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruoqi_platform_pc/main.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/balance_page/index.dart';
+import 'package:ruoqi_platform_pc/tenant/finance_module/balance_ledger_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/customer_card_wallet_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/invoice_review_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/invoice_records_page/index.dart';
@@ -292,6 +293,54 @@ void main() {
       find.byKey(const ValueKey('balance-row-$defaultBusinessTenantName')),
       findsNothing,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('客户余额流水跨租户展示并支持客户与搜索筛选', (tester) async {
+    useDesktopViewport(tester);
+    final billingStore = createBillingStore();
+    final store = createStore(billingStore);
+    addTearDown(() {
+      store.dispose();
+      billingStore.dispose();
+    });
+
+    await tester.pumpWidget(wrap(CustomerBalanceLedgerBody(store: store)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('客户余额流水'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('platform-balance-ledger-search')),
+      findsOneWidget,
+    );
+    expect(find.text('所属客户'), findsWidgets);
+    expect(find.text('方向'), findsOneWidget);
+    expect(find.text('业务类型'), findsOneWidget);
+    expect(find.text('关联单号'), findsOneWidget);
+    expect(find.text('变动前余额'), findsOneWidget);
+    expect(find.text('变动后余额'), findsOneWidget);
+    expect(find.text('1797747247484SuZXppAwhBjZDuJ'), findsOneWidget);
+    expect(find.text('1797121233456BlueSeaRechargeA1'), findsOneWidget);
+
+    await selectTenant(tester, 'platform-balance-ledger-tenant', '蓝海贸易有限公司');
+    expect(find.text('1797121233456BlueSeaRechargeA1'), findsOneWidget);
+    expect(find.text('1797747247484SuZXppAwhBjZDuJ'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('platform-balance-ledger-search')),
+      '1797121233456BlueSeaRechargeA1',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1797121233456BlueSeaRechargeA1'), findsWidgets);
+    expect(find.text('1796421246789BlueSeaRechargeB2'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('platform-balance-ledger-direction')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('支出').last);
+    await tester.pumpAndSettle();
+    expect(find.text('暂无符合条件的余额流水'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1157,6 +1206,7 @@ void main() {
       ('/platform/tenant/refund-management', 'platform-refund-submit'),
       ('/platform/tenant/refund-review', 'settlement-review-search'),
       ('/platform/tenant/balance', 'balance-search'),
+      ('/platform/tenant/balance-ledger', 'platform-balance-ledger-search'),
       ('/platform/tenant/customer-card-wallet', 'customer-card-wallet-search'),
       ('/platform/tenant/invoice-apply', 'platform-invoice-submit'),
       ('/platform/tenant/invoice-review', 'invoice-review-search'),

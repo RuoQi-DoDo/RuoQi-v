@@ -1,14 +1,19 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'balance_ledger.dart';
 import 'billing_invoices.dart';
+import 'filter_dropdown.dart';
 import 'form_fields.dart';
+import 'search_field.dart';
 import 'segmented_tabs.dart';
 import 'theme/extension.dart';
 import 'theme/tokens.dart';
 
 const _allTenantsValue = '__all_tenants__';
 const _allTenantsLabel = '全部客户';
+const _allBalanceDirectionsValue = '__all_balance_directions__';
+const _allBusinessTypesValue = '__all_business_types__';
 const _invoiceFormMaxWidth = 760.0;
 const _invoiceRemarkMaxLength = 200;
 const _refundReasonMaxLength = 200;
@@ -287,6 +292,377 @@ class _BillingLedgerPanelState extends State<BillingLedgerPanel> {
 
   void _export(List<RechargeBill> bills) {
     _showMessage('已导出 ${bills.length} 条${widget.ledgerLabel}（演示）');
+  }
+
+  void _showMessage(String message) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+/// 余额流水面板：展示账户余额的充值、赠送、消费、开票占用、支付及退款变动。
+class BalanceLedgerPanel extends StatefulWidget {
+  const BalanceLedgerPanel({
+    super.key,
+    required this.store,
+    this.tenantName,
+    this.tenantNames = const [],
+    this.showTenantSelector = false,
+    this.keyPrefix = 'balance-ledger',
+  });
+
+  final BillingInvoiceStore store;
+
+  /// 租户侧固定当前租户；平台侧留空并通过客户筛选查询。
+  final String? tenantName;
+
+  /// 平台侧可选客户。
+  final List<String> tenantNames;
+  final bool showTenantSelector;
+  final String keyPrefix;
+
+  @override
+  State<BalanceLedgerPanel> createState() => _BalanceLedgerPanelState();
+}
+
+class _BalanceLedgerPanelState extends State<BalanceLedgerPanel> {
+  final _searchController = TextEditingController();
+  String? _selectedTenant;
+  String _query = '';
+  String _directionValue = _allBalanceDirectionsValue;
+  String _businessTypeValue = _allBusinessTypesValue;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String? get _scopeTenant {
+    if (widget.tenantName != null) return widget.tenantName;
+    return widget.showTenantSelector ? _selectedTenant : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.store,
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final direction = BalanceLedgerDirection.values
+            .where((item) => item.label == _directionValue)
+            .firstOrNull;
+        final businessType = BalanceLedgerBusinessType.values
+            .where((item) => item.label == _businessTypeValue)
+            .firstOrNull;
+        final entries = widget.store.balanceLedgerFor(
+          tenantName: _scopeTenant,
+          direction: direction,
+          businessType: businessType,
+          query: _query,
+        );
+        final increased = entries
+            .where((entry) => entry.increasesBalance)
+            .fold(0, (total, entry) => total + entry.amount);
+        final decreased = entries
+            .where((entry) => !entry.increasesBalance)
+            .fold(0, (total, entry) => total + entry.amount);
+        final hasFilters =
+            direction != null ||
+            businessType != null ||
+            _query.isNotEmpty ||
+            _selectedTenant != null;
+        final selector = widget.showTenantSelector
+            ? _TenantDropdown(
+                key: ValueKey('${widget.keyPrefix}-tenant'),
+                keyPrefix: '${widget.keyPrefix}-tenant',
+                value: _selectedTenant ?? _allTenantsValue,
+                tenantNames: widget.tenantNames,
+                allowAll: true,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedTenant = value == _allTenantsValue ? null : value;
+                  });
+                },
+              )
+            : null;
+        final flex = widget.showTenantSelector
+            ? const [13, 13, 7, 10, 9, 15, 11, 10, 10, 10, 14]
+            : const [14, 8, 11, 10, 17, 12, 11, 11, 11, 16];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: RuQiSpacing.md,
+              runSpacing: RuQiSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ?selector,
+                SizedBox(
+                  width: 132,
+                  child: RuQiFilterDropdown<String>(
+                    key: ValueKey('${widget.keyPrefix}-direction'),
+                    value: _directionValue,
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: _allBalanceDirectionsValue,
+                        child: Text('全部方向'),
+                      ),
+                      for (final item in BalanceLedgerDirection.values)
+                        DropdownMenuItem<String>(
+                          value: item.label,
+                          child: Text(item.label),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() => _directionValue = value);
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 148,
+                  child: RuQiFilterDropdown<String>(
+                    key: ValueKey('${widget.keyPrefix}-type'),
+                    value: _businessTypeValue,
+                    items: [
+                      const DropdownMenuItem<String>(
+                        value: _allBusinessTypesValue,
+                        child: Text('全部业务类型'),
+                      ),
+                      for (final item in BalanceLedgerBusinessType.values)
+                        DropdownMenuItem<String>(
+                          value: item.label,
+                          child: Text(item.label),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() => _businessTypeValue = value);
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 280,
+                  child: RuQiSearchField(
+                    key: ValueKey('${widget.keyPrefix}-search'),
+                    hintText: '搜索关联单号、渠道或备注',
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value.trim()),
+                  ),
+                ),
+                if (hasFilters)
+                  TextButton(
+                    key: ValueKey('${widget.keyPrefix}-reset'),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {
+                        _selectedTenant = null;
+                        _query = '';
+                        _directionValue = _allBalanceDirectionsValue;
+                        _businessTypeValue = _allBusinessTypesValue;
+                      });
+                    },
+                    child: const Text('重置'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: RuQiSpacing.md),
+            _FinancePanel(
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: RuQiSpacing.lg,
+                      vertical: RuQiSpacing.sm,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '共 ${entries.length} 条 · '
+                            '余额增加 ¥ $increased · 余额减少 ¥ $decreased',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: _mutedColor(theme),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          key: ValueKey('${widget.keyPrefix}-export'),
+                          onPressed: entries.isEmpty
+                              ? null
+                              : () => _showMessage(
+                                  '已导出 ${entries.length} 条余额流水（演示）',
+                                ),
+                          child: const Text('导出'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  if (entries.isEmpty)
+                    const _FinanceEmptyState(
+                      icon: Icons.account_balance_wallet_outlined,
+                      title: '暂无符合条件的余额流水',
+                      description: '调整客户、方向、业务类型或搜索关键词后重试。',
+                    )
+                  else
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final tableWidth = constraints.maxWidth < 1640
+                            ? 1640.0
+                            : constraints.maxWidth;
+                        return SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: SizedBox(
+                            width: tableWidth,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _FinanceTableHeader(
+                                  flex: flex,
+                                  labels: widget.showTenantSelector
+                                      ? const [
+                                          '交易时间',
+                                          '所属客户',
+                                          '方向',
+                                          '业务类型',
+                                          '应用',
+                                          '关联单号',
+                                          '渠道 / 卡包',
+                                          '变动金额',
+                                          '变动前余额',
+                                          '变动后余额',
+                                          '备注',
+                                        ]
+                                      : const [
+                                          '交易时间',
+                                          '方向',
+                                          '业务类型',
+                                          '应用',
+                                          '关联单号',
+                                          '渠道 / 卡包',
+                                          '变动金额',
+                                          '变动前余额',
+                                          '变动后余额',
+                                          '备注',
+                                        ],
+                                ),
+                                for (
+                                  var index = 0;
+                                  index < entries.length;
+                                  index++
+                                )
+                                  _FinanceTableRow(
+                                    key: ValueKey(
+                                      '${widget.keyPrefix}-entry-${entries[index].id}',
+                                    ),
+                                    flex: flex,
+                                    showDivider: index != entries.length - 1,
+                                    cells: [
+                                      _EllipsisText(
+                                        entries[index].occurredAt,
+                                        maxLines: 2,
+                                      ),
+                                      if (widget.showTenantSelector)
+                                        _EllipsisText(
+                                          entries[index].tenantName,
+                                        ),
+                                      _FinanceStatus(
+                                        label: entries[index].direction.label,
+                                        color:
+                                            switch (entries[index].direction) {
+                                              BalanceLedgerDirection.income =>
+                                                _successColor(theme),
+                                              BalanceLedgerDirection.expense =>
+                                                theme.colorScheme.error,
+                                              BalanceLedgerDirection.freeze =>
+                                                _warningColor(theme),
+                                              BalanceLedgerDirection.unfreeze =>
+                                                theme.colorScheme.primary,
+                                            },
+                                      ),
+                                      _EllipsisText(
+                                        entries[index].businessType.label,
+                                      ),
+                                      _EllipsisText(
+                                        entries[index].applicationName,
+                                      ),
+                                      _EllipsisText(
+                                        entries[index].relatedOrderId.isEmpty
+                                            ? '—'
+                                            : entries[index].relatedOrderId,
+                                        maxLines: 2,
+                                      ),
+                                      _EllipsisText(
+                                        entries[index].channel.isEmpty
+                                            ? '—'
+                                            : entries[index].channel,
+                                      ),
+                                      Text(
+                                        '${entries[index].increasesBalance ? '+' : '-'} ¥ ${entries[index].amount}',
+                                        key: ValueKey(
+                                          '${widget.keyPrefix}-amount-${entries[index].id}',
+                                        ),
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color:
+                                                  entries[index]
+                                                      .increasesBalance
+                                                  ? _successColor(theme)
+                                                  : entries[index].direction ==
+                                                        BalanceLedgerDirection
+                                                            .freeze
+                                                  ? _warningColor(theme)
+                                                  : theme.colorScheme.error,
+                                              fontWeight: FontWeight.w600,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                      ),
+                                      Text(
+                                        '¥ ${entries[index].balanceBefore}',
+                                        style: const TextStyle(
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      Text(
+                                        '¥ ${entries[index].balanceAfter}',
+                                        style: const TextStyle(
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      _EllipsisText(
+                                        entries[index].remark.isEmpty
+                                            ? '—'
+                                            : entries[index].remark,
+                                        maxLines: 2,
+                                      ),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   void _showMessage(String message) {

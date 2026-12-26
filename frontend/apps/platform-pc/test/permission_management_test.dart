@@ -94,6 +94,7 @@ void main() {
     expect(find.text('付款审核'), findsWidgets);
     expect(find.text('退款管理'), findsNothing);
     expect(find.text('客户余额'), findsWidgets);
+    expect(find.text('客户余额流水'), findsWidgets);
     expect(find.text('客户卡包'), findsWidgets);
     expect(find.text('开票审核'), findsWidgets);
     expect(find.text('开票记录'), findsWidgets);
@@ -129,6 +130,7 @@ void main() {
     expect(find.text('付款审核'), findsWidgets);
     expect(find.text('退款管理'), findsNothing);
     expect(find.text('客户余额'), findsWidgets);
+    expect(find.text('客户余额流水'), findsWidgets);
     expect(find.text('客户卡包'), findsWidgets);
     expect(find.text('收款策略'), findsWidgets);
     expect(find.text('退款策略'), findsNothing);

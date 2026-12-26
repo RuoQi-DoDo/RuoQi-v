@@ -80,7 +80,7 @@ void main() {
     expect(operationsWidth, platformConsoleSidebarWidth);
   });
 
-  testWidgets('左侧菜单为两级树形，板块可展开/折叠', (tester) async {
+  testWidgets('左侧菜单为可展开树形，板块可展开/折叠', (tester) async {
     await openDialog(tester);
 
     // 当前选中页所在板块（客户）默认展开
@@ -98,6 +98,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('客户列表').hitTestable(), findsWidgets);
     expect(find.text('开户审核').hitTestable(), findsWidgets);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('财务管理按客户资金和外部收支分组展示', (tester) async {
+    await openDialog(tester);
+
+    await tester.tap(inSidebar('财务管理').first);
+    await tester.pumpAndSettle();
+    expect(inSidebar('客户资金'), findsOneWidget);
+    expect(inSidebar('客户余额'), findsOneWidget);
+    expect(inSidebar('客户余额流水'), findsOneWidget);
+    expect(inSidebar('外部收支'), findsOneWidget);
+    expect(inSidebar('客户卡包'), findsNothing);
+
+    await tester.tap(inSidebar('外部收支').first);
+    await tester.pumpAndSettle();
+    expect(inSidebar('客户卡包'), findsOneWidget);
+    expect(inSidebar('收款确认'), findsOneWidget);
+    expect(inSidebar('收款账单'), findsOneWidget);
+    expect(inSidebar('付款审核'), findsOneWidget);
+    expect(inSidebar('付款账单'), findsOneWidget);
+    expect(inSidebar('收款策略'), findsOneWidget);
+    expect(inSidebar('付款策略'), findsOneWidget);
+    expect(find.text('客户余额流水'), findsWidgets);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });
