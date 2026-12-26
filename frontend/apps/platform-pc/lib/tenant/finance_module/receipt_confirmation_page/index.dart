@@ -386,7 +386,7 @@ class _ArrivalConfirmationDetailDialog extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ReviewDetailRow(label: '所属客户：', value: bill.tenantName),
+                  ReviewDetailRow(label: '所属租户：', value: bill.tenantName),
                   ReviewDetailRow(label: '账单类型：', value: bill.kind.label),
                   ReviewDetailRow(label: '收款金额：', value: '¥ ${bill.amount}'),
                   ReviewDetailRow(label: '支付方式：', value: bill.method),

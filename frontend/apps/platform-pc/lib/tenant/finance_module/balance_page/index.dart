@@ -127,7 +127,7 @@ class _BalanceBodyState extends State<BalanceBody> {
                           const SizedBox(height: RuQiSpacing.md),
                           RuQiSearchField(
                             key: const ValueKey('balance-search'),
-                            hintText: '搜索客户名称',
+                            hintText: '搜索租户名称',
                             controller: _searchController,
                             onChanged: (value) =>
                                 setState(() => _query = value.trim()),
@@ -175,7 +175,7 @@ class _BalanceBodyState extends State<BalanceBody> {
                                   const AccountTableHeader(
                                     flex: flex,
                                     labels: [
-                                      '所属客户',
+                                      '所属租户',
                                       '充值余额',
                                       '赠送余额',
                                       '保证金',

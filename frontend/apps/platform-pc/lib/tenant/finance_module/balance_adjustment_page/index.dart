@@ -206,7 +206,7 @@ class _BalanceAdjustmentBodyState extends State<BalanceAdjustmentBody> {
                                 flex: flex,
                                 labels: [
                                   '调整编号',
-                                  '所属客户',
+                                  '所属租户',
                                   '方向',
                                   '所属应用',
                                   '调整前余额',
@@ -271,7 +271,7 @@ class _BalanceAdjustmentBodyState extends State<BalanceAdjustmentBody> {
                 child: AccountPageHeader(
                   title: '发起余额调整',
                   description:
-                      '选择客户并填写调整金额、原因及审批依据。提交后同时生成余额调整单和余额流水，确保账实一致、可追溯。',
+                      '选择租户并填写调整金额、原因及审批依据。提交后同时生成余额调整单和余额流水，确保账实一致、可追溯。',
                 ),
               ),
             ],
@@ -295,8 +295,8 @@ class _BalanceAdjustmentBodyState extends State<BalanceAdjustmentBody> {
                           for (final tenant in tenants)
                             RuQiSelectOption(value: tenant, label: tenant),
                         ],
-                        label: '所属客户',
-                        hintText: '搜索客户名称',
+                        label: '所属租户',
+                        hintText: '搜索租户名称',
                         emptyText: '暂无客户',
                         width: 300,
                         menuWidth: 320,
@@ -468,7 +468,7 @@ class _BalanceAdjustmentBodyState extends State<BalanceAdjustmentBody> {
     final referenceNo = _referenceController.text.trim();
     final reason = _reasonController.text.trim();
     if (tenant.isEmpty) {
-      showAccountToast(context, '请选择所属客户');
+      showAccountToast(context, '请选择所属租户');
       return;
     }
     if (amount <= 0) {

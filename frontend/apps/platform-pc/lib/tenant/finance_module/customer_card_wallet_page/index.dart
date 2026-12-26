@@ -77,7 +77,7 @@ class _CustomerCardWalletBodyState extends State<CustomerCardWalletBody> {
             children: [
               const AccountPageHeader(
                 title: '客户卡包',
-                description: '跨租户查看并管理客户的支付宝、微信、MOMO 等移动钱包及借记卡、信用卡。',
+                description: '跨租户查看并管理各租户的支付宝、微信、MOMO 等移动钱包及借记卡、信用卡。',
               ),
               const SizedBox(height: RuQiSpacing.lg),
               Wrap(
@@ -89,7 +89,7 @@ class _CustomerCardWalletBodyState extends State<CustomerCardWalletBody> {
                     width: 300,
                     child: RuQiSearchField(
                       key: const ValueKey('customer-card-wallet-search'),
-                      hintText: '搜索客户、机构、账户名称或卡号',
+                      hintText: '搜索租户、账户名称或卡号',
                       controller: _searchController,
                       onChanged: (value) =>
                           setState(() => _query = value.trim()),
@@ -100,11 +100,11 @@ class _CustomerCardWalletBodyState extends State<CustomerCardWalletBody> {
                     child: RuQiSelectField<String>(
                       key: const ValueKey('customer-card-wallet-tenant'),
                       value: _tenant,
-                      label: '所属客户',
+                      label: '所属租户',
                       options: [
                         const RuQiSelectOption(
                           value: _allTenants,
-                          label: '全部客户',
+                          label: '全部租户',
                         ),
                         for (final tenant in tenantNames)
                           RuQiSelectOption(value: tenant, label: tenant),

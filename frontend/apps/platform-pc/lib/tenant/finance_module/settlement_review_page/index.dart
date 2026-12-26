@@ -636,7 +636,7 @@ class _PaymentReviewDetailDialog extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ReviewDetailRow(label: '所属客户：', value: record.tenantName),
+                  ReviewDetailRow(label: '所属租户：', value: record.tenantName),
                   ReviewDetailRow(label: '业务类型：', value: record.typeLabel),
                   ReviewDetailRow(
                     label: '所属应用：',

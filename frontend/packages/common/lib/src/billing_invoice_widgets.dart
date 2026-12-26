@@ -11,7 +11,7 @@ import 'theme/extension.dart';
 import 'theme/tokens.dart';
 
 const _allTenantsValue = '__all_tenants__';
-const _allTenantsLabel = '全部客户';
+const _allTenantsLabel = '全部租户';
 const _allBalanceDirectionsValue = '__all_balance_directions__';
 const _allBusinessTypesValue = '__all_business_types__';
 const _invoiceFormMaxWidth = 760.0;
@@ -196,7 +196,7 @@ class _BillingLedgerPanelState extends State<BillingLedgerPanel> {
                       labels: widget.showTenantSelector
                           ? [
                               widget.idColumnLabel,
-                              '所属客户',
+                              '所属租户',
                               '类型',
                               '应用',
                               '状态',
@@ -529,7 +529,7 @@ class _BalanceLedgerPanelState extends State<BalanceLedgerPanel> {
                                   labels: widget.showTenantSelector
                                       ? const [
                                           '交易时间',
-                                          '所属客户',
+                                          '所属租户',
                                           '方向',
                                           '业务类型',
                                           '应用',
@@ -862,7 +862,7 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
                       labels: widget.showTenantSelector
                           ? [
                               widget.idColumnLabel,
-                              '所属客户',
+                              '所属租户',
                               '类型',
                               '应用',
                               '金额',
@@ -1600,7 +1600,7 @@ class _InvoiceCenterPanelState extends State<InvoiceCenterPanel> {
         titleType == InvoiceTitleType.individual ||
         RegExp(r'^[A-Za-z0-9]{15,20}$').hasMatch(taxpayerId);
     if (tenant == null) {
-      _showMessage('请选择所属客户');
+      _showMessage('请选择所属租户');
       return;
     }
     setState(() {
@@ -1810,7 +1810,7 @@ class _InvoiceCenterPanelState extends State<InvoiceCenterPanel> {
                       labels: widget.showTenantSelector
                           ? const [
                               '发票号',
-                              '所属客户',
+                              '所属租户',
                               '申请时间',
                               '金额',
                               '发票抬头',
@@ -2248,7 +2248,7 @@ class _RefundCenterPanelState extends State<RefundCenterPanel> {
         ? const [22, 18, 20, 12, 12, 16]
         : const [23, 22, 16, 16, 23];
     final labels = showTenant
-        ? const ['退款ID', '所属客户', '申请时间', '应退金额', '实退金额', '退款状态']
+        ? const ['退款ID', '所属租户', '申请时间', '应退金额', '实退金额', '退款状态']
         : const ['退款ID', '申请时间', '应退金额', '实退金额', '退款状态'];
     return _FinancePanel(
       padding: EdgeInsets.zero,
@@ -2531,8 +2531,8 @@ class _TenantDropdown extends StatelessWidget {
             label: option == _allTenantsValue ? _allTenantsLabel : option,
           ),
       ],
-      label: '所属客户',
-      hintText: '搜索客户',
+      label: '所属租户',
+      hintText: '搜索租户',
       emptyText: '暂无客户',
       width: 220,
       menuWidth: 260,

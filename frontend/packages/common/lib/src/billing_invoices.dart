@@ -1474,7 +1474,7 @@ class BillingInvoiceStore extends ChangeNotifier {
   }) {
     final normalizedTenant = tenantName.trim();
     if (!tenantNames.contains(normalizedTenant)) {
-      throw ArgumentError.value(tenantName, 'tenantName', '所属客户不存在');
+      throw ArgumentError.value(tenantName, 'tenantName', '所属租户不存在');
     }
     if (amount <= 0) {
       throw ArgumentError.value(amount, 'amount', '调整金额必须大于 0');

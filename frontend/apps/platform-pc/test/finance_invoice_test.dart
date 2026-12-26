@@ -79,7 +79,7 @@ void main() {
     expect(find.text('1797900000001SubscriptionXingYunA1'), findsOneWidget);
     expect(find.text('1797121233456BlueSeaRechargeA1'), findsOneWidget);
     expect(find.text('1796845678901HengXinRechargeA1'), findsOneWidget);
-    expect(find.text('所属客户'), findsWidgets);
+    expect(find.text('所属租户'), findsWidgets);
 
     await selectTenant(tester, 'platform-billing-tenant', '蓝海贸易有限公司');
     expect(find.text('1797121233456BlueSeaRechargeA1'), findsOneWidget);
@@ -314,7 +314,7 @@ void main() {
       find.byKey(const ValueKey('platform-balance-ledger-search')),
       findsOneWidget,
     );
-    expect(find.text('所属客户'), findsWidgets);
+    expect(find.text('所属租户'), findsWidgets);
     expect(find.text('方向'), findsOneWidget);
     expect(find.text('业务类型'), findsOneWidget);
     expect(find.text('关联单号'), findsOneWidget);
@@ -441,6 +441,7 @@ void main() {
     await tester.pumpWidget(wrap(CustomerCardWalletBody(store: store)));
     await tester.pumpAndSettle();
     expect(find.text('客户卡包'), findsWidgets);
+    expect(find.text('所属租户'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('customer-card-wallet-row-CW0001')),
       findsOneWidget,
