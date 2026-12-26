@@ -559,6 +559,7 @@ class BillingInvoiceStore extends ChangeNotifier {
     List<SettlementBill>? settlementBills,
     List<InvoiceRecord>? invoiceRecords,
     List<RefundRequest>? refundRequests,
+    List<BalanceAdjustmentRecord>? balanceAdjustments,
     List<BalanceLedgerEntry>? balanceLedgerEntries,
     List<String>? tenantNames,
     Map<String, int>? consumedAmounts,
@@ -574,6 +575,7 @@ class BillingInvoiceStore extends ChangeNotifier {
        settlementBills = List.of(settlementBills ?? initialSettlementBills),
        invoiceRecords = List.of(invoiceRecords ?? initialInvoiceRecords),
        refundRequests = List.of(refundRequests ?? initialRefundRequests),
+       balanceAdjustments = List.of(balanceAdjustments ?? const []),
        balanceLedgerEntries = List.of(balanceLedgerEntries ?? const []),
        tenantNames = List.unmodifiable(
          tenantNames ?? initialBillingTenantNames,
@@ -602,6 +604,7 @@ class BillingInvoiceStore extends ChangeNotifier {
   final List<SettlementBill> settlementBills;
   final List<InvoiceRecord> invoiceRecords;
   final List<RefundRequest> refundRequests;
+  final List<BalanceAdjustmentRecord> balanceAdjustments;
   final List<BalanceLedgerEntry> balanceLedgerEntries;
   final List<String> tenantNames;
   final Map<String, int> consumedAmounts;
@@ -618,6 +621,7 @@ class BillingInvoiceStore extends ChangeNotifier {
   int _refundSequence = 1000;
   int _rechargeSequence = 1000;
   int _settlementSequence = 1000;
+  int _balanceAdjustmentSequence = 1000;
   int _balanceLedgerSequence = 1000;
 
   List<RechargeBill> billsFor({
@@ -768,6 +772,40 @@ class BillingInvoiceStore extends ChangeNotifier {
     return records;
   }
 
+  /// 查询商业运营余额调整单。
+  List<BalanceAdjustmentRecord> balanceAdjustmentsFor({
+    String? tenantName,
+    BalanceAdjustmentDirection? direction,
+    String? query,
+  }) {
+    final keyword = query?.trim().toLowerCase() ?? '';
+    final records = balanceAdjustments.where((record) {
+      if (tenantName != null && record.tenantName != tenantName) return false;
+      if (direction != null && record.direction != direction) return false;
+      if (keyword.isEmpty) return true;
+      return [
+        record.id,
+        record.tenantName,
+        record.adjustedAt,
+        record.direction.label,
+        record.applicationName,
+        record.reason,
+        record.referenceNo,
+        record.operatorName,
+        record.remark,
+        record.amount.toString(),
+        record.balanceBefore.toString(),
+        record.balanceAfter.toString(),
+      ].any((value) => value.toLowerCase().contains(keyword));
+    }).toList();
+    records.sort((a, b) {
+      final byTime = b.adjustedAt.compareTo(a.adjustedAt);
+      if (byTime != 0) return byTime;
+      return b.id.compareTo(a.id);
+    });
+    return records;
+  }
+
   /// 当前租户已保存的企业抬头，按名称去重并保留最近一次信息。
   ///
   /// 抬头来源于该租户已经提交过的企业开票申请，可直接用于再次开票。
@@ -799,7 +837,7 @@ class BillingInvoiceStore extends ChangeNotifier {
               bill.tenantName == tenantName && _isBillRefundEligible(bill),
         )
         .fold(0, (total, bill) => total + bill.amount);
-    final accountBalance =
+    final rechargeAvailable =
         rechargeTotal(tenantName) -
         consumedTotal(tenantName) -
         invoicedTotal(tenantName);
@@ -810,8 +848,12 @@ class BillingInvoiceStore extends ChangeNotifier {
               request.status != RefundRequestStatus.rejected,
         )
         .fold(0, (total, request) => total + request.amount);
-    final base = accountBalance < eligibleRecharge
-        ? accountBalance
+    final currentBalance = accountBalance(tenantName);
+    final cappedRechargeAvailable = rechargeAvailable < currentBalance
+        ? rechargeAvailable
+        : currentBalance;
+    final base = cappedRechargeAvailable < eligibleRecharge
+        ? cappedRechargeAvailable
         : eligibleRecharge;
     final remaining = base - occupiedByRefund;
     return remaining < 0 ? 0 : remaining;
@@ -855,7 +897,8 @@ class BillingInvoiceStore extends ChangeNotifier {
         giftTotal(tenantName) +
         depositBalance(tenantName) +
         salesSettlementBalance(tenantName) +
-        promotionIncomeBalance(tenantName) -
+        promotionIncomeBalance(tenantName) +
+        balanceAdjustmentTotal(tenantName) -
         consumedTotal(tenantName) -
         invoicedTotal(tenantName) -
         balanceDeduction(tenantName) -
@@ -882,6 +925,13 @@ class BillingInvoiceStore extends ChangeNotifier {
 
   int balanceDeduction(String tenantName) {
     return balanceDeductions[tenantName] ?? 0;
+  }
+
+  /// 商业运营余额调整净额：调增为正，调减为负。
+  int balanceAdjustmentTotal(String tenantName) {
+    return balanceAdjustments
+        .where((record) => record.tenantName == tenantName)
+        .fold(0, (total, record) => total + record.signedAmount);
   }
 
   /// 退款待审核或处理中时暂时占用的余额。
@@ -1409,6 +1459,103 @@ class BillingInvoiceStore extends ChangeNotifier {
     return payable.length;
   }
 
+  /// 商业运营针对特殊场景调整租户余额。
+  ///
+  /// 每次调整都会生成正式调整单，并同步写入余额流水；调减不能超过当前可用余额。
+  BalanceAdjustmentRecord submitBalanceAdjustment({
+    required String tenantName,
+    required BalanceAdjustmentDirection direction,
+    required int amount,
+    required String reason,
+    required String referenceNo,
+    String applicationName = '租户空间',
+    String remark = '',
+    String operatorName = '平台财务管理员',
+  }) {
+    final normalizedTenant = tenantName.trim();
+    if (!tenantNames.contains(normalizedTenant)) {
+      throw ArgumentError.value(tenantName, 'tenantName', '所属客户不存在');
+    }
+    if (amount <= 0) {
+      throw ArgumentError.value(amount, 'amount', '调整金额必须大于 0');
+    }
+    final normalizedReason = reason.trim();
+    if (normalizedReason.isEmpty) {
+      throw ArgumentError.value(reason, 'reason', '调整原因不能为空');
+    }
+    final normalizedReference = referenceNo.trim();
+    if (normalizedReference.isEmpty) {
+      throw ArgumentError.value(referenceNo, 'referenceNo', '审批单号不能为空');
+    }
+    final normalizedApplication = applicationName.trim().isEmpty
+        ? '租户空间'
+        : applicationName.trim();
+    final normalizedRemark = remark.trim();
+    final normalizedOperator = operatorName.trim().isEmpty
+        ? '平台财务管理员'
+        : operatorName.trim();
+
+    final balanceBefore = accountBalance(normalizedTenant);
+    if (direction == BalanceAdjustmentDirection.decrease &&
+        amount > balanceBefore) {
+      throw StateError('调减金额不能超过当前可用余额 ¥ $balanceBefore');
+    }
+
+    final now = _clock();
+    _balanceAdjustmentSequence++;
+    final balanceAfter = direction.increasesBalance
+        ? balanceBefore + amount
+        : balanceBefore - amount;
+    final record = BalanceAdjustmentRecord(
+      id:
+          'BA${now.year}'
+          '${_balanceAdjustmentSequence.toString().padLeft(12, '0')}',
+      tenantName: normalizedTenant,
+      adjustedAt: _formatDateTime(now),
+      direction: direction,
+      amount: amount,
+      balanceBefore: balanceBefore,
+      balanceAfter: balanceAfter,
+      applicationName: normalizedApplication,
+      reason: normalizedReason,
+      referenceNo: normalizedReference,
+      operatorName: normalizedOperator,
+      remark: normalizedRemark,
+    );
+    balanceAdjustments.insert(0, record);
+    final ledgerRemark = [
+      normalizedReference,
+      normalizedReason,
+      normalizedRemark,
+    ].where((value) => value.isNotEmpty).join(' · ');
+    _appendLedgerChange(
+      tenantName: normalizedTenant,
+      occurredAt: now,
+      direction: direction.increasesBalance
+          ? BalanceLedgerDirection.income
+          : BalanceLedgerDirection.expense,
+      businessType: BalanceLedgerBusinessType.manualAdjustment,
+      balanceBefore: balanceBefore,
+      balanceAfter: balanceAfter,
+      applicationName: normalizedApplication,
+      relatedOrderId: record.id,
+      channel: '余额调整',
+      remark: ledgerRemark,
+    );
+    activityStore.record(
+      icon: direction.increasesBalance
+          ? Icons.add_circle_outline_rounded
+          : Icons.remove_circle_outline_rounded,
+      title: '余额${direction.label}',
+      description:
+          '$normalizedTenant · ¥ $amount · $normalizedReference · '
+          '$normalizedReason',
+      tenantName: normalizedTenant,
+    );
+    notifyListeners();
+    return record;
+  }
+
   /// 驳回待审核的收款账单。
   void rejectRechargeBill(String id, {required String reason}) {
     final trimmed = reason.trim();
@@ -1786,6 +1933,9 @@ class BillingInvoiceStore extends ChangeNotifier {
       final tenantRefunds = refundRequests.where(
         (request) => request.tenantName == tenant,
       );
+      final tenantAdjustments = balanceAdjustments.where(
+        (record) => record.tenantName == tenant,
+      );
       final knownDates = <DateTime>[
         for (final bill in tenantOrders) ?DateTime.tryParse(bill.createdAt),
         for (final bill in tenantOrders) ?DateTime.tryParse(bill.reviewedAt),
@@ -1795,6 +1945,8 @@ class BillingInvoiceStore extends ChangeNotifier {
           ?DateTime.tryParse(request.appliedAt),
         for (final request in tenantRefunds)
           ?DateTime.tryParse(request.reviewedAt),
+        for (final record in tenantAdjustments)
+          ?DateTime.tryParse(record.adjustedAt),
       ]..sort();
       final earliest =
           knownDates.firstOrNull ?? _clock().subtract(const Duration(days: 30));
@@ -1961,6 +2113,27 @@ class BillingInvoiceStore extends ChangeNotifier {
             remark: '实际退款 ¥ $actualAmount',
           );
         }
+      }
+
+      for (final record in tenantAdjustments) {
+        addDraft(
+          occurredAt:
+              DateTime.tryParse(record.adjustedAt) ??
+              closingTime.add(const Duration(milliseconds: 1)),
+          direction: record.increasesBalance
+              ? BalanceLedgerDirection.income
+              : BalanceLedgerDirection.expense,
+          businessType: BalanceLedgerBusinessType.manualAdjustment,
+          amount: record.amount,
+          applicationName: record.applicationName,
+          relatedOrderId: record.id,
+          channel: '余额调整',
+          remark: [
+            record.referenceNo,
+            record.reason,
+            record.remark,
+          ].where((value) => value.isNotEmpty).join(' · '),
+        );
       }
 
       final consumed = consumedTotal(tenant);

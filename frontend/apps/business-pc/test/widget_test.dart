@@ -140,18 +140,23 @@ void main() {
     );
     expect(
       navTop('balanceLedger'),
-      lessThan(navTop('cardWallet')),
+      lessThan(navTop('recharge')),
       reason: '外部收支应位于我的钱包之后',
     );
     expect(
-      navTop('cardWallet'),
-      lessThan(navTop('recharge')),
-      reason: '外部收支应先展示卡包管理，再展示支付申请',
+      navTop('recharge'),
+      lessThan(navTop('rechargeBilling')),
+      reason: '外部收支应依次展示支付申请、支付账单',
     );
     expect(
       navTop('receiptApply'),
       lessThan(navTop('receiptBilling')),
       reason: '外部收支应依次展示收款申请、收款账单',
+    );
+    expect(
+      navTop('receiptBilling'),
+      lessThan(navTop('cardWallet')),
+      reason: '卡包管理应位于收款账单下方',
     );
     expect(
       navTop('team'),

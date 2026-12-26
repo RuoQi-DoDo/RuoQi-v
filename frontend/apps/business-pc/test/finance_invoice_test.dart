@@ -152,6 +152,52 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('平台余额调整同步到我的余额和余额流水', (tester) async {
+    useDesktopViewport(tester);
+    final store = createStore();
+    addTearDown(store.dispose);
+    final adjustment = store.submitBalanceAdjustment(
+      tenantName: defaultBusinessTenantName,
+      direction: BalanceAdjustmentDirection.increase,
+      amount: 200,
+      reason: '线下补偿',
+      referenceNo: 'ADJ-2026-001',
+      applicationName: '交易服务',
+    );
+
+    await tester.pumpWidget(wrap(MyBalancePage(billingStore: store)));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('my-balance-amount'))).data,
+      '¥ 3825',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(const ValueKey('my-balance-detail-adjustment')),
+          )
+          .data,
+      '+ ¥ 200',
+    );
+
+    await tester.pumpWidget(wrap(BalanceLedgerPage(billingStore: store)));
+    await tester.pumpAndSettle();
+    final entry = store
+        .balanceLedgerFor(
+          tenantName: defaultBusinessTenantName,
+          businessType: BalanceLedgerBusinessType.manualAdjustment,
+        )
+        .single;
+    expect(entry.relatedOrderId, adjustment.id);
+    expect(
+      find.byKey(ValueKey('business-balance-ledger-entry-${entry.id}')),
+      findsOneWidget,
+    );
+    expect(find.text('余额调整'), findsWidgets);
+    expect(find.text('交易服务'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('余额流水展示当前租户流水并支持搜索和方向筛选', (tester) async {
     useDesktopViewport(tester);
     final store = createStore();

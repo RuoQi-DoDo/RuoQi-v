@@ -2,6 +2,7 @@ import 'package:common/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ruoqi_platform_pc/main.dart';
+import 'package:ruoqi_platform_pc/tenant/finance_module/balance_adjustment_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/balance_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/balance_ledger_page/index.dart';
 import 'package:ruoqi_platform_pc/tenant/finance_module/customer_card_wallet_page/index.dart';
@@ -341,6 +342,85 @@ void main() {
     await tester.tap(find.text('支出').last);
     await tester.pumpAndSettle();
     expect(find.text('暂无符合条件的余额流水'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('余额调整生成调整单、余额流水并同步更新租户余额', (tester) async {
+    useDesktopViewport(tester);
+    final billingStore = createBillingStore();
+    final store = createStore(billingStore);
+    addTearDown(() {
+      store.dispose();
+      billingStore.dispose();
+    });
+
+    await tester.pumpWidget(wrap(BalanceAdjustmentBody(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('余额调整'), findsWidgets);
+    expect(find.text('暂无余额调整单'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('balance-adjustment-open')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('balance-adjustment-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('发起余额调整'), findsOneWidget);
+    expect(find.text('¥ 3625'), findsWidgets);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('balance-adjustment-amount')),
+      '200',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('balance-adjustment-reference')),
+      'ADJ-2026-001',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('balance-adjustment-reason')),
+      '线下补偿',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('balance-adjustment-remark')),
+      '客服工单补偿',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('¥ 3825'), findsOneWidget);
+
+    final submit = find.byKey(const ValueKey('balance-adjustment-submit'));
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('确认余额调整'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '确认调整'));
+    await tester.pumpAndSettle();
+
+    final adjustment = billingStore.balanceAdjustments.single;
+    expect(adjustment.tenantName, defaultBusinessTenantName);
+    expect(adjustment.direction, BalanceAdjustmentDirection.increase);
+    expect(adjustment.amount, 200);
+    expect(adjustment.balanceBefore, 3625);
+    expect(adjustment.balanceAfter, 3825);
+    expect(adjustment.referenceNo, 'ADJ-2026-001');
+    expect(adjustment.reason, '线下补偿');
+    expect(billingStore.accountBalance(defaultBusinessTenantName), 3825);
+
+    final ledger = billingStore
+        .balanceLedgerFor(tenantName: defaultBusinessTenantName)
+        .first;
+    expect(ledger.businessType, BalanceLedgerBusinessType.manualAdjustment);
+    expect(ledger.relatedOrderId, adjustment.id);
+    expect(ledger.applicationName, '租户空间');
+
+    expect(
+      find.byKey(ValueKey('balance-adjustment-row-${adjustment.id}')),
+      findsOneWidget,
+    );
+    expect(find.text(adjustment.id), findsOneWidget);
+    expect(find.text('ADJ-2026-001'), findsOneWidget);
+    expect(find.text('线下补偿'), findsOneWidget);
+    expect(find.text('平台财务管理员'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1207,6 +1287,7 @@ void main() {
       ('/platform/tenant/refund-review', 'settlement-review-search'),
       ('/platform/tenant/balance', 'balance-search'),
       ('/platform/tenant/balance-ledger', 'platform-balance-ledger-search'),
+      ('/platform/tenant/balance-adjustment', 'balance-adjustment-open'),
       ('/platform/tenant/customer-card-wallet', 'customer-card-wallet-search'),
       ('/platform/tenant/invoice-apply', 'platform-invoice-submit'),
       ('/platform/tenant/invoice-review', 'invoice-review-search'),

@@ -80,6 +80,49 @@ void main() {
     expect(operationsWidth, platformConsoleSidebarWidth);
   });
 
+  testWidgets('商业运营侧栏隐藏滚动条但保留列表滚动', (tester) async {
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme().copyWith(platform: TargetPlatform.windows),
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: operationsSidebarWidth,
+              height: 300,
+              child: OperationsSidebar(selectedId: '客户列表', onSelected: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final listView = find.byType(ListView);
+    expect(
+      find.byKey(const ValueKey('operations-sidebar-scroll')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(OperationsSidebar),
+        matching: find.byType(Scrollbar),
+      ),
+      findsNothing,
+    );
+
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: listView, matching: find.byType(Scrollable)).first,
+    );
+    expect(scrollable.position.pixels, 0);
+    await tester.drag(listView, const Offset(0, -220));
+    await tester.pumpAndSettle();
+    expect(scrollable.position.pixels, greaterThan(0));
+  });
+
   testWidgets('左侧菜单为可展开树形，板块可展开/折叠', (tester) async {
     await openDialog(tester);
 
@@ -110,6 +153,7 @@ void main() {
     expect(inSidebar('客户资金'), findsOneWidget);
     expect(inSidebar('客户余额'), findsOneWidget);
     expect(inSidebar('客户余额流水'), findsOneWidget);
+    expect(inSidebar('余额调整'), findsOneWidget);
     expect(inSidebar('外部收支'), findsOneWidget);
     expect(inSidebar('客户卡包'), findsNothing);
 

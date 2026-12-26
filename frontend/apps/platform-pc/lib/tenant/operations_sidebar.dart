@@ -168,11 +168,16 @@ class _OperationsSidebarState extends State<OperationsSidebar> {
                 ? const Center(
                     child: Text('无匹配菜单', style: TextStyle(fontSize: 14)),
                   )
-                : ListView(
-                    padding: EdgeInsets.zero,
-                    children: [
-                      for (final node in roots) ..._buildRows(node, 0),
-                    ],
+                : ScrollConfiguration(
+                    key: const ValueKey('operations-sidebar-scroll'),
+                    behavior: ScrollConfiguration.of(context)
+                        .copyWith(scrollbars: false),
+                    child: ListView(
+                      padding: EdgeInsets.zero,
+                      children: [
+                        for (final node in roots) ..._buildRows(node, 0),
+                      ],
+                    ),
                   ),
           ),
         ],

@@ -59,6 +59,9 @@ class _MyBalancePageState extends State<MyBalancePage> {
         final completedRefund = widget.billingStore.completedRefundTotal(
           widget.tenantName,
         );
+        final balanceAdjustment = widget.billingStore.balanceAdjustmentTotal(
+          widget.tenantName,
+        );
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
           child: Column(
@@ -66,7 +69,7 @@ class _MyBalancePageState extends State<MyBalancePage> {
             children: [
               AccountPageHeader(
                 title: '我的余额',
-                description: '查看当前账户的可用余额、充值、赠送、消耗、开票占用、退款冻结及可退款金额。',
+                description: '查看当前账户的可用余额、充值、赠送、余额调整、消耗、开票占用、退款冻结及可退款金额。',
                 actions: [
                   AccountPrimaryButton(
                     key: const ValueKey('my-balance-recharge-open'),
@@ -85,7 +88,7 @@ class _MyBalancePageState extends State<MyBalancePage> {
                     label: '当前可用余额',
                     value: '¥ $balance',
                     valueKey: const ValueKey('my-balance-amount'),
-                    note: '充值 + 赠送 + 其他收入 - 消耗 - 开票占用 - 余额支付 - 退款',
+                    note: '充值 + 赠送 + 其他收入 + 余额调整 - 消耗 - 开票占用 - 余额支付 - 退款',
                     highlight: true,
                   ),
                   _BalanceMetricCard(
@@ -115,8 +118,7 @@ class _MyBalancePageState extends State<MyBalancePage> {
                   children: [
                     const AccountSectionTitle(
                       title: '余额构成',
-                      description:
-                          '余额会随充值、赠送、保证金、销售结算、推广收益、消耗、开票占用、余额支付及退款冻结与到账实时更新。',
+                      description: '余额会随充值、赠送、保证金、销售结算、推广收益、商业运营余额调整、消耗、开票占用、余额支付及退款冻结与到账实时更新。',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
                     const Divider(height: 1),
@@ -145,6 +147,16 @@ class _MyBalancePageState extends State<MyBalancePage> {
                       value: '¥ $promotionIncome',
                       valueKey: const ValueKey('my-balance-detail-promotion'),
                     ),
+                    if (balanceAdjustment != 0)
+                      _BalanceDetailRow(
+                        label: '余额调整',
+                        value: balanceAdjustment > 0
+                            ? '+ ¥ $balanceAdjustment'
+                            : '- ¥ ${balanceAdjustment.abs()}',
+                        valueKey: const ValueKey(
+                          'my-balance-detail-adjustment',
+                        ),
+                      ),
                     _BalanceDetailRow(
                       label: '已消耗金额',
                       value: '¥ $consumed',

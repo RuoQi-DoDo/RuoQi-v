@@ -215,11 +215,11 @@ const _sidebarGroups = [
     BusinessConsoleSection.balanceLedger,
   ]),
   _SidebarGroup('外部收支', [
-    BusinessConsoleSection.cardWallet,
     BusinessConsoleSection.recharge,
     BusinessConsoleSection.rechargeBilling,
     BusinessConsoleSection.receiptApply,
     BusinessConsoleSection.receiptBilling,
+    BusinessConsoleSection.cardWallet,
   ]),
   _SidebarGroup('发票', [BusinessConsoleSection.invoiceRecords]),
   _SidebarGroup('协作', [

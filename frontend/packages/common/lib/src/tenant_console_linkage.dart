@@ -266,6 +266,7 @@ const platformOnlyOperationsNavIds = <String>{
   'project-settings',
   'receipt-confirmation',
   'payout-review',
+  'balance-adjustment',
   'invoice-review',
   'collection-rules',
   'payout-rules',

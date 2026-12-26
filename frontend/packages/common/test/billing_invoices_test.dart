@@ -142,6 +142,115 @@ void main() {
     expect(ledger.fold(0, (total, entry) => total + entry.signedAmount), 3225);
   });
 
+  test('余额调整生成完整调整单和余额流水，调减不能超过当前余额', () {
+    final activityStore = ConsoleActivityStore(initial: const []);
+    final store = createStore(activityStore: activityStore);
+    addTearDown(store.dispose);
+    final otherBalanceBefore = store.accountBalance(otherTenant);
+
+    final increase = store.submitBalanceAdjustment(
+      tenantName: tenant,
+      direction: BalanceAdjustmentDirection.increase,
+      amount: 200,
+      reason: '线下补偿',
+      referenceNo: 'ADJ-2026-001',
+      applicationName: '交易服务',
+      remark: '客服工单补偿',
+    );
+    expect(increase.id, startsWith('BA2026'));
+    expect(increase.balanceBefore, 3625);
+    expect(increase.balanceAfter, 3825);
+    expect(store.accountBalance(tenant), 3825);
+    expect(store.balanceAdjustmentTotal(tenant), 200);
+    expect(store.accountBalance(otherTenant), otherBalanceBefore);
+    expect(activityStore.entries.first.title, '余额调增');
+
+    final adjustment = store.balanceAdjustmentsFor(tenantName: tenant).single;
+    expect(adjustment.reason, '线下补偿');
+    expect(adjustment.referenceNo, 'ADJ-2026-001');
+    expect(adjustment.operatorName, '平台财务管理员');
+    expect(adjustment.remark, '客服工单补偿');
+
+    final increaseLedger = store.balanceLedgerFor(tenantName: tenant).first;
+    expect(
+      increaseLedger.businessType,
+      BalanceLedgerBusinessType.manualAdjustment,
+    );
+    expect(increaseLedger.direction, BalanceLedgerDirection.income);
+    expect(increaseLedger.amount, 200);
+    expect(increaseLedger.balanceBefore, 3625);
+    expect(increaseLedger.balanceAfter, 3825);
+    expect(increaseLedger.relatedOrderId, increase.id);
+    expect(increaseLedger.applicationName, '交易服务');
+    expect(increaseLedger.channel, '余额调整');
+    expect(increaseLedger.remark, contains('ADJ-2026-001'));
+    expect(
+      store
+          .balanceLedgerFor(tenantName: tenant)
+          .fold(0, (total, entry) => total + entry.signedAmount),
+      3825,
+    );
+
+    final decrease = store.submitBalanceAdjustment(
+      tenantName: tenant,
+      direction: BalanceAdjustmentDirection.decrease,
+      amount: 100,
+      reason: '重复补偿冲回',
+      referenceNo: 'ADJ-2026-002',
+    );
+    expect(decrease.balanceBefore, 3825);
+    expect(decrease.balanceAfter, 3725);
+    expect(store.balanceAdjustmentTotal(tenant), 100);
+    expect(store.accountBalance(tenant), 3725);
+    final decreaseLedger = store.balanceLedgerFor(tenantName: tenant).first;
+    expect(decreaseLedger.direction, BalanceLedgerDirection.expense);
+    expect(decreaseLedger.balanceBefore, 3825);
+    expect(decreaseLedger.balanceAfter, 3725);
+    expect(decreaseLedger.relatedOrderId, decrease.id);
+    expect(activityStore.entries.first.title, '余额调减');
+
+    expect(
+      () => store.submitBalanceAdjustment(
+        tenantName: tenant,
+        direction: BalanceAdjustmentDirection.decrease,
+        amount: 4000,
+        reason: '超额调减',
+        referenceNo: 'ADJ-2026-003',
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => store.submitBalanceAdjustment(
+        tenantName: tenant,
+        direction: BalanceAdjustmentDirection.increase,
+        amount: 0,
+        reason: '无效金额',
+        referenceNo: 'ADJ-2026-004',
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => store.submitBalanceAdjustment(
+        tenantName: tenant,
+        direction: BalanceAdjustmentDirection.increase,
+        amount: 10,
+        reason: ' ',
+        referenceNo: 'ADJ-2026-005',
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => store.submitBalanceAdjustment(
+        tenantName: tenant,
+        direction: BalanceAdjustmentDirection.increase,
+        amount: 10,
+        reason: '缺少审批单号',
+        referenceNo: '',
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('提交开票申请后待审核、占用额度并写入租户动态', () {
     final activityStore = ConsoleActivityStore(initial: const []);
     final store = createStore(activityStore: activityStore);

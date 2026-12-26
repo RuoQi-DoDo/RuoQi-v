@@ -27,6 +27,7 @@ enum BalanceLedgerBusinessType {
   invoiceRelease('开票释放'),
   balancePayment('余额支付'),
   refund('退款'),
+  manualAdjustment('余额调整'),
   adjustment('余额校准');
 
   const BalanceLedgerBusinessType(this.label);
@@ -40,6 +41,56 @@ enum BalanceLedgerBusinessType {
       this == BalanceLedgerBusinessType.deposit ||
       this == BalanceLedgerBusinessType.salesSettlement ||
       this == BalanceLedgerBusinessType.promotionIncome;
+}
+
+/// 商业运营余额调整方向。
+enum BalanceAdjustmentDirection {
+  increase('调增'),
+  decrease('调减');
+
+  const BalanceAdjustmentDirection(this.label);
+
+  final String label;
+
+  bool get increasesBalance => this == BalanceAdjustmentDirection.increase;
+}
+
+/// 一条商业运营发起的余额调整单。
+///
+/// 调整单是余额调整页面的正式账单记录，并与 [BalanceLedgerEntry] 通过
+/// [id] 关联，确保余额变动、调整依据和流水能够相互追溯。
+class BalanceAdjustmentRecord {
+  const BalanceAdjustmentRecord({
+    required this.id,
+    required this.tenantName,
+    required this.adjustedAt,
+    required this.direction,
+    required this.amount,
+    required this.balanceBefore,
+    required this.balanceAfter,
+    required this.applicationName,
+    required this.reason,
+    required this.referenceNo,
+    required this.operatorName,
+    this.remark = '',
+  });
+
+  final String id;
+  final String tenantName;
+  final String adjustedAt;
+  final BalanceAdjustmentDirection direction;
+  final int amount;
+  final int balanceBefore;
+  final int balanceAfter;
+  final String applicationName;
+  final String reason;
+  final String referenceNo;
+  final String operatorName;
+  final String remark;
+
+  bool get increasesBalance => direction.increasesBalance;
+
+  int get signedAmount => increasesBalance ? amount : -amount;
 }
 
 /// 一条账户余额流水。

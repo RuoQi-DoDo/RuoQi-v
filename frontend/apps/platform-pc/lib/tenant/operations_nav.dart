@@ -7,6 +7,7 @@ import '../console/review/review_store.dart';
 import 'api_auth_module/api_token_page/index.dart';
 import 'api_auth_module/token_audit_page/index.dart';
 import 'api_auth_module/token_rules_page/index.dart';
+import 'finance_module/balance_adjustment_page/index.dart';
 import 'finance_module/balance_page/index.dart';
 import 'finance_module/balance_ledger_page/index.dart';
 import 'finance_module/customer_card_wallet_page/index.dart';
@@ -102,6 +103,12 @@ const operationsNavSections = [
       '客户余额流水',
       _buildBalanceLedger,
       id: 'balance-ledger',
+      groupLabel: '客户资金',
+    ),
+    OperationsNavItem(
+      '余额调整',
+      _buildBalanceAdjustment,
+      id: 'balance-adjustment',
       groupLabel: '客户资金',
     ),
     OperationsNavItem(
@@ -243,6 +250,8 @@ Widget _buildBalance(BuildContext _, OperationsConsoleData data) =>
     BalanceBody(store: data.operationsStore);
 Widget _buildBalanceLedger(BuildContext _, OperationsConsoleData data) =>
     CustomerBalanceLedgerBody(store: data.operationsStore);
+Widget _buildBalanceAdjustment(BuildContext _, OperationsConsoleData data) =>
+    BalanceAdjustmentBody(store: data.operationsStore);
 Widget _buildCustomerCardWallet(BuildContext _, OperationsConsoleData data) =>
     CustomerCardWalletBody(store: data.operationsStore);
 Widget _build26(BuildContext _, OperationsConsoleData data) =>
