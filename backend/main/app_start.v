@@ -86,7 +86,10 @@ pub fn new_app(registry &reqid.Registry) {
 	}
 
 	// 3b. 构建内置 base MCP 服务；不单独监听端口，直接挂到 /mcp 路由进程内分发。
-	mcp_server := new_base_mcp_server(conn_db)
+	mcp_server := new_base_mcp_server(conn_db) or {
+		log.warn('base_mcp: server unavailable, /mcp will return 503')
+		unsafe { nil }
+	}
 
 	// 4. 初始化缓存连接池。
 	// Redis 暂不使用，以下初始化已注释掉，直接跳过。
