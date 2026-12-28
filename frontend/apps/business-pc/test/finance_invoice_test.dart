@@ -76,6 +76,17 @@ void main() {
     await tester.pumpWidget(wrap(MyBalancePage(billingStore: store)));
     await tester.pumpAndSettle();
     expect(find.text('我的余额'), findsOneWidget);
+    expect(find.text('项目'), findsOneWidget);
+    expect(find.text('所属应用'), findsOneWidget);
+    expect(find.text('控制台'), findsWidgets);
+    expect(find.text('不属于任何应用'), findsWidgets);
+    expect(find.text('TOS广告主'), findsNothing);
+    expect(find.text('TOS店铺'), findsNWidgets(2));
+    expect(find.text('编号 tos-store'), findsNWidgets(2));
+    expect(find.text('订阅应用'), findsNWidgets(2));
+    expect(find.text('已消耗金额'), findsNothing);
+    expect(find.text('按订阅应用拆分'), findsNothing);
+    expect(find.text('租户空间'), findsNothing);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('my-balance-amount'))).data,
       '¥ 3625',
@@ -113,10 +124,10 @@ void main() {
     expect(
       tester
           .widget<Text>(
-            find.byKey(const ValueKey('my-balance-detail-consumed')),
+            find.byKey(const ValueKey('my-balance-detail-adjustment')),
           )
           .data,
-      '¥ 1500',
+      '¥ 0',
     );
     expect(
       tester
@@ -191,6 +202,9 @@ void main() {
           .data,
       '- ¥ 1000',
     );
+    expect(find.text('租户空间'), findsNothing);
+    expect(find.text('控制台'), findsWidgets);
+    expect(find.text('编号 tos-advertiser'), findsOneWidget);
 
     await tester.pumpWidget(wrap(BalanceLedgerPage(billingStore: store)));
     await tester.pumpAndSettle();
@@ -204,13 +218,17 @@ void main() {
       subscriptionEntry.relatedOrderId,
       '1797800000001SubscriptionXingYunPayable',
     );
+    final subscriptionEntryRow = find.byKey(
+      ValueKey('business-balance-ledger-entry-${subscriptionEntry.id}'),
+    );
+    expect(subscriptionEntryRow, findsOneWidget);
     expect(
-      find.byKey(
-        ValueKey('business-balance-ledger-entry-${subscriptionEntry.id}'),
+      find.descendant(
+        of: subscriptionEntryRow,
+        matching: find.text('TOS广告主'),
       ),
       findsOneWidget,
     );
-    expect(find.text('TOS广告主'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -329,7 +347,8 @@ void main() {
     await tester.tap(find.text('支出').last);
     await tester.pumpAndSettle();
     expect(find.text(recharge.id), findsNothing);
-    expect(find.text('消费'), findsOneWidget);
+    expect(find.text('消费'), findsNWidgets(2));
+    expect(find.text('TOS广告主'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('business-balance-ledger-reset')),
       findsOneWidget,
@@ -471,6 +490,7 @@ void main() {
       of: find.byKey(const ValueKey('payment-apply-batch-pay')),
       matching: find.byType(FilledButton),
     );
+    expect(find.text('支付'), findsOneWidget);
     expect(tester.widget<FilledButton>(batchPayButton).onPressed, isNull);
 
     await tester.tap(find.byKey(const ValueKey('payment-apply-select-all')));
@@ -1037,7 +1057,7 @@ void main() {
     expect(find.byKey(const ValueKey('receipt-apply-submit')), findsNothing);
     expect(find.text('申请编号'), findsOneWidget);
     expect(find.text('应用'), findsOneWidget);
-    expect(find.text('租户空间'), findsWidgets);
+    expect(find.text('TOS店铺'), findsWidgets);
     expect(find.text('ST202612240001'), findsOneWidget);
     expect(find.text('ST202612190002'), findsNothing);
     expect(find.text('ST202612120003'), findsNothing);
@@ -1056,10 +1076,43 @@ void main() {
       find.byKey(const ValueKey('receipt-apply-method-支付宝')),
       findsOneWidget,
     );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('receipt-apply-available')))
+          .data,
+      '¥ 2745',
+    );
+    final submit = find.byKey(const ValueKey('receipt-apply-submit'));
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
     await tester.tap(find.byKey(const ValueKey('receipt-apply-application')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('TOS广告主').last);
+    await tester.tap(find.text('TOS广告主 · 编号 tos-advertiser').last);
     await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('receipt-apply-available')))
+          .data,
+      '¥ 0',
+    );
+    expect(tester.widget<FilledButton>(submit).onPressed, isNull);
+    expect(find.text('该订阅应用暂无已完成结算订单，暂不可收款。'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('receipt-apply-application')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('TOS店铺 · 编号 tos-store').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('receipt-apply-available')))
+          .data,
+      '¥ 1200',
+    );
+    expect(
+      find.byKey(const ValueKey('receipt-apply-order-summary')),
+      findsOneWidget,
+    );
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    expect(find.textContaining('5 笔已完成结算订单'), findsOneWidget);
+    expect(find.textContaining('SO202612220005'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('receipt-apply-method-微信')));
     await tester.pumpAndSettle();
     expect(find.textContaining('结算周期 T+1'), findsOneWidget);
@@ -1071,7 +1124,6 @@ void main() {
       find.byKey(const ValueKey('receipt-apply-remark')),
       '12月服务结算',
     );
-    final submit = find.byKey(const ValueKey('receipt-apply-submit'));
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
@@ -1081,6 +1133,7 @@ void main() {
       find.byKey(const ValueKey('receipt-apply-success-dialog')),
       findsOneWidget,
     );
+    expect(find.textContaining('5 笔订单数据'), findsOneWidget);
     await tester.tap(
       find.byKey(const ValueKey('receipt-apply-success-confirm')),
     );
@@ -1092,7 +1145,9 @@ void main() {
     expect(request.method, '微信');
     expect(request.cycle, 'T+1');
     expect(request.remark, '12月服务结算');
-    expect(request.applicationName, 'TOS广告主');
+    expect(request.applicationName, 'TOS店铺');
+    expect(request.applicationId, 'tos-store');
+    expect(request.settlementOrderIds, hasLength(5));
     expect(request.status, SettlementBillStatus.processing);
     final applicationRow = find.byKey(
       ValueKey('receipt-apply-bill-${request.id}'),
@@ -1102,6 +1157,23 @@ void main() {
       find.descendant(of: applicationRow, matching: find.text('处理中')),
       findsOneWidget,
     );
+    await tester.tap(
+      find.byKey(ValueKey('receipt-apply-detail-${request.id}')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(ValueKey('receipt-apply-detail-dialog-${request.id}')),
+      findsOneWidget,
+    );
+    expect(find.text('收款申请详情'), findsOneWidget);
+    expect(find.text('TOS店铺 · 编号 tos-store'), findsOneWidget);
+    expect(find.text('5 笔'), findsOneWidget);
+    expect(find.textContaining('SO202612220005'), findsOneWidget);
+    expect(find.text('12月服务结算'), findsOneWidget);
+    await tester.tap(
+      find.byKey(ValueKey('receipt-apply-detail-close-${request.id}')),
+    );
+    await tester.pumpAndSettle();
 
     await tester.pumpWidget(wrap(ReceiptBillsPage(billingStore: store)));
     await tester.pumpAndSettle();
@@ -1118,7 +1190,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: row, matching: find.text('TOS广告主')),
+      find.descendant(of: row, matching: find.text('TOS店铺')),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

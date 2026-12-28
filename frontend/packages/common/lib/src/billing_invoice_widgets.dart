@@ -691,6 +691,7 @@ class SettlementBillsPanel extends StatefulWidget {
     this.selectedIds = const {},
     this.canSelect,
     this.onSelectionChanged,
+    this.onViewSettlement,
     this.keyPrefix = 'settlement-billing',
   });
 
@@ -710,6 +711,7 @@ class SettlementBillsPanel extends StatefulWidget {
   final Set<String> selectedIds;
   final bool Function(String id, String status)? canSelect;
   final ValueChanged<Set<String>>? onSelectionChanged;
+  final ValueChanged<SettlementBill>? onViewSettlement;
   final String keyPrefix;
 
   @override
@@ -736,6 +738,7 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
       listenable: widget.store,
       builder: (context, _) {
         final theme = Theme.of(context);
+        final showActions = widget.onViewSettlement != null;
         final settlementBills = widget.store
             .settlementBillsFor(tenantName: _scopeTenant)
             .where(
@@ -809,10 +812,18 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
             : null;
         final flex = widget.selectable
             ? widget.showTenantSelector
-                  ? const [6, 15, 11, 7, 10, 8, 9, 7, 7, 20]
+                  ? showActions
+                        ? const [6, 14, 10, 6, 9, 8, 8, 7, 6, 18, 8]
+                        : const [6, 15, 11, 7, 10, 8, 9, 7, 7, 20]
+                  : showActions
+                  ? const [6, 17, 7, 10, 8, 10, 7, 7, 18, 10]
                   : const [6, 19, 7, 11, 8, 11, 8, 8, 22]
             : widget.showTenantSelector
-            ? const [16, 12, 7, 11, 8, 10, 7, 7, 22]
+            ? showActions
+                  ? const [15, 10, 6, 10, 8, 9, 6, 6, 20, 10]
+                  : const [16, 12, 7, 11, 8, 10, 7, 7, 22]
+            : showActions
+            ? const [18, 7, 10, 8, 11, 7, 8, 21, 10]
             : const [20, 8, 12, 9, 12, 8, 9, 22];
         final selector = widget.showTenantSelector
             ? _TenantDropdown(
@@ -870,6 +881,7 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
                               '结算周期',
                               '状态',
                               '创建时间',
+                              if (showActions) '操作',
                             ]
                           : [
                               widget.idColumnLabel,
@@ -880,6 +892,7 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
                               '结算周期',
                               '状态',
                               '创建时间',
+                              if (showActions) '操作',
                             ],
                     ),
                     for (final (index, bill) in bills.indexed)
@@ -928,6 +941,26 @@ class _SettlementBillsPanelState extends State<SettlementBillsPanel> {
                             color: bill.statusColor(theme),
                           ),
                           _EllipsisText(bill.createdAt, maxLines: 2),
+                          if (showActions)
+                            bill.sourceBill == null
+                                ? const Text('—')
+                                : TextButton(
+                                    key: ValueKey(
+                                      '${widget.keyPrefix}-detail-${bill.id}',
+                                    ),
+                                    onPressed: () =>
+                                        widget.onViewSettlement!(
+                                          bill.sourceBill!,
+                                        ),
+                                    style: TextButton.styleFrom(
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: const Size(0, 32),
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      alignment: Alignment.centerLeft,
+                                    ),
+                                    child: const Text('详情'),
+                                  ),
                         ],
                       ),
                   ],
@@ -977,6 +1010,7 @@ class _SettlementLedgerEntry {
     required this.createdAt,
     required this.isRefund,
     required this.applicationName,
+    this.sourceBill,
   });
 
   factory _SettlementLedgerEntry.fromSettlement(SettlementBill bill) {
@@ -991,6 +1025,7 @@ class _SettlementLedgerEntry {
       createdAt: bill.createdAt,
       isRefund: false,
       applicationName: bill.applicationName,
+      sourceBill: bill,
     );
   }
 
@@ -1019,6 +1054,7 @@ class _SettlementLedgerEntry {
   final String createdAt;
   final bool isRefund;
   final String applicationName;
+  final SettlementBill? sourceBill;
 
   String get amountLabel {
     if (isRefund && actualAmount > 0 && actualAmount != amount) {

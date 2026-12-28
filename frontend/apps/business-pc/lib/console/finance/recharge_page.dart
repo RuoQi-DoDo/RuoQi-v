@@ -103,7 +103,7 @@ class _PaymentApplyPageState extends State<PaymentApplyPage> {
                 actions: [
                   AccountPrimaryButton(
                     key: const ValueKey('payment-apply-batch-pay'),
-                    label: '付款',
+                    label: '支付',
                     icon: Icons.payments_outlined,
                     onPressed: activeSelection.isEmpty
                         ? null

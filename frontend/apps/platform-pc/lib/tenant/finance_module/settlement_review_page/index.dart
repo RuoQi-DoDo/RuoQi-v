@@ -327,6 +327,8 @@ class _PaymentReviewRecord {
     required this.reason,
     required this.remark,
     required this.applicationName,
+    this.applicationId = '',
+    this.settlementOrderIds = const [],
   });
 
   factory _PaymentReviewRecord.fromSettlement(SettlementBill bill) {
@@ -345,6 +347,8 @@ class _PaymentReviewRecord {
       reason: '',
       remark: bill.remark,
       applicationName: bill.applicationName,
+      applicationId: bill.applicationId,
+      settlementOrderIds: bill.settlementOrderIds,
     );
   }
 
@@ -381,10 +385,30 @@ class _PaymentReviewRecord {
   final String reason;
   final String remark;
   final String applicationName;
+  final String applicationId;
+  final List<String> settlementOrderIds;
 
   bool get isRefund => type == _PaymentReviewType.refund;
 
   String get typeLabel => isRefund ? '退款' : '结算付款';
+
+  String get applicationLabel {
+    final normalized = applicationName.trim();
+    if (applicationId.isEmpty) {
+      if (normalized.isEmpty ||
+          normalized == '租户空间' ||
+          normalized == '控制台') {
+        return '控制台（不属于任何应用）';
+      }
+      return normalized;
+    }
+    return '$normalized · 编号 $applicationId';
+  }
+
+  String get orderAssociationLabel {
+    if (settlementOrderIds.isEmpty) return '';
+    return ' · ${settlementOrderIds.length} 笔已完成结算订单';
+  }
 
   String get methodLabel {
     if (isRefund || cycle.isEmpty) return method;
@@ -443,6 +467,9 @@ class _PaymentReviewRecord {
       status,
       method,
       cycle,
+      applicationName,
+      applicationId,
+      ...settlementOrderIds,
       reviewNote,
       reason,
       createdAt,
@@ -526,7 +553,8 @@ class _PaymentReviewRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${record.id} · ${record.applicationName} · '
+                  '${record.id} · ${record.applicationLabel}'
+                  '${record.orderAssociationLabel} · '
                   '${record.methodLabel} · '
                   '${record.createdAt}',
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -642,8 +670,16 @@ class _PaymentReviewDetailDialog extends StatelessWidget {
                   ReviewDetailRow(label: '业务类型：', value: record.typeLabel),
                   ReviewDetailRow(
                     label: '所属应用：',
-                    value: record.applicationName,
+                    value: record.applicationLabel,
                   ),
+                  if (!record.isRefund &&
+                      record.settlementOrderIds.isNotEmpty)
+                    ReviewDetailRow(
+                      label: '已完成结算订单：',
+                      value:
+                          '${record.settlementOrderIds.length} 笔 · '
+                          '${record.settlementOrderIds.join('、')}',
+                    ),
                   ReviewDetailRow(
                     label: record.isRefund ? '应退金额：' : '付款金额：',
                     value: '¥ ${record.amount}',

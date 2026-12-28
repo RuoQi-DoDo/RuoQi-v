@@ -122,6 +122,8 @@ class SettlementBill {
     this.reviewedAt = '',
     this.remark = '',
     this.applicationName = '租户空间',
+    this.applicationId = '',
+    this.settlementOrderIds = const [],
   });
 
   final String id;
@@ -135,6 +137,8 @@ class SettlementBill {
   final String reviewedAt;
   final String remark;
   final String applicationName;
+  final String applicationId;
+  final List<String> settlementOrderIds;
 
   bool get isSuccess => status == SettlementBillStatus.success;
 
@@ -162,8 +166,33 @@ class SettlementBill {
       reviewedAt: reviewedAt ?? this.reviewedAt,
       remark: remark ?? this.remark,
       applicationName: applicationName ?? this.applicationName,
+      applicationId: applicationId,
+      settlementOrderIds: settlementOrderIds,
     );
   }
+}
+
+/// 订阅应用可收款的已完成结算订单依据。
+class SettlementOrderRecord {
+  const SettlementOrderRecord({
+    required this.id,
+    required this.tenantName,
+    required this.applicationId,
+    required this.applicationName,
+    required this.amount,
+    required this.settledAt,
+    this.status = '已完成结算',
+    this.remark = '',
+  });
+
+  final String id;
+  final String tenantName;
+  final String applicationId;
+  final String applicationName;
+  final int amount;
+  final String settledAt;
+  final String status;
+  final String remark;
 }
 
 /// 一条账号级退款申请。
@@ -561,6 +590,7 @@ class BillingInvoiceStore extends ChangeNotifier {
   BillingInvoiceStore({
     List<RechargeBill>? orders,
     List<SettlementBill>? settlementBills,
+    List<SettlementOrderRecord>? settlementOrders,
     List<InvoiceRecord>? invoiceRecords,
     List<RefundRequest>? refundRequests,
     List<BalanceAdjustmentRecord>? balanceAdjustments,
@@ -577,6 +607,9 @@ class BillingInvoiceStore extends ChangeNotifier {
     DateTime Function()? clock,
   }) : orders = List.of(orders ?? initialRechargeBills),
        settlementBills = List.of(settlementBills ?? initialSettlementBills),
+       settlementOrders = List.of(
+         settlementOrders ?? initialSettlementOrders,
+       ),
        invoiceRecords = List.of(invoiceRecords ?? initialInvoiceRecords),
        refundRequests = List.of(refundRequests ?? initialRefundRequests),
        balanceAdjustments = List.of(balanceAdjustments ?? const []),
@@ -606,6 +639,7 @@ class BillingInvoiceStore extends ChangeNotifier {
 
   final List<RechargeBill> orders;
   final List<SettlementBill> settlementBills;
+  final List<SettlementOrderRecord> settlementOrders;
   final List<InvoiceRecord> invoiceRecords;
   final List<RefundRequest> refundRequests;
   final List<BalanceAdjustmentRecord> balanceAdjustments;
@@ -685,6 +719,68 @@ class BillingInvoiceStore extends ChangeNotifier {
     }).toList();
     records.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return records;
+  }
+
+  /// 查询可用于提现结算的订单依据。
+  List<SettlementOrderRecord> settlementOrdersFor({
+    String? tenantName,
+    String? applicationId,
+    String? applicationName,
+  }) {
+    final normalizedApplication = applicationName == null
+        ? null
+        : _normalizedApplicationName(applicationName);
+    final records = settlementOrders.where((order) {
+      if (order.status != '已完成结算') return false;
+      if (tenantName != null && order.tenantName != tenantName) return false;
+      if (applicationId != null && order.applicationId != applicationId) {
+        return false;
+      }
+      if (normalizedApplication != null &&
+          order.applicationName != normalizedApplication) {
+        return false;
+      }
+      return true;
+    }).toList();
+    records.sort((a, b) => b.settledAt.compareTo(a.settledAt));
+    return records;
+  }
+
+  /// 计算指定结算主体当前可收款的金额。
+  ///
+  /// 订阅应用仅统计已完成结算的订单，并扣除未取消的提现申请；
+  /// 控制台使用当前账户余额，并扣除审核中、待付款的控制台申请。
+  int availableReceivableAmount(String tenantName, String applicationName) {
+    final normalizedApplication = _normalizedApplicationName(applicationName);
+    if (_isConsoleApplication(normalizedApplication)) {
+      final reserved = settlementBills
+          .where(
+            (bill) =>
+                bill.tenantName == tenantName &&
+                _isConsoleApplication(
+                  _normalizedApplicationName(bill.applicationName),
+                ) &&
+                (bill.isProcessing || bill.isApproved),
+          )
+          .fold(0, (total, bill) => total + bill.amount);
+      final available = accountBalance(tenantName) - reserved;
+      return available > 0 ? available : 0;
+    }
+    final orderTotal = settlementOrdersFor(
+      tenantName: tenantName,
+      applicationName: normalizedApplication,
+    ).fold(0, (total, order) => total + order.amount);
+    final reserved = settlementBills
+        .where(
+          (bill) =>
+              bill.tenantName == tenantName &&
+              _normalizedApplicationName(bill.applicationName) ==
+                  normalizedApplication &&
+              bill.status != SettlementBillStatus.cancelled,
+        )
+        .fold(0, (total, bill) => total + bill.amount);
+    final available = orderTotal - reserved;
+    return available > 0 ? available : 0;
   }
 
   List<InvoiceRecord> invoicesFor({
@@ -931,19 +1027,24 @@ class BillingInvoiceStore extends ChangeNotifier {
     return balanceDeductions[tenantName] ?? 0;
   }
 
-  /// 余额支付扣减按所属应用拆分，供余额构成和平台余额页展示。
-  Map<String, int> balancePaymentBreakdown(String tenantName) {
+  /// 将某类余额构成按所属应用拆分。
+  ///
+  /// 未填写应用或仍使用默认“租户空间”的费用归入当前租户控制台。
+  Map<String, int> balanceApplicationBreakdown(
+    String tenantName,
+    BalanceLedgerBusinessType businessType, {
+    int? expectedTotal,
+    BalanceLedgerDirection? direction,
+  }) {
     final breakdown = <String, int>{};
     var mappedTotal = 0;
     for (final entry in balanceLedgerEntries) {
       if (entry.tenantName != tenantName ||
-          entry.businessType != BalanceLedgerBusinessType.balancePayment ||
-          entry.direction != BalanceLedgerDirection.expense) {
+          entry.businessType != businessType ||
+          (direction != null && entry.direction != direction)) {
         continue;
       }
-      final application = entry.applicationName.trim().isEmpty
-          ? '租户空间'
-          : entry.applicationName.trim();
+      final application = _normalizedApplicationName(entry.applicationName);
       breakdown.update(
         application,
         (total) => total + entry.amount,
@@ -951,15 +1052,27 @@ class BillingInvoiceStore extends ChangeNotifier {
       );
       mappedTotal += entry.amount;
     }
-    final unmapped = balanceDeduction(tenantName) - mappedTotal;
-    if (unmapped > 0) {
-      breakdown.update(
-        '租户空间',
-        (total) => total + unmapped,
-        ifAbsent: () => unmapped,
-      );
+    if (expectedTotal != null) {
+      final unmapped = expectedTotal - mappedTotal;
+      if (unmapped > 0) {
+        breakdown.update(
+          '租户空间',
+          (total) => total + unmapped,
+          ifAbsent: () => unmapped,
+        );
+      }
     }
     return Map.unmodifiable(breakdown);
+  }
+
+  /// 余额支付扣减按所属应用拆分，供余额构成和平台余额页展示。
+  Map<String, int> balancePaymentBreakdown(String tenantName) {
+    return balanceApplicationBreakdown(
+      tenantName,
+      BalanceLedgerBusinessType.balancePayment,
+      expectedTotal: balanceDeduction(tenantName),
+      direction: BalanceLedgerDirection.expense,
+    );
   }
 
   /// 商业运营余额调整净额：调增为正，调减为负。
@@ -967,6 +1080,22 @@ class BillingInvoiceStore extends ChangeNotifier {
     return balanceAdjustments
         .where((record) => record.tenantName == tenantName)
         .fold(0, (total, record) => total + record.signedAmount);
+  }
+
+  /// 商业运营余额调整净额按所属应用拆分。
+  Map<String, int> balanceAdjustmentBreakdown(String tenantName) {
+    final breakdown = <String, int>{};
+    for (final record in balanceAdjustments) {
+      if (record.tenantName != tenantName) continue;
+      final application = _normalizedApplicationName(record.applicationName);
+      breakdown.update(
+        application,
+        (total) => total + record.signedAmount,
+        ifAbsent: () => record.signedAmount,
+      );
+    }
+    breakdown.removeWhere((_, amount) => amount == 0);
+    return Map.unmodifiable(breakdown);
   }
 
   /// 退款待审核或处理中时暂时占用的余额。
@@ -1301,6 +1430,8 @@ class BillingInvoiceStore extends ChangeNotifier {
     required String method,
     String remark = '',
     String applicationName = '租户空间',
+    String applicationId = '',
+    List<String> settlementOrderIds = const [],
   }) {
     if (!paymentRules.payoutMethods.contains(method)) {
       throw StateError('当前付款策略未开启该收款方式');
@@ -1309,6 +1440,34 @@ class BillingInvoiceStore extends ChangeNotifier {
     if (amount < rule.minPayoutAmount) {
       throw StateError('单笔收款申请不能低于 ¥ ${rule.minPayoutAmount}');
     }
+    final normalizedApplication = _normalizedApplicationName(applicationName);
+    final sourceOrders = settlementOrdersFor(
+      tenantName: tenantName,
+      applicationName: normalizedApplication,
+    );
+    final available = availableReceivableAmount(
+      tenantName,
+      normalizedApplication,
+    );
+    if (!_isConsoleApplication(normalizedApplication) &&
+        sourceOrders.isEmpty) {
+      throw StateError('$normalizedApplication 暂无可结算订单数据，不能发起提现');
+    }
+    if (available <= 0) {
+      throw StateError('$normalizedApplication 当前无可收款金额');
+    }
+    if (amount > available) {
+      throw StateError(
+        '$normalizedApplication 可收款金额不足，当前最多可申请 ¥ $available',
+      );
+    }
+    final resolvedApplicationId = applicationId.trim().isNotEmpty
+        ? applicationId.trim()
+        : sourceOrders.firstOrNull?.applicationId ??
+              (_isConsoleApplication(normalizedApplication) ? 'console' : '');
+    final resolvedOrderIds = settlementOrderIds.isEmpty
+        ? sourceOrders.map((order) => order.id).toList(growable: false)
+        : settlementOrderIds.toList(growable: false);
 
     final now = _clock();
     _settlementSequence++;
@@ -1321,9 +1480,9 @@ class BillingInvoiceStore extends ChangeNotifier {
       cycle: rule.payoutCycle,
       createdAt: _formatDateTime(now),
       remark: remark.trim(),
-      applicationName: applicationName.trim().isEmpty
-          ? '租户空间'
-          : applicationName.trim(),
+      applicationName: normalizedApplication,
+      applicationId: resolvedApplicationId,
+      settlementOrderIds: List.unmodifiable(resolvedOrderIds),
     );
     settlementBills.insert(0, bill);
     activityStore.record(
@@ -2037,6 +2196,7 @@ class BillingInvoiceStore extends ChangeNotifier {
           direction: BalanceLedgerDirection.income,
           businessType: BalanceLedgerBusinessType.deposit,
           amount: deposit,
+          applicationName: _tosStoreApplicationName,
           channel: '账户结转',
           remark: '期初保证金余额',
         );
@@ -2048,6 +2208,7 @@ class BillingInvoiceStore extends ChangeNotifier {
           direction: BalanceLedgerDirection.income,
           businessType: BalanceLedgerBusinessType.salesSettlement,
           amount: salesSettlement,
+          applicationName: _tosStoreApplicationName,
           channel: '账户结转',
           remark: '期初销售结算余额',
         );
@@ -2214,14 +2375,17 @@ class BillingInvoiceStore extends ChangeNotifier {
 
       final consumed = consumedTotal(tenant);
       if (consumed > 0) {
-        addDraft(
-          occurredAt: closingTime,
-          direction: BalanceLedgerDirection.expense,
-          businessType: BalanceLedgerBusinessType.consumption,
-          amount: consumed,
-          channel: '余额扣费',
-          remark: '累计消费扣减',
-        );
+        for (final entry in _consumptionApplicationBreakdown(tenant).entries) {
+          addDraft(
+            occurredAt: closingTime,
+            direction: BalanceLedgerDirection.expense,
+            businessType: BalanceLedgerBusinessType.consumption,
+            amount: entry.value,
+            applicationName: entry.key,
+            channel: '余额扣费',
+            remark: '累计消费扣减',
+          );
+        }
       }
       final balancePaid = balanceDeduction(tenant);
       if (balancePaid > 0) {
@@ -2311,6 +2475,41 @@ class BillingInvoiceStore extends ChangeNotifier {
     );
   }
 
+  Map<String, int> _consumptionApplicationBreakdown(String tenantName) {
+    final consumed = consumedTotal(tenantName);
+    final breakdown = <String, int>{};
+    if (consumed <= 0) return breakdown;
+
+    var allocated = 0;
+    for (final bill in orders) {
+      if (bill.tenantName != tenantName ||
+          bill.kind != RechargeBillKind.subscription ||
+          !bill.isSuccess ||
+          bill.method == '余额支付') {
+        continue;
+      }
+      final remaining = consumed - allocated;
+      if (remaining <= 0) break;
+      final amount = bill.amount <= remaining ? bill.amount : remaining;
+      final application = _normalizedApplicationName(bill.applicationName);
+      breakdown.update(
+        application,
+        (total) => total + amount,
+        ifAbsent: () => amount,
+      );
+      allocated += amount;
+    }
+    if (allocated < consumed) {
+      final remainder = consumed - allocated;
+      breakdown.update(
+        '租户空间',
+        (total) => total + remainder,
+        ifAbsent: () => remainder,
+      );
+    }
+    return breakdown;
+  }
+
   String _nextBalanceLedgerId(DateTime occurredAt) {
     _balanceLedgerSequence++;
     return 'BL${occurredAt.year}'
@@ -2338,6 +2537,17 @@ class BillingInvoiceStore extends ChangeNotifier {
     return false;
   }
 }
+
+String _normalizedApplicationName(String value) {
+  final normalized = value.trim();
+  return normalized.isEmpty ? '租户空间' : normalized;
+}
+
+bool _isConsoleApplication(String value) {
+  return value == '控制台' || value == '租户空间';
+}
+
+const _tosStoreApplicationName = 'TOS店铺';
 
 class _BalanceLedgerDraft {
   const _BalanceLedgerDraft({
@@ -2664,6 +2874,73 @@ const initialRechargeBills = <RechargeBill>[
   ),
 ];
 
+const initialSettlementOrders = <SettlementOrderRecord>[
+  SettlementOrderRecord(
+    id: 'SO202612220005',
+    tenantName: defaultBusinessTenantName,
+    applicationId: 'tos-store',
+    applicationName: _tosStoreApplicationName,
+    amount: 240,
+    settledAt: '2026-12-22 18:20:00',
+  ),
+  SettlementOrderRecord(
+    id: 'SO202612210004',
+    tenantName: defaultBusinessTenantName,
+    applicationId: 'tos-store',
+    applicationName: _tosStoreApplicationName,
+    amount: 480,
+    settledAt: '2026-12-21 16:45:00',
+  ),
+  SettlementOrderRecord(
+    id: 'SO202612200003',
+    tenantName: defaultBusinessTenantName,
+    applicationId: 'tos-store',
+    applicationName: _tosStoreApplicationName,
+    amount: 300,
+    settledAt: '2026-12-20 14:10:00',
+  ),
+  SettlementOrderRecord(
+    id: 'SO202612190002',
+    tenantName: defaultBusinessTenantName,
+    applicationId: 'tos-store',
+    applicationName: _tosStoreApplicationName,
+    amount: 360,
+    settledAt: '2026-12-19 11:30:00',
+  ),
+  SettlementOrderRecord(
+    id: 'SO202612180001',
+    tenantName: defaultBusinessTenantName,
+    applicationId: 'tos-store',
+    applicationName: _tosStoreApplicationName,
+    amount: 420,
+    settledAt: '2026-12-18 09:15:00',
+  ),
+  SettlementOrderRecord(
+    id: 'SO202612240007',
+    tenantName: '蓝海贸易有限公司',
+    applicationId: 'tospinomall',
+    applicationName: 'TospinoMall',
+    amount: 700,
+    settledAt: '2026-12-24 10:20:00',
+  ),
+  SettlementOrderRecord(
+    id: 'SO202612230008',
+    tenantName: '蓝海贸易有限公司',
+    applicationId: 'tospinomall',
+    applicationName: 'TospinoMall',
+    amount: 800,
+    settledAt: '2026-12-23 15:35:00',
+  ),
+  SettlementOrderRecord(
+    id: 'SO202612220009',
+    tenantName: '蓝海贸易有限公司',
+    applicationId: 'tospinomall',
+    applicationName: 'TospinoMall',
+    amount: 900,
+    settledAt: '2026-12-22 09:40:00',
+  ),
+];
+
 const initialSettlementBills = <SettlementBill>[
   SettlementBill(
     id: 'ST202612240001',
@@ -2673,6 +2950,9 @@ const initialSettlementBills = <SettlementBill>[
     method: '银行转账',
     cycle: 'T+1',
     createdAt: '2026-12-24 15:30:00',
+    applicationName: _tosStoreApplicationName,
+    applicationId: 'tos-store',
+    settlementOrderIds: ['SO202612220005', 'SO202612190002'],
   ),
   SettlementBill(
     id: 'ST202612230007',
@@ -2719,6 +2999,9 @@ const initialSettlementBills = <SettlementBill>[
     method: '支付宝',
     cycle: 'T+7',
     createdAt: '2026-12-25 09:10:00',
+    applicationName: 'TospinoMall',
+    applicationId: 'tospinomall',
+    settlementOrderIds: ['SO202612240007'],
   ),
   SettlementBill(
     id: 'ST202612220008',

@@ -42,10 +42,23 @@ class _MyBalancePageState extends State<MyBalancePage> {
         final salesSettlement = widget.billingStore.salesSettlementBalance(
           widget.tenantName,
         );
+        final depositBreakdown = widget.billingStore
+            .balanceApplicationBreakdown(
+              widget.tenantName,
+              BalanceLedgerBusinessType.deposit,
+              expectedTotal: deposit,
+              direction: BalanceLedgerDirection.income,
+            );
+        final salesSettlementBreakdown = widget.billingStore
+            .balanceApplicationBreakdown(
+              widget.tenantName,
+              BalanceLedgerBusinessType.salesSettlement,
+              expectedTotal: salesSettlement,
+              direction: BalanceLedgerDirection.income,
+            );
         final promotionIncome = widget.billingStore.promotionIncomeBalance(
           widget.tenantName,
         );
-        final consumed = widget.billingStore.consumedTotal(widget.tenantName);
         final invoiced = widget.billingStore.invoicedTotal(widget.tenantName);
         final refundable = widget.billingStore.refundableAmount(
           widget.tenantName,
@@ -64,6 +77,8 @@ class _MyBalancePageState extends State<MyBalancePage> {
         final balanceAdjustment = widget.billingStore.balanceAdjustmentTotal(
           widget.tenantName,
         );
+        final balanceAdjustmentBreakdown = widget.billingStore
+            .balanceAdjustmentBreakdown(widget.tenantName);
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(32, 28, 32, 40),
           child: Column(
@@ -71,7 +86,7 @@ class _MyBalancePageState extends State<MyBalancePage> {
             children: [
               AccountPageHeader(
                 title: '我的余额',
-                description: '查看当前账户的可用余额、充值、赠送、余额调整、消耗、开票占用、退款冻结及可退款金额。',
+                description: '查看当前账户的可用余额、充值、赠送、余额调整、开票占用、退款冻结及可退款金额。',
                 actions: [
                   AccountPrimaryButton(
                     key: const ValueKey('my-balance-recharge-open'),
@@ -120,86 +135,72 @@ class _MyBalancePageState extends State<MyBalancePage> {
                   children: [
                     const AccountSectionTitle(
                       title: '余额构成',
-                      description: '余额会随充值、赠送、保证金、销售结算、推广收益、商业运营余额调整、消耗、开票占用、余额支付及退款冻结与到账实时更新。',
+                      description: '余额会随充值、赠送、保证金、销售结算、推广收益、余额调整、开票占用、余额支付及退款实时更新；订阅应用费用按应用展示，充值等租户级费用显示为控制台（不属于任何应用）。',
                     ),
                     const SizedBox(height: RuQiSpacing.md),
                     const Divider(height: 1),
-                    _BalanceDetailRow(
+                    const _BalanceCompositionHeader(),
+                    const Divider(height: 1),
+                    _buildBalanceDetailRow(
                       label: '成功充值',
-                      value: '¥ $recharge',
-                      valueKey: const ValueKey('my-balance-detail-recharge'),
+                      amount: recharge,
+                      keyPrefix: 'my-balance-detail-recharge',
                     ),
-                    _BalanceDetailRow(
+                    _buildBalanceDetailRow(
                       label: '赠送余额',
-                      value: '¥ $gift',
-                      valueKey: const ValueKey('my-balance-detail-gift'),
+                      amount: gift,
+                      keyPrefix: 'my-balance-detail-gift',
                     ),
-                    _BalanceDetailRow(
+                    _buildBalanceDetailRow(
                       label: '保证金',
-                      value: '¥ $deposit',
-                      valueKey: const ValueKey('my-balance-detail-deposit'),
+                      amount: deposit,
+                      keyPrefix: 'my-balance-detail-deposit',
+                      breakdown: depositBreakdown,
                     ),
-                    _BalanceDetailRow(
+                    _buildBalanceDetailRow(
                       label: '销售结算',
-                      value: '¥ $salesSettlement',
-                      valueKey: const ValueKey('my-balance-detail-sales'),
+                      amount: salesSettlement,
+                      keyPrefix: 'my-balance-detail-sales',
+                      breakdown: salesSettlementBreakdown,
                     ),
-                    _BalanceDetailRow(
+                    _buildBalanceDetailRow(
                       label: '推广收益',
-                      value: '¥ $promotionIncome',
-                      valueKey: const ValueKey('my-balance-detail-promotion'),
+                      amount: promotionIncome,
+                      keyPrefix: 'my-balance-detail-promotion',
                     ),
-                    if (balanceAdjustment != 0)
-                      _BalanceDetailRow(
-                        label: '余额调整',
-                        value: balanceAdjustment > 0
-                            ? '+ ¥ $balanceAdjustment'
-                            : '- ¥ ${balanceAdjustment.abs()}',
-                        valueKey: const ValueKey(
-                          'my-balance-detail-adjustment',
-                        ),
-                      ),
-                    _BalanceDetailRow(
-                      label: '已消耗金额',
-                      value: '¥ $consumed',
-                      valueKey: const ValueKey('my-balance-detail-consumed'),
+                    _buildBalanceDetailRow(
+                      label: '余额调整',
+                      amount: balanceAdjustment,
+                      keyPrefix: 'my-balance-detail-adjustment',
+                      breakdown: balanceAdjustmentBreakdown,
+                      signed: true,
                     ),
-                    _BalanceDetailRow(
+                    _buildBalanceDetailRow(
                       label: '开票占用金额',
-                      value: '¥ $invoiced',
-                      valueKey: const ValueKey('my-balance-detail-invoiced'),
+                      amount: invoiced,
+                      keyPrefix: 'my-balance-detail-invoiced',
                     ),
                     if (balancePaymentDeduction > 0)
-                      _BalanceDetailRow(
+                      _buildBalanceDetailRow(
                         label: '余额支付扣减',
-                        value: '- ¥ $balancePaymentDeduction',
-                        valueKey: const ValueKey(
-                          'my-balance-detail-balance-paid',
-                        ),
+                        amount: balancePaymentDeduction,
+                        keyPrefix: 'my-balance-detail-balance-paid',
+                        breakdown: balancePaymentBreakdown,
+                        negative: true,
                       ),
-                    if (balancePaymentDeduction > 0)
-                      for (final entry in balancePaymentBreakdown.entries)
-                        _BalanceDetailRow(
-                          label: entry.key,
-                          value: '- ¥ ${entry.value}',
-                          valueKey: ValueKey(
-                            'my-balance-detail-balance-paid-${entry.key}',
-                          ),
-                          indent: 20,
-                        ),
                     if (reservedRefund > 0)
-                      _BalanceDetailRow(
+                      _buildBalanceDetailRow(
                         label: '退款冻结金额',
-                        value: '- ¥ $reservedRefund',
-                        valueKey: const ValueKey(
-                          'my-balance-detail-refund-reserved',
-                        ),
+                        amount: reservedRefund,
+                        keyPrefix: 'my-balance-detail-refund-reserved',
+                        negative: true,
                       ),
                     if (completedRefund > 0)
-                      _BalanceDetailRow(
+                      _buildBalanceDetailRow(
                         label: '已退款金额',
-                        value: '- ¥ $completedRefund',
-                        valueKey: const ValueKey('my-balance-detail-refunded'),
+                        amount: completedRefund,
+                        keyPrefix: 'my-balance-detail-refunded',
+                        negative: true,
                       ),
                     const Divider(height: 1),
                     _BalanceDetailRow(
@@ -217,6 +218,81 @@ class _MyBalancePageState extends State<MyBalancePage> {
       },
     );
   }
+}
+
+Widget _buildBalanceDetailRow({
+  required String label,
+  required int amount,
+  required String keyPrefix,
+  Map<String, int> breakdown = const {},
+  bool negative = false,
+  bool signed = false,
+}) {
+  final entries = breakdown.entries
+      .where((entry) => entry.value != 0)
+      .toList(growable: false);
+  final effectiveEntries = entries.isEmpty
+      ? <MapEntry<String, int>>[MapEntry('租户空间', amount.abs())]
+      : entries;
+  final value = signed
+      ? _formatSignedBalance(amount)
+      : negative
+      ? '- ¥ ${amount.abs()}'
+      : '¥ $amount';
+  final showShareAmounts = effectiveEntries.length > 1;
+  return _BalanceDetailRow(
+    label: label,
+    value: value,
+    valueKey: ValueKey(keyPrefix),
+    applications: [
+      for (final entry in effectiveEntries)
+        _BalanceApplicationShare(
+          name: _displayApplicationName(entry.key),
+          code: _applicationNumber(entry.key),
+          note: _applicationScopeNote(entry.key),
+          amount: showShareAmounts
+              ? signed
+                    ? _formatSignedBalance(entry.value)
+                    : negative
+                    ? '- ¥ ${entry.value.abs()}'
+                    : '¥ ${entry.value}'
+              : null,
+          amountKey: showShareAmounts
+              ? ValueKey('$keyPrefix-${entry.key}')
+              : null,
+        ),
+    ],
+  );
+}
+
+String _displayApplicationName(String value) {
+  final normalized = value.trim();
+  if (normalized.isEmpty || normalized == '租户空间') {
+    return '控制台';
+  }
+  return normalized;
+}
+
+String? _applicationNumber(String value) {
+  final name = _displayApplicationName(value);
+  for (final application in consoleCredentialApplications) {
+    if (application.name == name) return application.id;
+  }
+  return null;
+}
+
+String _applicationScopeNote(String value) {
+  final normalized = value.trim();
+  if (normalized.isEmpty || normalized == '租户空间') {
+    return '不属于任何应用';
+  }
+  return '订阅应用';
+}
+
+String _formatSignedBalance(int amount) {
+  if (amount > 0) return '+ ¥ $amount';
+  if (amount < 0) return '- ¥ ${amount.abs()}';
+  return '¥ 0';
 }
 
 class _BalanceMetricCard extends StatelessWidget {
@@ -273,20 +349,48 @@ class _BalanceMetricCard extends StatelessWidget {
   }
 }
 
+class _BalanceCompositionHeader extends StatelessWidget {
+  const _BalanceCompositionHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: accountMuted(context),
+      fontWeight: FontWeight.w600,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: RuQiSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(flex: 2, child: Text('项目', style: style)),
+          Expanded(flex: 4, child: Text('所属应用', style: style)),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text('金额', style: style),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BalanceDetailRow extends StatelessWidget {
   const _BalanceDetailRow({
     required this.label,
     required this.value,
     required this.valueKey,
+    this.applications = const [],
     this.emphasized = false,
-    this.indent = 0,
   });
 
   final String label;
   final String value;
   final Key valueKey;
+  final List<_BalanceApplicationShare> applications;
   final bool emphasized;
-  final double indent;
 
   @override
   Widget build(BuildContext context) {
@@ -294,29 +398,125 @@ class _BalanceDetailRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: RuQiSpacing.md),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(left: indent),
-              child: Text(
-                label,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: emphasized ? FontWeight.w600 : null,
-                ),
+            flex: 2,
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: emphasized ? FontWeight.w600 : null,
               ),
             ),
           ),
-          Text(
-            value,
-            key: valueKey,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: emphasized ? context.accountPrimary : null,
-              fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Expanded(
+            flex: 4,
+            child: _buildApplication(context, theme),
+          ),
+          Expanded(
+            flex: 2,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                value,
+                key: valueKey,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: emphasized ? context.accountPrimary : null,
+                  fontWeight: emphasized ? FontWeight.w700 : FontWeight.w500,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildApplication(BuildContext context, ThemeData theme) {
+    if (applications.isEmpty) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        for (final application in applications)
+          _buildApplicationChip(context, theme, application),
+      ],
+    );
+  }
+
+  Widget _buildApplicationChip(
+    BuildContext context,
+    ThemeData theme,
+    _BalanceApplicationShare application,
+  ) {
+    final isTenantConsole = application.name == '控制台';
+    final accent = isTenantConsole
+        ? accountMuted(context)
+        : context.accountPrimary;
+    final noteStyle = theme.textTheme.labelSmall?.copyWith(
+      color: accountMuted(context),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: isTenantConsole ? 0.10 : 0.08),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 2,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            application.name,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: accent,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (application.code != null) ...[
+            Text('·', style: noteStyle),
+            Text(
+              '编号 ${application.code}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: accent,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+          if (application.amount != null)
+            Text(
+              application.amount!,
+              key: application.amountKey,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: accent,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          if (application.note.isNotEmpty) ...[
+            Text('·', style: noteStyle),
+            Text(application.note, style: noteStyle),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BalanceApplicationShare {
+  const _BalanceApplicationShare({
+    required this.name,
+    required this.note,
+    this.code,
+    this.amount,
+    this.amountKey,
+  });
+
+  final String name;
+  final String note;
+  final String? code;
+  final String? amount;
+  final Key? amountKey;
 }
