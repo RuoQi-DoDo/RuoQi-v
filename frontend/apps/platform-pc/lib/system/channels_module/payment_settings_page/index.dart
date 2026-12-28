@@ -6,7 +6,7 @@ import 'alipay_settings_modal.dart';
 import 'wechat_pay_international_settings_modal.dart';
 import 'wechat_pay_settings_modal.dart';
 
-/// 设置-支付 业务正文。
+/// 设置-支付渠道 业务正文。
 ///
 /// 中国大陆及跨境支付宝、微信支付渠道分别提供独立的「设置」入口。
 class PaymentSettingsBody extends StatelessWidget {
@@ -19,7 +19,7 @@ class PaymentSettingsBody extends StatelessWidget {
       padding: const EdgeInsets.all(RuQiSpacing.lg),
       children: [
         Text(
-          '支付',
+          '支付渠道',
           style: zh(
             theme.textTheme.headlineSmall!.copyWith(
               color: theme.colorScheme.onSurface,

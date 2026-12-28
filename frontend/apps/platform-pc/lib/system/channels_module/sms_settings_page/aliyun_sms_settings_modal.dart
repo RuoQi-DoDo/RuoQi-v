@@ -127,7 +127,7 @@ class _AliyunSmsSettingsFormState extends State<AliyunSmsSettingsForm> {
               const SizedBox(width: RuQiSpacing.sm),
               TextButton(
                 onPressed: () {},
-                  style: RuQiButtonStyles.link(context),
+                style: RuQiButtonStyles.link(context),
                 child: const Text('修改'),
               ),
             ],

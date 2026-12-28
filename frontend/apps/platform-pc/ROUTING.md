@@ -72,11 +72,7 @@
 | --- | --- | --- |
 | 设置 | 通用 | `/platform/system/settings/general` |
 | 设置 | 本地化 | `/platform/system/settings/localization` |
-| 设置 | 电子邮件 | `/platform/system/settings/email` |
 | 设置 | 编码规则 | `/platform/system/settings/encoding-rules` |
-| 设置 | 短信 | `/platform/system/settings/sms` |
-| 设置 | 支付 | `/platform/system/settings/payment` |
-| 设置 | auth 登录 | `/platform/system/settings/auth-login` |
 | 设置 | 验证消息 | `/platform/system/settings/verification-messages` |
 | 用户 | 用户 | `/platform/system/users/users` |
 | 用户 | 角色 | `/platform/system/users/roles` |
@@ -88,6 +84,12 @@
 | 基础 | 时区数据库 | `/platform/system/basic/timezone-database` |
 | 基础 | 货币 | `/platform/system/basic/currency` |
 | 基础 | 历史汇率 | `/platform/system/basic/exchange-rate-history` |
+| 渠道 | 电子邮件 | `/platform/system/channels/email` |
+| 渠道 | 短信渠道 | `/platform/system/channels/sms` |
+| 渠道 | OTT渠道 | `/platform/system/channels/ott-messages` |
+| 渠道 | 支付渠道 | `/platform/system/channels/payment` |
+| 渠道 | auth渠道 | `/platform/system/channels/auth-login` |
+| 渠道 | 其他渠道 | `/platform/system/channels/external-channels` |
 | 语言 | 多语言 | `/platform/system/localization/languages` |
 | 语言 | 翻译 | `/platform/system/localization/translations` |
 | 语言 | 导入 | `/platform/system/localization/import-translations` |
@@ -100,3 +102,8 @@
 控制台页面均为独立顶层路由。刷新深链接时会直接恢复目标控制台，而不是先回到
 工作台。Flutter Web 若使用默认哈希 URL 策略，地址栏中的实际形式可能是
 `/#/platform/tenant/role-permissions`。
+
+旧地址 `/platform/system/settings/email`、`/platform/system/settings/sms`、
+`/platform/system/settings/ott-messages`、`/platform/system/settings/payment`、
+`/platform/system/settings/auth-login`、`/platform/system/settings/external-channels`
+会兼容重定向到对应的 `/platform/system/channels/...` 地址。

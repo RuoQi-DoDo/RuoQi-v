@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
-import 'aliyun_sms_settings_modal.dart';
+import 'telegram_settings_modal.dart';
+import 'whatsapp_settings_modal.dart';
 
-/// 设置-短信 业务正文（替换静态原型复刻页）。
+/// 设置-OTT渠道 业务正文。
 ///
-/// 「阿里云短信」卡片提供可用的「设置」按钮，打开阿里云短信配置弹窗。
-class SmsSettingsBody extends StatelessWidget {
-  const SmsSettingsBody({super.key});
+/// WhatsApp、Telegram 等即时通讯渠道独立配置，
+/// 不与短信渠道、电子邮件或 auth渠道配置共享状态。
+class OttMessagesBody extends StatelessWidget {
+  const OttMessagesBody({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +18,7 @@ class SmsSettingsBody extends StatelessWidget {
       padding: const EdgeInsets.all(RuQiSpacing.lg),
       children: [
         Text(
-          '短信',
+          'OTT渠道',
           style: zh(
             theme.textTheme.headlineSmall!.copyWith(
               color: theme.colorScheme.onSurface,
@@ -26,20 +28,30 @@ class SmsSettingsBody extends StatelessWidget {
         ),
         const SizedBox(height: RuQiSpacing.xxs),
         Text(
-          '配置短信服务商与发送渠道。',
+          '配置 WhatsApp、Telegram 等即时通讯渠道。',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: RuQiSpacing.lg),
         _ProviderCard(
-          title: '阿里云短信',
+          title: 'WhatsApp',
           description:
-              '阿里云短信服务为用户提供一种通信服务能力，'
-              '支持快速发送短信验证码、短信通知等，服务范围覆盖全球。',
-          icon: Icons.cloud_outlined,
-          information: '套餐余量：请前往阿里云控制台查看',
-          onSetting: () => showAliyunSmsSettingsDialog(context),
+              '通过 Meta WhatsApp Business Platform 发送审核通过的模板消息，'
+              '支持多语言、正文变量和按钮参数。',
+          icon: Icons.chat_outlined,
+          statusLabel: '未配置',
+          verificationLabel: '最近验证：尚未验证',
+          onSetting: () => showWhatsappSettingsDialog(context),
+        ),
+        const SizedBox(height: RuQiSpacing.md),
+        _ProviderCard(
+          title: 'Telegram',
+          description: '通过 Telegram Bot API 向已绑定用户发送验证码、登录确认和通知。',
+          icon: Icons.send_outlined,
+          statusLabel: '未配置',
+          verificationLabel: '最近验证：尚未验证',
+          onSetting: () => showTelegramSettingsDialog(context),
         ),
       ],
     );
@@ -51,15 +63,17 @@ class _ProviderCard extends StatelessWidget {
     required this.title,
     required this.description,
     required this.icon,
+    required this.statusLabel,
+    required this.verificationLabel,
     required this.onSetting,
-    this.information,
   });
 
   final String title;
   final String description;
   final IconData icon;
+  final String statusLabel;
+  final String verificationLabel;
   final VoidCallback onSetting;
-  final String? information;
 
   @override
   Widget build(BuildContext context) {
@@ -98,27 +112,37 @@ class _ProviderCard extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (information != null) ...[
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          size: 15,
-                          color: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: RuQiSpacing.sm,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            information!,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      Text(
+                        verificationLabel,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

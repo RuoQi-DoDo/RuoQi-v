@@ -3,14 +3,16 @@ import 'package:common/common.dart';
 
 import '../bootstrap/data_source.dart';
 
-import 'package:ruoqi_platform_pc/system/settings_module/auth_login_settings_page/index.dart';
-import 'package:ruoqi_platform_pc/system/settings_module/email_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/auth_login_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/email_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/encoding_rules_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/external_channels_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/general_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/localization_settings_page/index.dart';
-import 'package:ruoqi_platform_pc/system/settings_module/payment_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/ott_messages_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/payment_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/permissions_module/permission_management_page/index.dart';
-import 'package:ruoqi_platform_pc/system/settings_module/sms_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/sms_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/verification_messages_page/index.dart';
 import 'package:ruoqi_platform_pc/system/users_module/roles_page/index.dart';
 import 'package:ruoqi_platform_pc/system/users_module/user_management_page/index.dart';
@@ -64,18 +66,32 @@ const _sectionSlugs = [
   'permissions',
   'menus',
   'basic',
+  'channels',
   'localization',
   'logs',
 ];
 
 const systemSettingsDefaultPageRouteId = 'general';
 
+const _channelRouteIds = {
+  'email',
+  'sms',
+  'ott-messages',
+  'payment',
+  'auth-login',
+  'external-channels',
+};
+
 typedef SystemSettingsSelectionChanged =
     void Function(String sectionSlug, String pageRouteId);
 
 /// 将系统管理板块与页面路由统一规范化为可分享的静态地址。
 String systemSettingsLocation(String sectionSlug, String pageRouteId) {
-  final sectionIndex = _sectionSlugs.indexOf(sectionSlug);
+  final normalizedSectionSlug =
+      sectionSlug == 'settings' && _channelRouteIds.contains(pageRouteId)
+      ? 'channels'
+      : sectionSlug;
+  final sectionIndex = _sectionSlugs.indexOf(normalizedSectionSlug);
   final safeSectionIndex = sectionIndex < 0 ? 0 : sectionIndex;
   final items = _sections[safeSectionIndex].items;
   final itemIndex = items.indexWhere((item) => item.routeId == pageRouteId);
@@ -155,6 +171,8 @@ final _businessBodies = <String, WidgetBuilder>{
   'EDryRTyjx': (_) => const LocalizationBody(),
   'j7jNSg7DW': (_) => const EmailSettingsBody(),
   'jOWxGolr4': (_) => const EncodingRulesBody(),
+  'external-channels': (_) => const ExternalChannelsBody(),
+  'ott-messages': (_) => const OttMessagesBody(),
   'payment-settings': (_) => const PaymentSettingsBody(),
   'StMQ4cWti': (_) => const UsersBody(),
   'c50tDa7pFz': (_) => const PermissionsBody(),
@@ -175,18 +193,14 @@ final _businessBodies = <String, WidgetBuilder>{
   'DwOYjtX0r': (_) => const PaymentLogsBody(),
 };
 
-/// 七个板块及其左侧菜单项，顺序与 管理后台 原型顶部导航一致。
+/// 八个板块及其左侧菜单项，顺序与 管理后台 原型顶部导航一致。
 /// 每个菜单项的裁切起点与展示尺寸由原型页面实际内容边界计算得到，
 /// 避免固定偏移把页面元素裁掉。
 const _sections = [
   _SidebarSection('设置', [
     _SidebarItem('通用', 'general', 'Z0K3xYMgZ'),
     _SidebarItem('本地化', 'localization', 'EDryRTyjx'),
-    _SidebarItem('电子邮件', 'email', 'j7jNSg7DW'),
     _SidebarItem('编码规则', 'encoding-rules', 'jOWxGolr4'),
-    _SidebarItem('短信', 'sms', '1_d9YGUlp'),
-    _SidebarItem('支付', 'payment', 'payment-settings'),
-    _SidebarItem('auth登录', 'auth-login', 'S6BHB6tQQ'),
     _SidebarItem('验证消息', 'verification-messages', 'ja7Hc6Rku'),
   ]),
   _SidebarSection('用户', [
@@ -202,6 +216,14 @@ const _sections = [
     _SidebarItem('时区数据库', 'timezone-database', 'aDfXovdwxK'),
     _SidebarItem('货币', 'currency', 'kFob4v_V6'),
     _SidebarItem('历史汇率', 'exchange-rate-history', 'zvYxL_RQg'),
+  ]),
+  _SidebarSection('渠道', [
+    _SidebarItem('电子邮件', 'email', 'j7jNSg7DW'),
+    _SidebarItem('短信渠道', 'sms', '1_d9YGUlp'),
+    _SidebarItem('OTT渠道', 'ott-messages', 'ott-messages'),
+    _SidebarItem('支付渠道', 'payment', 'payment-settings'),
+    _SidebarItem('auth渠道', 'auth-login', 'S6BHB6tQQ'),
+    _SidebarItem('其他渠道', 'external-channels', 'external-channels'),
   ]),
   _SidebarSection('语言', [
     _SidebarItem('多语言', 'languages', 'u7tmb4OBc'),

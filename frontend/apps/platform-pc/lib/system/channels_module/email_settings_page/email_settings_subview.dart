@@ -1,28 +1,52 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:common/common.dart';
 
-/// 设置-电子邮件 业务正文（替换静态原型复刻页）。
-class EmailSettingsBody extends StatefulWidget {
-  const EmailSettingsBody({super.key});
+import 'email_models.dart';
+
+/// 电子邮件新增 / 编辑表单子视图。
+class EmailSettingsSubview extends StatefulWidget {
+  const EmailSettingsSubview({
+    super.key,
+    required this.onSave,
+    required this.onCancel,
+    this.initialConfig,
+  });
+
+  final EmailServerConfig? initialConfig;
+  final ValueChanged<EmailServerConfig> onSave;
+  final VoidCallback onCancel;
 
   @override
-  State<EmailSettingsBody> createState() => _EmailSettingsBodyState();
+  State<EmailSettingsSubview> createState() => _EmailSettingsSubviewState();
 }
 
-class _EmailSettingsBodyState extends State<EmailSettingsBody> {
-  int _security = 0; // None / SSL / TLS / STARTTLS
-  final _smtpAddress = TextEditingController(text: 'smtp.yourservice.com');
-  final _smtpPort = TextEditingController(text: '587');
-  final _smtpUsername = TextEditingController(text: 'nicetoseeyou');
-  final _smtpPassword = TextEditingController(text: 'password');
-  final _senderName = TextEditingController(text: 'CIAM');
-  final _senderAddress = TextEditingController(text: 'email@yourcompany.com');
-  final _replyAddress = TextEditingController(
-    text: 'email-replies@yourcompany.com',
-  );
-  final _testContent = TextEditingController(
-    text: 'Your \${Site Name} emails are working — hooray!',
-  );
+class _EmailSettingsSubviewState extends State<EmailSettingsSubview> {
+  late EmailSecurity _security;
+  late final TextEditingController _smtpAddress;
+  late final TextEditingController _smtpPort;
+  late final TextEditingController _smtpUsername;
+  late final TextEditingController _smtpPassword;
+  late final TextEditingController _senderName;
+  late final TextEditingController _senderAddress;
+  late final TextEditingController _replyAddress;
+  late final TextEditingController _testContent;
+
+  @override
+  void initState() {
+    super.initState();
+    final config = widget.initialConfig;
+    _security = config?.security ?? EmailSecurity.starttls;
+    _smtpAddress = TextEditingController(text: config?.smtpAddress ?? '');
+    _smtpPort = TextEditingController(text: config?.smtpPort ?? '587');
+    _smtpUsername = TextEditingController(text: config?.username ?? '');
+    _smtpPassword = TextEditingController(text: config?.password ?? '');
+    _senderName = TextEditingController(text: config?.senderName ?? '');
+    _senderAddress = TextEditingController(text: config?.senderAddress ?? '');
+    _replyAddress = TextEditingController(text: config?.replyAddress ?? '');
+    _testContent = TextEditingController(
+      text: 'Your \${Site Name} emails are working — hooray!',
+    );
+  }
 
   @override
   void dispose() {
@@ -37,12 +61,76 @@ class _EmailSettingsBodyState extends State<EmailSettingsBody> {
     super.dispose();
   }
 
+  void _clearForm() {
+    _smtpAddress.clear();
+    _smtpPort.text = '587';
+    _smtpUsername.clear();
+    _smtpPassword.clear();
+    _senderName.clear();
+    _senderAddress.clear();
+    _replyAddress.clear();
+    _testContent.text = 'Your \${Site Name} emails are working — hooray!';
+    setState(() => _security = EmailSecurity.starttls);
+  }
+
+  void _save() {
+    final current = widget.initialConfig;
+    widget.onSave(
+      EmailServerConfig(
+        id: current?.id ?? '',
+        smtpAddress: _smtpAddress.text.trim(),
+        smtpPort: _smtpPort.text.trim(),
+        security: _security,
+        username: _smtpUsername.text.trim(),
+        password: _smtpPassword.text,
+        senderName: _senderName.text.trim(),
+        senderAddress: _senderAddress.text.trim(),
+        replyAddress: _replyAddress.text.trim(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final editing = widget.initialConfig != null;
     return ListView(
       padding: const EdgeInsets.all(RuQiSpacing.lg),
       children: [
-        _Header(title: '电子邮件', description: 'SMTP 服务器与发件人配置。'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    editing ? '编辑电子邮件' : '新增电子邮件',
+                    style: zh(
+                      theme.textTheme.headlineSmall!.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: RuQiSpacing.xxs),
+                  Text(
+                    'SMTP 服务器与发件人配置。',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton.icon(
+              onPressed: widget.onCancel,
+              style: RuQiButtonStyles.tertiary(context),
+              icon: const Icon(Icons.arrow_back_rounded, size: 17),
+              label: const Text('返回'),
+            ),
+          ],
+        ),
         const SizedBox(height: RuQiSpacing.lg),
         _SectionCard(
           title: 'SMTP 服务器',
@@ -64,7 +152,7 @@ class _EmailSettingsBodyState extends State<EmailSettingsBody> {
             ),
             const SizedBox(height: RuQiSpacing.md),
             _RadioLabel('SMTP安全'),
-            RadioGroup<int>(
+            RadioGroup<EmailSecurity>(
               groupValue: _security,
               onChanged: (value) {
                 if (value != null) {
@@ -73,17 +161,12 @@ class _EmailSettingsBodyState extends State<EmailSettingsBody> {
               },
               child: Column(
                 children: [
-                  for (final (i, label) in const [
-                    (0, 'None'),
-                    (1, 'SSL'),
-                    (2, 'TLS'),
-                    (3, 'STARTTLS'),
-                  ])
-                    RadioListTile<int>(
-                      value: i,
+                  for (final security in EmailSecurity.values)
+                    RadioListTile<EmailSecurity>(
+                      value: security,
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: Text(label),
+                      title: Text(security.label),
                     ),
                 ],
               ),
@@ -159,50 +242,17 @@ class _EmailSettingsBodyState extends State<EmailSettingsBody> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             TextButton(
-              onPressed: () {},
+              onPressed: _clearForm,
               style: RuQiButtonStyles.tertiary(context),
               child: const Text('清除'),
             ),
             const SizedBox(width: RuQiSpacing.sm),
             FilledButton(
-              onPressed: () {},
+              onPressed: _save,
               style: RuQiButtonStyles.primary(context),
               child: const Text('保存修改'),
             ),
           ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.title, required this.description});
-
-  final String title;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: zh(
-            theme.textTheme.headlineSmall!.copyWith(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        const SizedBox(height: RuQiSpacing.xxs),
-        Text(
-          description,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
         ),
       ],
     );
