@@ -14,6 +14,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openChannelPage(WidgetTester tester, String page) async {
+    await tester.tap(find.text('渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(page).hitTestable().first);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> tapMenuRow(
     WidgetTester tester, {
     required String name,
@@ -76,7 +83,7 @@ void main() {
 
     // 顶部导航（样式还原自 管理后台 原型）
     expect(inTopBar(tester, '管理后台'), isTrue);
-    for (final tab in ['设置', '用户', '权限', '菜单', '基础', '语言', '日志']) {
+    for (final tab in ['设置', '用户', '权限', '菜单', '基础', '渠道', '语言', '日志']) {
       expect(inTopBar(tester, tab), isTrue, reason: '顶部 Tab 应有 $tab');
     }
     final exit = tester.getRect(
@@ -84,9 +91,41 @@ void main() {
     );
     expect(exit.top, lessThan(65), reason: '返回工作台图标应位于顶部导航栏');
     // 默认 设置 板块保持普通二级菜单。
-    for (final item in ['通用', '本地化', '电子邮件', '编码规则', '短信', 'auth登录', '验证消息']) {
+    for (final item in ['通用', '本地化', '编码规则', '验证消息', '登录与注册']) {
       expect(inSidebar(tester, item), isTrue, reason: '设置侧栏应有 $item');
     }
+    expect(
+      tester.getTopLeft(find.text('验证消息').hitTestable().first).dy,
+      greaterThan(tester.getTopLeft(find.text('编码规则').hitTestable().first).dy),
+      reason: '验证消息应位于编码规则下方',
+    );
+    expect(
+      tester.getTopLeft(find.text('登录与注册').hitTestable().first).dy,
+      greaterThan(tester.getTopLeft(find.text('验证消息').hitTestable().first).dy),
+      reason: '登录与注册应位于验证消息下方',
+    );
+    for (final channel in ['电子邮件', '短信渠道', 'OTT渠道', '支付渠道', 'auth渠道', '其他渠道']) {
+      expect(inSidebar(tester, channel), isFalse, reason: '设置侧栏不应有 $channel');
+    }
+
+    await tester.tap(find.text('渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(inSidebar(tester, '通用'), isFalse);
+    for (final channel in ['电子邮件', '短信渠道', 'OTT渠道', '支付渠道', 'auth渠道', '其他渠道']) {
+      expect(inSidebar(tester, channel), isTrue, reason: '渠道侧栏应有 $channel');
+    }
+    expect(
+      tester.getTopLeft(find.text('电子邮件').hitTestable().first).dy,
+      lessThan(tester.getTopLeft(find.text('短信渠道').hitTestable().first).dy),
+      reason: '电子邮件应位于短信渠道上方',
+    );
+    expect(
+      tester.getTopLeft(find.text('其他渠道').hitTestable().first).dy,
+      greaterThan(
+        tester.getTopLeft(find.text('auth渠道').hitTestable().first).dy,
+      ),
+      reason: '其他渠道应位于 auth渠道下方',
+    );
     expect(find.text('搜索菜单'), findsOneWidget);
     expect(find.text('应用组'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -133,7 +172,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '用户'), isTrue);
     expect(inSidebar(tester, '角色'), isTrue);
-    expect(inSidebar(tester, 'auth登录'), isFalse);
+    expect(inSidebar(tester, 'auth渠道'), isFalse);
     expect(find.text('搜索菜单'), findsOneWidget);
 
     // 切换到 日志：侧栏变为 4 个日志项。
@@ -331,8 +370,10 @@ void main() {
   testWidgets('内容区按页面实际边界裁切，关键元素不被裁掉', (tester) async {
     await openDialog(tester);
 
-    // 短信 页的卡片从画布 x=250 开始，旧固定裁切会切掉左边 10px
-    await tester.tap(find.text('短信').hitTestable().first);
+    await tester.tap(find.text('渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    // 短信渠道页的卡片从画布 x=250 开始，旧固定裁切会切掉左边 10px
+    await tester.tap(find.text('短信渠道').hitTestable().first);
     await tester.pumpAndSettle();
     expect(inContent(tester, '阿里云短信'), isTrue);
     expect(tester.takeException(), isNull);
@@ -391,6 +432,33 @@ void main() {
     tester.view.reset();
   });
 
+  testWidgets('设置-其他渠道 不重复展示已有独立页面的渠道', (tester) async {
+    await openDialog(tester);
+
+    await openChannelPage(tester, '其他渠道');
+
+    expect(inContent(tester, '其他渠道'), isTrue);
+    expect(find.text('配置未归属到短信、邮件、OTT、支付和登录页面的第三方平台。'), findsOneWidget);
+    expect(find.text('暂无其他渠道'), findsOneWidget);
+    expect(find.text('短信、电子邮件、OTT、支付和登录相关渠道请前往各自配置页面。'), findsOneWidget);
+    for (final duplicate in [
+      '阿里云短信',
+      'CIAM 默认通知邮箱',
+      'WhatsApp 通知',
+      'Telegram 消息机器人',
+      '支付宝（中国大陆）',
+      '短信验证码登录',
+    ]) {
+      expect(
+        find.text(duplicate),
+        findsNothing,
+        reason: '$duplicate 已有独立页面，不应在其他渠道重复展示',
+      );
+    }
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
   testWidgets('设置-验证消息 展示业务页并可打开设置弹窗', (tester) async {
     await openDialog(tester);
 
@@ -399,29 +467,133 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('配置各类验证消息的通知模板与发送渠道。'), findsOneWidget);
+    expect(find.text('通用验证'), findsOneWidget);
+    expect(find.text('默认'), findsOneWidget);
+    expect(find.text('继承通用验证'), findsNWidgets(4));
     expect(find.text('验证码登录'), findsWidgets);
     expect(find.text('邀请用户'), findsWidgets);
+    expect(find.text('电子邮件 · CIAM'), findsWidgets);
+    expect(find.text('短信 · 阿里云 · P1'), findsWidgets);
 
     // 点击第一张卡片的 设置 按钮，打开设置弹窗
     final cardButtons = find.descendant(
       of: find.byType(Card),
       matching: find.text('设置'),
     );
-    expect(cardButtons, findsNWidgets(5));
+    expect(cardButtons, findsNWidgets(6));
     await tester.tap(cardButtons.first);
     await tester.pumpAndSettle();
 
     final dialog = find.byType(SettingsContentPanel);
     Finder inDialog(String text) =>
         find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('发送渠道'), findsOneWidget);
+    expect(inDialog('点击卡片切换配置，开关控制该渠道是否参与发送。'), findsOneWidget);
     expect(inDialog('电子邮件'), findsOneWidget);
     expect(inDialog('短信'), findsOneWidget);
+    expect(inDialog('OTT消息'), findsOneWidget);
+    expect(inDialog('电子邮件模板'), findsOneWidget);
+    expect(inDialog('主题'), findsOneWidget);
+    expect(inDialog('发件人'), findsOneWidget);
+    expect(inDialog('发送邮箱渠道'), findsOneWidget);
+    expect(inDialog('CIAM · email@yourcompany.com'), findsOneWidget);
+    expect(inDialog('短信模板与优先级'), findsNothing);
+    expect(inDialog('OTT消息渠道'), findsNothing);
+    expect(inDialog('模板名称*'), findsNothing);
+    expect(inDialog('消息内容*'), findsNothing);
+
+    Switch groupSwitch(String group) {
+      return tester.widget<Switch>(
+        find.byKey(ValueKey('verification-channel-switch-$group')),
+      );
+    }
+
+    expect(groupSwitch('email').value, isTrue);
+    expect(groupSwitch('sms').value, isTrue);
+    expect(groupSwitch('ott').value, isFalse);
+
+    await tester.tap(
+      find.byKey(const ValueKey('verification-email-channel-default')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Marketing · marketing@yourcompany.com').last);
+    await tester.pumpAndSettle();
+    expect(inDialog('Marketing · marketing@yourcompany.com'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('verification-channel-card-sms')),
+    );
+    await tester.pumpAndSettle();
+    expect(inDialog('短信模板与优先级'), findsOneWidget);
     expect(inDialog('腾讯云短信'), findsOneWidget);
     expect(inDialog('阿里云短信'), findsOneWidget);
     expect(inDialog('Arkesel'), findsOneWidget);
-    expect(inDialog('主题'), findsOneWidget);
-    expect(inDialog('发件人'), findsOneWidget);
-    expect(inDialog('模板 ID'), findsNWidgets(2));
+    expect(inDialog('模板 ID*'), findsOneWidget);
+    expect(inDialog('当前发送顺序：阿里云短信 P1'), findsOneWidget);
+
+    int smsPriority(String provider) {
+      return tester
+          .widget<DropdownButton<int>>(
+            find.byKey(ValueKey('verification-sms-priority-$provider')),
+          )
+          .value!;
+    }
+
+    Finder channelSwitch(String label) => find.descendant(
+      of: dialog,
+      matching: find.widgetWithText(SwitchListTile, label),
+    );
+    expect(
+      tester.widget<SwitchListTile>(channelSwitch('腾讯云短信')).value,
+      isFalse,
+    );
+    expect(tester.widget<SwitchListTile>(channelSwitch('阿里云短信')).value, isTrue);
+    expect(
+      tester.widget<SwitchListTile>(channelSwitch('Arkesel')).value,
+      isFalse,
+    );
+    expect(smsPriority('tencent'), 2);
+    expect(smsPriority('aliyun'), 1);
+    expect(smsPriority('arkesel'), 3);
+
+    await tester.tap(
+      find.byKey(const ValueKey('verification-sms-priority-tencent')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1').last);
+    await tester.pumpAndSettle();
+    expect(smsPriority('tencent'), 1);
+    expect(smsPriority('aliyun'), 2);
+
+    await tester.tap(channelSwitch('腾讯云短信'));
+    await tester.pumpAndSettle();
+    expect(inDialog('腾讯云短信模板'), findsOneWidget);
+    expect(inDialog('模板 ID*'), findsNWidgets(2));
+    expect(inDialog('当前发送顺序：腾讯云短信 P1 → 阿里云短信 P2'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('verification-channel-card-ott')),
+    );
+    await tester.pumpAndSettle();
+    expect(inDialog('OTT消息未启用，开启上方开关后再配置模板。'), findsOneWidget);
+    expect(inDialog('WhatsApp'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('verification-channel-switch-ott')),
+    );
+    await tester.pumpAndSettle();
+    expect(groupSwitch('ott').value, isTrue);
+    expect(inDialog('OTT消息渠道'), findsOneWidget);
+    expect(inDialog('WhatsApp'), findsOneWidget);
+    expect(inDialog('Telegram'), findsOneWidget);
+    expect(inDialog('模板名称*'), findsOneWidget);
+    expect(inDialog('语言代码*'), findsOneWidget);
+
+    await tester.ensureVisible(channelSwitch('Telegram'));
+    await tester.pumpAndSettle();
+    await tester.tap(channelSwitch('Telegram'));
+    await tester.pumpAndSettle();
+    expect(inDialog('消息内容*'), findsOneWidget);
     expect(
       find.descendant(of: dialog, matching: find.textContaining('场景变量：用户账号')),
       findsOneWidget,
@@ -432,7 +604,46 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('邀请用户设置弹窗为纯邮件配置', (tester) async {
+  testWidgets('验证场景默认继承通用验证并可切换独立配置', (tester) async {
+    await openDialog(tester);
+
+    await tester.tap(find.text('验证消息').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    final loginCard = find.ancestor(
+      of: find.text('验证码登录'),
+      matching: find.byType(Card),
+    );
+    await tester.tap(find.descendant(of: loginCard, matching: find.text('设置')));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(SettingsContentPanel);
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('验证码登录 设置'), findsOneWidget);
+    expect(inDialog('配置方式'), findsOneWidget);
+    expect(inDialog('继承通用验证'), findsOneWidget);
+    expect(inDialog('独立配置'), findsOneWidget);
+    expect(inDialog('当前继承「通用验证」'), findsOneWidget);
+    expect(inDialog('发送渠道'), findsNothing);
+    expect(inDialog('电子邮件 · CIAM'), findsWidgets);
+    expect(inDialog('短信 · 阿里云 · P1'), findsWidgets);
+
+    await tester.tap(inDialog('独立配置'));
+    await tester.pumpAndSettle();
+    expect(inDialog('发送渠道'), findsOneWidget);
+    expect(inDialog('电子邮件模板'), findsOneWidget);
+    expect(inDialog('短信模板与优先级'), findsNothing);
+
+    await tester.tap(inDialog('继承通用验证'));
+    await tester.pumpAndSettle();
+    expect(inDialog('当前继承「通用验证」'), findsOneWidget);
+    expect(inDialog('发送渠道'), findsNothing);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('邀请用户默认只启用电子邮件，可单独开启其他渠道', (tester) async {
     await openDialog(tester);
 
     await tester.tap(find.text('验证消息').hitTestable().first);
@@ -453,7 +664,33 @@ void main() {
       findsOneWidget,
     );
     expect(inDialog('电子邮件'), findsOneWidget);
-    expect(inDialog('短信'), findsNothing);
+    expect(inDialog('短信'), findsOneWidget);
+    expect(inDialog('OTT消息'), findsOneWidget);
+    Switch groupSwitch(String group) {
+      return tester.widget<Switch>(
+        find.byKey(ValueKey('verification-channel-switch-$group')),
+      );
+    }
+
+    expect(groupSwitch('email').value, isTrue);
+    expect(groupSwitch('sms').value, isFalse);
+    expect(groupSwitch('ott').value, isFalse);
+    expect(inDialog('短信模板与优先级'), findsNothing);
+    expect(inDialog('腾讯云短信'), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('verification-channel-switch-sms')),
+    );
+    await tester.pumpAndSettle();
+    expect(inDialog('短信模板与优先级'), findsOneWidget);
+    expect(inDialog('腾讯云短信'), findsOneWidget);
+    expect(inDialog('阿里云短信'), findsOneWidget);
+    expect(inDialog('Arkesel'), findsOneWidget);
+    expect(inDialog('模板 ID*'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('verification-sms-priority-aliyun')),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: dialog,
@@ -461,19 +698,30 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(inDialog('保存修改'), findsOneWidget);
+    await tester.tap(inDialog('保存修改'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('verification-save-error')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('阿里云短信已启用，请填写模板 ID'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, '模板 ID*'), '326565');
+    await tester.tap(inDialog('保存修改'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsContentPanel), findsNothing);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });
 
-  testWidgets('设置-短信 展示业务页并可打开阿里云配置弹窗', (tester) async {
+  testWidgets('设置-短信渠道 展示业务页并可打开阿里云配置弹窗', (tester) async {
     await openDialog(tester);
 
-    await tester.tap(find.text('短信').hitTestable().first);
-    await tester.pumpAndSettle();
+    await openChannelPage(tester, '短信渠道');
 
     expect(find.text('配置短信服务商与发送渠道。'), findsOneWidget);
     expect(find.text('阿里云短信'), findsWidgets);
+    expect(find.text('套餐余量：请前往阿里云控制台查看'), findsOneWidget);
 
     final settingButtons = find.descendant(
       of: find.byType(Card),
@@ -495,6 +743,10 @@ void main() {
     expect(inDialog('AccessKeyID*'), findsOneWidget);
     expect(inDialog('AccessKeySecret*'), findsOneWidget);
     expect(inDialog('短信签名'), findsOneWidget);
+    expect(
+      find.textContaining('验证码、通知等发送模板由「设置 → 验证消息」按业务场景维护'),
+      findsOneWidget,
+    );
     expect(inDialog('绑定验证'), findsOneWidget);
     expect(inDialog('配置说明：'), findsOneWidget);
     expect(inDialog('跟随运营商'), findsOneWidget);
@@ -509,38 +761,359 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('设置-auth登录 展示业务页并可打开 Google 配置弹窗', (tester) async {
+  testWidgets('设置-OTT渠道 展示 WhatsApp 与 Telegram 并可独立配置', (tester) async {
     await openDialog(tester);
 
-    await tester.tap(find.text('auth登录').hitTestable().first);
+    await openChannelPage(tester, 'OTT渠道');
+
+    expect(inContent(tester, 'OTT渠道'), isTrue);
+    expect(find.text('配置 WhatsApp、Telegram 等即时通讯渠道。'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.text('Telegram'), findsOneWidget);
+    expect(find.text('未配置'), findsNWidgets(2));
+    expect(find.text('最近验证：尚未验证'), findsNWidgets(2));
+
+    var settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    expect(settingButtons, findsNWidgets(2));
+
+    await tester.tap(settingButtons.first);
     await tester.pumpAndSettle();
 
-    expect(find.text('配置第三方账号登录方式。'), findsOneWidget);
-    expect(find.text('Google账号登录'), findsWidgets);
+    var dialog = find.byType(SettingsContentPanel);
+    Finder inWhatsappDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inWhatsappDialog('WhatsApp 设置'), findsOneWidget);
+    expect(inWhatsappDialog('启用 WhatsApp'), findsOneWidget);
+    expect(inWhatsappDialog('Access Token*'), findsOneWidget);
+    expect(inWhatsappDialog('Phone Number ID*'), findsOneWidget);
+    expect(
+      inWhatsappDialog('WhatsApp Business Account ID（WABA ID）*'),
+      findsOneWidget,
+    );
+    expect(inWhatsappDialog('Graph API 版本*'), findsOneWidget);
+    expect(inWhatsappDialog('Webhook 验证 Token*'), findsOneWidget);
+    expect(inWhatsappDialog('配置说明：'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    await tester.tap(settingButtons.last);
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inTelegramDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inTelegramDialog('Telegram 设置'), findsOneWidget);
+    expect(inTelegramDialog('启用 Telegram'), findsOneWidget);
+    expect(inTelegramDialog('Bot Token*'), findsOneWidget);
+    expect(inTelegramDialog('Bot 用户名*'), findsOneWidget);
+    expect(inTelegramDialog('Webhook 地址'), findsOneWidget);
+    expect(inTelegramDialog('Webhook Secret Token'), findsOneWidget);
+    expect(inTelegramDialog('配置说明：'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-支付渠道 展示四类支付渠道并可打开对应配置弹窗', (tester) async {
+    await openDialog(tester);
+
+    await openChannelPage(tester, '支付渠道');
+
+    expect(inContent(tester, '支付渠道'), isTrue);
+    expect(find.text('配置支付服务商与收款渠道。'), findsOneWidget);
+    expect(find.text('支付宝（中国大陆）'), findsOneWidget);
+    expect(find.text('微信支付（中国大陆）'), findsOneWidget);
+    expect(find.text('支付宝国际（Alipay+）'), findsOneWidget);
+    expect(find.text('微信支付国际（跨境）'), findsOneWidget);
+    expect(find.text('未配置'), findsNWidgets(4));
+    expect(find.text('最近验证：尚未验证'), findsNWidgets(4));
+
+    var settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    expect(settingButtons, findsNWidgets(4));
+
+    await tester.tap(settingButtons.first);
+    await tester.pumpAndSettle();
+
+    var dialog = find.byType(SettingsContentPanel);
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('支付宝（中国大陆） 设置'), findsOneWidget);
+    expect(inDialog('启用支付宝（中国大陆）'), findsOneWidget);
+    expect(inDialog('AppID*'), findsOneWidget);
+    expect(inDialog('应用私钥*'), findsOneWidget);
+    expect(inDialog('支付宝公钥证书'), findsOneWidget);
+    expect(inDialog('异步回调地址'), findsOneWidget);
+    expect(inDialog('配置说明：'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    await tester.tap(settingButtons.at(1));
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inWechatDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inWechatDialog('微信支付（中国大陆） 设置'), findsOneWidget);
+    expect(inWechatDialog('启用微信支付（中国大陆）'), findsOneWidget);
+    expect(inWechatDialog('AppID*'), findsOneWidget);
+    expect(inWechatDialog('商户号*'), findsOneWidget);
+    expect(inWechatDialog('商户证书序列号*'), findsOneWidget);
+    expect(inWechatDialog('APIv3密钥*'), findsOneWidget);
+    expect(inWechatDialog('商户私钥*'), findsOneWidget);
+    expect(inWechatDialog('配置说明：'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    await tester.tap(settingButtons.at(2));
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inInternationalDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inInternationalDialog('支付宝国际（Alipay+） 设置'), findsOneWidget);
+    expect(inInternationalDialog('启用支付宝国际（Alipay+）'), findsOneWidget);
+    expect(inInternationalDialog('Client ID*'), findsOneWidget);
+    expect(inInternationalDialog('商户账户 ID'), findsOneWidget);
+    expect(inInternationalDialog('商户私钥*'), findsOneWidget);
+    expect(inInternationalDialog('Antom 公钥*'), findsOneWidget);
+    expect(inInternationalDialog('收单地区*'), findsOneWidget);
+    expect(inInternationalDialog('结算币种*'), findsOneWidget);
+    expect(inInternationalDialog('配置说明：'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    await tester.tap(settingButtons.last);
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inWechatInternationalDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inWechatInternationalDialog('微信支付国际（跨境） 设置'), findsOneWidget);
+    expect(inWechatInternationalDialog('启用微信支付国际（跨境）'), findsOneWidget);
+    expect(inWechatInternationalDialog('直连模式'), findsOneWidget);
+    expect(inWechatInternationalDialog('机构服务商'), findsOneWidget);
+    expect(inWechatInternationalDialog('普通服务商'), findsOneWidget);
+    expect(inWechatInternationalDialog('微信跨境支付商户号（mch_id）*'), findsOneWidget);
+    expect(inWechatInternationalDialog('AppID*'), findsOneWidget);
+    expect(inWechatInternationalDialog('APIv3密钥*'), findsOneWidget);
+    expect(inWechatInternationalDialog('商户证书序列号*'), findsOneWidget);
+    expect(inWechatInternationalDialog('结算币种*'), findsOneWidget);
+    expect(inWechatInternationalDialog('配置说明：'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-登录与注册 配置登录方式、注册方式与账号规则', (tester) async {
+    await openDialog(tester);
+
+    await tester.tap(find.text('登录与注册').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    expect(inContent(tester, '登录与注册'), isTrue);
+    expect(find.text('配置平台允许的登录方式、注册方式与账号规则。'), findsOneWidget);
+    expect(find.text('账号规则'), findsOneWidget);
+    expect(find.text('账号创建与绑定规则'), findsOneWidget);
+    expect(find.text('登录方式'), findsOneWidget);
+    expect(find.text('验证码 / 登录链接'), findsOneWidget);
+    expect(find.text('账号密码登录'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('账号规则').hitTestable().first).dy,
+      lessThan(tester.getTopLeft(find.text('登录方式').hitTestable().first).dy),
+      reason: '全局账号规则应位于登录方式上方',
+    );
+
+    final verificationCard = find.ancestor(
+      of: find.text('验证码 / 登录链接'),
+      matching: find.byType(Card),
+    );
+    await tester.tap(
+      find.descendant(of: verificationCard, matching: find.text('设置')),
+    );
+    await tester.pumpAndSettle();
+
+    var dialog = find.byType(SettingsContentPanel);
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('验证码 / 登录链接 设置'), findsOneWidget);
+    expect(inDialog('启用验证码登录'), findsOneWidget);
+    expect(inDialog('启用登录链接'), findsOneWidget);
+    expect(inDialog('验证码有效期（分钟）'), findsOneWidget);
+    expect(inDialog('重发间隔（秒）'), findsOneWidget);
+    expect(inDialog('最大验证次数'), findsOneWidget);
+    expect(inDialog('短信'), findsNothing);
+    expect(inDialog('AccessKeyID*'), findsNothing);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining('「设置 → 验证消息 → 验证码登录」统一维护'),
+      ),
+      findsOneWidget,
+    );
+    expect(inDialog('前往验证消息配置'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(SwitchListTile, '启用验证码登录'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.descendant(
+              of: dialog,
+              matching: find.widgetWithText(SwitchListTile, '启用验证码登录'),
+            ),
+          )
+          .value,
+      isTrue,
+    );
+
+    await tester.tap(inDialog('前往验证消息配置'));
+    await tester.pumpAndSettle();
+    expect(find.text('配置各类验证消息的通知模板与发送渠道。'), findsOneWidget);
+
+    await tester.tap(find.text('登录与注册').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('账号规则'), findsOneWidget);
+    expect(find.text('第三方授权登录'), findsOneWidget);
+    expect(find.text('Google授权登录'), findsNothing);
+    expect(find.text('Telegram授权登录'), findsNothing);
+
+    final rulesCard = find.ancestor(
+      of: find.text('账号创建与绑定规则'),
+      matching: find.byType(Card),
+    );
+    await tester.tap(find.descendant(of: rulesCard, matching: find.text('设置')));
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inRulesDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inRulesDialog('账号创建与绑定规则 设置'), findsOneWidget);
+    expect(inRulesDialog('第三方首次登录自动注册'), findsOneWidget);
+    expect(inRulesDialog('未注册手机号自动创建账号'), findsOneWidget);
+    expect(inRulesDialog('允许第三方身份绑定已有账号'), findsOneWidget);
+    expect(inRulesDialog('注册需要邀请码'), findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.text('保存修改')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    final thirdPartyLoginCard = find.ancestor(
+      of: find.text('第三方授权登录'),
+      matching: find.byType(Card),
+    );
+    await tester.tap(
+      find.descendant(of: thirdPartyLoginCard, matching: find.text('设置')),
+    );
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inThirdPartyLoginDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inThirdPartyLoginDialog('第三方授权登录 设置'), findsOneWidget);
+    expect(inThirdPartyLoginDialog('允许 Google 登录'), findsOneWidget);
+    expect(inThirdPartyLoginDialog('允许 Telegram 登录'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.textContaining('授权连接器凭证在「渠道 → auth渠道」中配置'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    await scrollContent(tester, times: 4);
+    expect(find.text('注册方式'), findsOneWidget);
+    expect(find.text('第三方授权注册'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-auth渠道 仅配置第三方授权连接器凭证', (tester) async {
+    await openDialog(tester);
+
+    await openChannelPage(tester, 'auth渠道');
+
+    expect(find.text('配置第三方授权连接器凭证；登录与注册方式在「设置 → 登录与注册」中管理。'), findsOneWidget);
+    expect(find.text('第三方授权连接器'), findsOneWidget);
+    expect(find.text('验证码 / 登录链接'), findsNothing);
+    expect(find.text('Google账号登录'), findsOneWidget);
+    expect(find.text('Telegram账号登录'), findsOneWidget);
 
     final settingButtons = find.descendant(
       of: find.byType(Card),
       matching: find.text('设置'),
     );
+    expect(settingButtons, findsNWidgets(2));
+
     await tester.tap(settingButtons.first);
     await tester.pumpAndSettle();
 
-    final dialog = find.byType(SettingsContentPanel);
+    var dialog = find.byType(SettingsContentPanel);
     expect(
       find.descendant(of: dialog, matching: find.text('客户ID')),
       findsOneWidget,
     );
     expect(
-      find.descendant(
-        of: dialog,
-        matching: find.textContaining('Google 帐户电子邮件地址'),
-      ),
+      find.descendant(of: dialog, matching: find.text('保存配置')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: dialog, matching: find.text('保存并启用')),
-      findsOneWidget,
+      find.descendant(of: dialog, matching: find.text('启用 Google账号登录')),
+      findsNothing,
     );
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(of: find.byType(Card), matching: find.text('设置')).last,
+    );
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inTelegramLoginDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inTelegramLoginDialog('Telegram账号登录 设置'), findsOneWidget);
+    expect(inTelegramLoginDialog('机器人用户名*'), findsOneWidget);
+    expect(inTelegramLoginDialog('允许登录域名*'), findsOneWidget);
+    expect(inTelegramLoginDialog('授权回调地址'), findsOneWidget);
+    expect(inTelegramLoginDialog('保存配置'), findsOneWidget);
+    expect(inTelegramLoginDialog('启用 Telegram 授权登录'), findsNothing);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });
@@ -585,21 +1158,57 @@ void main() {
     tester.view.reset();
   });
 
-  testWidgets('设置-电子邮件 展示业务页', (tester) async {
+  testWidgets('设置-电子邮件 支持多个 SMTP 配置并通过新增子视图保存', (tester) async {
     await openDialog(tester);
 
-    await tester.tap(find.text('电子邮件').hitTestable().first);
+    await openChannelPage(tester, '电子邮件');
+
+    expect(inContent(tester, '电子邮件'), isTrue);
+    expect(find.text('配置多个 SMTP 邮件服务商与发件人。'), findsOneWidget);
+    expect(find.text('新增'), findsOneWidget);
+    expect(find.text('CIAM'), findsOneWidget);
+    expect(find.text('Marketing'), findsOneWidget);
+    expect(find.textContaining('smtp.yourservice.com:587'), findsOneWidget);
+    expect(find.textContaining('smtp.marketing.com:465'), findsOneWidget);
+
+    await tester.tap(find.text('新增'));
     await tester.pumpAndSettle();
 
+    expect(find.text('新增电子邮件'), findsOneWidget);
+    expect(find.text('SMTP 服务器与发件人配置。'), findsOneWidget);
     expect(find.text('SMTP 服务器'), findsOneWidget);
     expect(find.text('SMTP地址'), findsOneWidget);
     expect(find.text('SMTP安全'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'SMTP地址'),
+      'smtp.support.com',
+    );
 
-    await scrollContent(tester);
-    expect(find.text('发件人'), findsWidgets);
-    expect(find.text('发送测试邮件'), findsWidgets);
-    expect(find.text('保存修改'), findsOneWidget);
-    expect(find.text('清除'), findsOneWidget);
+    await scrollContent(tester, times: 2);
+    expect(find.text('发送测试邮件'), findsNWidgets(2));
+    await tester.tap(find.text('保存修改'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('新增电子邮件'), findsNothing);
+    expect(find.text('未命名邮箱配置'), findsOneWidget);
+    expect(find.textContaining('smtp.support.com:587'), findsOneWidget);
+    final settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    expect(settingButtons, findsNWidgets(3));
+
+    await tester.tap(settingButtons.first);
+    await tester.pumpAndSettle();
+    expect(find.text('编辑电子邮件'), findsOneWidget);
+    final smtpField = tester.widget<TextField>(
+      find.widgetWithText(TextField, 'SMTP地址'),
+    );
+    expect(smtpField.controller?.text, 'smtp.yourservice.com');
+
+    await tester.tap(find.text('返回'));
+    await tester.pumpAndSettle();
+    expect(find.text('新增'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });
@@ -642,7 +1251,7 @@ void main() {
     );
     // 关闭面板后滚动到底部行
     await tester.tap(
-      find.descendant(of: dialog, matching: find.byTooltip('关闭')),
+      find.descendant(of: dialog, matching: find.byTooltip('返回')),
     );
     await tester.pumpAndSettle();
     await scrollContent(tester);

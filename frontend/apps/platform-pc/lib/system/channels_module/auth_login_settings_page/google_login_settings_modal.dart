@@ -83,7 +83,7 @@ class _GoogleLoginSettingsFormState extends State<GoogleLoginSettingsForm> {
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
                 style: RuQiButtonStyles.primary(context),
-                child: const Text('保存并启用'),
+                child: const Text('保存配置'),
               ),
             ],
           ),

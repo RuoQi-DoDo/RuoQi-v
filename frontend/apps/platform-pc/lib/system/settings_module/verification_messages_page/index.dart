@@ -103,6 +103,17 @@ class _MessageCard extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      if (item.isCommon) const _ChannelTag('默认'),
+                      if (item.inheritCommon) const _ChannelTag('继承通用验证'),
+                      for (final label in verificationChannelLabels(item))
+                        _ChannelTag(label),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -114,6 +125,30 @@ class _MessageCard extends StatelessWidget {
               child: const Text('设置'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChannelTag extends StatelessWidget {
+  const _ChannelTag(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );

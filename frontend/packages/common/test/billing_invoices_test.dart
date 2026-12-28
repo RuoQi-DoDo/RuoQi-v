@@ -85,6 +85,43 @@ void main() {
       store.accountBalance(tenant),
     );
     expect(entries.first.balanceAfter, store.accountBalance(tenant));
+    expect(
+      store.balanceApplicationBreakdown(
+        tenant,
+        BalanceLedgerBusinessType.consumption,
+        expectedTotal: store.consumedTotal(tenant),
+        direction: BalanceLedgerDirection.expense,
+      ),
+      {'TOS广告主': 299, '租户空间': 1201},
+    );
+    expect(
+      store
+          .balanceLedgerFor(
+            tenantName: tenant,
+            businessType: BalanceLedgerBusinessType.consumption,
+          )
+          .firstWhere((entry) => entry.applicationName == 'TOS广告主')
+          .amount,
+      299,
+    );
+    expect(
+      store.balanceApplicationBreakdown(
+        tenant,
+        BalanceLedgerBusinessType.deposit,
+        expectedTotal: store.depositBalance(tenant),
+        direction: BalanceLedgerDirection.income,
+      ),
+      {'TOS店铺': 1000},
+    );
+    expect(
+      store.balanceApplicationBreakdown(
+        tenant,
+        BalanceLedgerBusinessType.salesSettlement,
+        expectedTotal: store.salesSettlementBalance(tenant),
+        direction: BalanceLedgerDirection.income,
+      ),
+      {'TOS店铺': 1800},
+    );
 
     final bill = store.submitRecharge(
       tenantName: tenant,
@@ -521,19 +558,41 @@ void main() {
       ),
       throwsStateError,
     );
+    expect(store.availableReceivableAmount(tenant, 'TOS店铺'), 1200);
+    expect(
+      store
+          .settlementOrdersFor(
+            tenantName: tenant,
+            applicationName: 'TOS店铺',
+          )
+          .fold(0, (total, order) => total + order.amount),
+      1800,
+    );
+    expect(
+      () => store.requestSettlement(
+        tenantName: tenant,
+        amount: 1801,
+        method: '微信',
+        applicationName: 'TOS店铺',
+      ),
+      throwsStateError,
+    );
 
     final bill = store.requestSettlement(
       tenantName: tenant,
       amount: 600,
       method: '微信',
       remark: '  12月服务结算  ',
-      applicationName: 'TOS广告主',
+      applicationName: 'TOS店铺',
     );
     expect(bill.id, startsWith('ST2026'));
     expect(bill.status, SettlementBillStatus.processing);
     expect(bill.cycle, 'T+7');
     expect(bill.remark, '12月服务结算');
-    expect(bill.applicationName, 'TOS广告主');
+    expect(bill.applicationName, 'TOS店铺');
+    expect(bill.applicationId, 'tos-store');
+    expect(bill.settlementOrderIds, hasLength(5));
+    expect(store.availableReceivableAmount(tenant, 'TOS店铺'), 600);
     expect(store.settlementBills.first.id, bill.id);
 
     store.approveSettlementBill(bill.id);
@@ -561,6 +620,45 @@ void main() {
     );
     expect(cancelled.status, SettlementBillStatus.cancelled);
     expect(cancelled.reviewNote, '租户撤销申请');
+  });
+
+  test('可收款金额只统计已完成结算的订单', () {
+    final store = BillingInvoiceStore(
+      settlementBills: const [],
+      settlementOrders: const [
+        SettlementOrderRecord(
+          id: 'SO-COMPLETED',
+          tenantName: tenant,
+          applicationId: 'tos-store',
+          applicationName: 'TOS店铺',
+          amount: 300,
+          settledAt: '2026-12-24 10:00:00',
+          status: '已完成结算',
+        ),
+        SettlementOrderRecord(
+          id: 'SO-PENDING',
+          tenantName: tenant,
+          applicationId: 'tos-store',
+          applicationName: 'TOS店铺',
+          amount: 500,
+          settledAt: '2026-12-25 10:00:00',
+          status: '待结算',
+        ),
+      ],
+      activityStore: ConsoleActivityStore(initial: const []),
+    );
+    addTearDown(store.dispose);
+
+    expect(
+      store
+          .settlementOrdersFor(
+            tenantName: tenant,
+            applicationName: 'TOS店铺',
+          )
+          .map((order) => order.id),
+      ['SO-COMPLETED'],
+    );
+    expect(store.availableReceivableAmount(tenant, 'TOS店铺'), 300);
   });
 
   test('个人抬头不保存税号，企业抬头可复用租户最近保存的信息', () {

@@ -306,6 +306,7 @@ class _ConsoleContent extends StatelessWidget {
       ),
       BusinessConsoleSection.receiptApply => ReceiptApplyPage(
         billingStore: consoleStore.billingStore,
+        consoleStore: consoleStore,
       ),
       BusinessConsoleSection.invoiceRecords => InvoiceRecordsPage(
         billingStore: consoleStore.billingStore,

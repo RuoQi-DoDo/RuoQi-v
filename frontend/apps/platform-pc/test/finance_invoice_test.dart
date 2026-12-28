@@ -219,6 +219,7 @@ void main() {
       amount: 600,
       method: '银行转账',
       remark: '12月服务结算',
+      applicationName: 'TOS店铺',
     );
 
     await tester.pumpWidget(wrap(SettlementReviewBody(store: store)));
@@ -237,6 +238,10 @@ void main() {
     );
     expect(
       find.byKey(ValueKey('settlement-review-row-${requested.id}')),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('TOS店铺 · 编号 tos-store · 5 笔已完成结算订单'),
       findsOneWidget,
     );
 
@@ -271,6 +276,13 @@ void main() {
     );
     expect(rejected.status, SettlementBillStatus.cancelled);
     expect(rejected.reviewNote, '收款账户异常');
+
+    await tester.tap(
+      find.byKey(ValueKey('settlement-review-view-${requested.id}')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('TOS店铺 · 编号 tos-store'), findsOneWidget);
+    expect(find.textContaining('5 笔 · SO202612220005'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

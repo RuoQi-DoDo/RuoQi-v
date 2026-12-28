@@ -116,6 +116,35 @@ class _AliyunSmsSettingsFormState extends State<AliyunSmsSettingsForm> {
             decoration: const InputDecoration(labelText: '短信签名'),
           ),
           const SizedBox(height: RuQiSpacing.md),
+          Container(
+            padding: const EdgeInsets.all(RuQiSpacing.md),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: RuQiSpacing.xs),
+                Expanded(
+                  child: Text(
+                    '验证码、通知等发送模板由「设置 → 验证消息」按业务场景维护；'
+                    '同一短信服务商在不同场景可使用不同模板 ID。',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: RuQiSpacing.md),
           Row(
             children: [
               Expanded(
@@ -127,7 +156,7 @@ class _AliyunSmsSettingsFormState extends State<AliyunSmsSettingsForm> {
               const SizedBox(width: RuQiSpacing.sm),
               TextButton(
                 onPressed: () {},
-                  style: RuQiButtonStyles.link(context),
+                style: RuQiButtonStyles.link(context),
                 child: const Text('修改'),
               ),
             ],

@@ -485,9 +485,41 @@ void main() {
       '/platform/system/settings/verification-messages',
     );
 
+    await tester.tap(find.text('渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/channels/email');
+
+    await tester.tap(find.text('其他渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(
+      _currentLocation(tester),
+      '/platform/system/channels/external-channels',
+    );
+
+    await tester.tap(find.text('OTT渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/channels/ott-messages');
+
+    await tester.tap(find.text('支付渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/channels/payment');
+
     await tester.tap(find.text('用户').hitTestable().first);
     await tester.pumpAndSettle();
     expect(_currentLocation(tester), '/platform/system/users/users');
+  });
+
+  testWidgets('旧设置渠道路由重定向到渠道板块', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/system/settings/sms'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_currentLocation(tester), '/platform/system/channels/sms');
+    expect(find.text('配置短信服务商与发送渠道。'), findsOneWidget);
   });
 
   testWidgets('根地址重定向到平台工作台', (tester) async {
