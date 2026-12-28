@@ -22,6 +22,7 @@ fn (app &Database) init_base_tables(mut pool dbpool.DatabasePoolable) ! {
 		create table schema_base.BaseLanguage
 		create table schema_base.BaseUtc
 		create table schema_base.BaseTimeZone
+		create table schema_base.BaseTimeZoneSource
 	} or {
 		if !err.msg().contains('already exists') {
 			return error('error creating table: ${err}')

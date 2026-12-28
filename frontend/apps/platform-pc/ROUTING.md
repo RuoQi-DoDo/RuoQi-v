@@ -90,6 +90,7 @@
 | 渠道 | OTT渠道 | `/platform/system/channels/ott-messages` |
 | 渠道 | 支付渠道 | `/platform/system/channels/payment` |
 | 渠道 | auth渠道 | `/platform/system/channels/auth-login` |
+| 渠道 | 时区渠道 | `/platform/system/channels/timezone-channel` |
 | 渠道 | 其他渠道 | `/platform/system/channels/external-channels` |
 | 语言 | 多语言 | `/platform/system/localization/languages` |
 | 语言 | 翻译 | `/platform/system/localization/translations` |

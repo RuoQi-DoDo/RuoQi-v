@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ruoqi_platform_pc/system/basic_module/tz_database_page/tz_database_models.dart';
+import 'package:ruoqi_platform_pc/system/shared/timezone_catalog_controller.dart';
 import 'package:ruoqi_platform_pc/system/system_settings_dialog.dart';
 import 'package:ruoqi_platform_pc/system/settings_content_dialog.dart';
 
@@ -104,14 +106,30 @@ void main() {
       greaterThan(tester.getTopLeft(find.text('验证消息').hitTestable().first).dy),
       reason: '登录与注册应位于验证消息下方',
     );
-    for (final channel in ['电子邮件', '短信渠道', 'OTT渠道', '支付渠道', 'auth渠道', '其他渠道']) {
+    for (final channel in [
+      '电子邮件',
+      '短信渠道',
+      'OTT渠道',
+      '支付渠道',
+      'auth渠道',
+      '时区渠道',
+      '其他渠道',
+    ]) {
       expect(inSidebar(tester, channel), isFalse, reason: '设置侧栏不应有 $channel');
     }
 
     await tester.tap(find.text('渠道').hitTestable().first);
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '通用'), isFalse);
-    for (final channel in ['电子邮件', '短信渠道', 'OTT渠道', '支付渠道', 'auth渠道', '其他渠道']) {
+    for (final channel in [
+      '电子邮件',
+      '短信渠道',
+      'OTT渠道',
+      '支付渠道',
+      'auth渠道',
+      '时区渠道',
+      '其他渠道',
+    ]) {
       expect(inSidebar(tester, channel), isTrue, reason: '渠道侧栏应有 $channel');
     }
     expect(
@@ -120,11 +138,16 @@ void main() {
       reason: '电子邮件应位于短信渠道上方',
     );
     expect(
-      tester.getTopLeft(find.text('其他渠道').hitTestable().first).dy,
+      tester.getTopLeft(find.text('时区渠道').hitTestable().first).dy,
       greaterThan(
         tester.getTopLeft(find.text('auth渠道').hitTestable().first).dy,
       ),
-      reason: '其他渠道应位于 auth渠道下方',
+      reason: '时区渠道应位于 auth渠道下方',
+    );
+    expect(
+      tester.getTopLeft(find.text('其他渠道').hitTestable().first).dy,
+      greaterThan(tester.getTopLeft(find.text('时区渠道').hitTestable().first).dy),
+      reason: '其他渠道应位于时区渠道下方',
     );
     expect(find.text('搜索菜单'), findsOneWidget);
     expect(find.text('应用组'), findsNothing);
@@ -448,6 +471,7 @@ void main() {
       'Telegram 消息机器人',
       '支付宝（中国大陆）',
       '短信验证码登录',
+      'IANA Time Zone Database',
     ]) {
       expect(
         find.text(duplicate),
@@ -455,6 +479,48 @@ void main() {
         reason: '$duplicate 已有独立页面，不应在其他渠道重复展示',
       );
     }
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-时区渠道 可在线获取更新并跳转到时区数据库', (tester) async {
+    TimeZoneCatalogController.instance.replaceCatalog(
+      source: defaultTzDataSource,
+      entries: tzDatabaseEntries,
+    );
+    await openDialog(tester);
+
+    await openChannelPage(tester, '时区渠道');
+
+    expect(inContent(tester, '时区渠道'), isTrue);
+    expect(find.text('IANA Time Zone Database'), findsOneWidget);
+    expect(find.text('https://www.iana.org/time-zones'), findsOneWidget);
+    expect(
+      find.text('https://data.iana.org/time-zones/tzdata-latest.tar.gz'),
+      findsOneWidget,
+    );
+    expect(find.text('2026d'), findsOneWidget);
+
+    await tester.tap(find.text('在线获取更新').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(find.text('同步时区数据库'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '同步'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2026f'), findsOneWidget);
+    expect(find.textContaining('已从 IANA 获取 2026f'), findsOneWidget);
+
+    final openDatabase = find.text('查看时区数据库').hitTestable().first;
+    await tester.ensureVisible(openDatabase);
+    await tester.tap(openDatabase);
+    await tester.pumpAndSettle();
+
+    expect(inContent(tester, '时区数据库'), isTrue);
+    expect(find.text('Asia/Shanghai'), findsOneWidget);
+    expect(find.text('北京 / 上海'), findsOneWidget);
+    expect(find.textContaining('2026f'), findsWidgets);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

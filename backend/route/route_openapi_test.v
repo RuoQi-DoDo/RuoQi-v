@@ -86,6 +86,16 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert 'requestBody' !in utc_read.as_map()
 	assert openapi_test_at(utc_read, 'responses', '200', 'content', 'application/json',
 		'schema', 'properties', 'data', '$ref').str() == '#/components/schemas/utc.UtcListResp'
+	timezone_read := openapi_test_at(raw, 'paths', '/base/timezone/all', 'get')
+	assert openapi_test_at(timezone_read, 'tags').as_array().map(it.str()) == ['base.timezone']
+	assert openapi_test_at(timezone_read, 'security').as_array().len == 0
+	assert openapi_test_at(timezone_read, 'responses', '200', 'content', 'application/json',
+		'schema', 'properties', 'data', '$ref').str() == '#/components/schemas/timezone.TimeZoneListResp'
+	timezone_sync := openapi_test_at(raw, 'paths', '/platform/system/base/timezone/sync', 'post')
+	assert openapi_test_at(timezone_sync, 'tags').as_array().map(it.str()) == [
+		'platform.system.base.timezone',
+	]
+	assert openapi_test_at(timezone_sync, 'security').as_array().len == 2
 
 	menu_list := openapi_test_at(raw, 'paths', '/platform/system/menus/find_menu_all', 'post')
 	assert openapi_test_at(menu_list, 'summary').str() == '查询菜单列表'
@@ -151,6 +161,9 @@ fn test_runtime_openapi_uses_registered_routes() {
 	assert openapi_test_at(currency_tag, 'summary').str() == '货币'
 	assert openapi_test_at(currency_tag, 'description').str() == '基础货币资料查询。'
 	assert openapi_test_at(currency_tag, 'kind').str() == 'nav'
+	timezone_tag := tags.filter(openapi_test_at(it, 'name').str() == 'base.timezone')[0]
+	assert openapi_test_at(timezone_tag, 'parent').str() == 'base'
+	assert openapi_test_at(timezone_tag, 'kind').str() == 'nav'
 	business_team_tag := tags.filter(openapi_test_at(it, 'name').str() == 'business.team')[0]
 	assert openapi_test_at(business_team_tag, 'parent').str() == 'business'
 	platform_team_tag := tags.filter(openapi_test_at(it, 'name').str() == 'platform.team')[0]
@@ -193,7 +206,7 @@ fn test_runtime_openapi_uses_registered_routes() {
 		}
 	}
 	assert missing_tag_controllers.len == 0, 'missing declarative OpenAPI tags for controllers: ${missing_tag_controllers}'
-	assert service_operations == 244
+	assert service_operations == 247
 	assert documented_requests == 215
 
 	for viewer_url in ['/static/rapidoc', '/static/redoc', '/static/sleapidoc', '/static/scalar'] {

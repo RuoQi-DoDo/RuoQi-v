@@ -8,6 +8,7 @@ import service.base_api.currency { Currency }
 import service.base_api.language { Language }
 import service.base_api.region { Region }
 import service.base_api.region_adm_div { RegionAdmDiv }
+import service.base_api.timezone { TimeZone }
 import service.base_api.utc { Utc }
 
 // 平台基础数据管理入口。各端只读入口由 shared/base.v 提供。
@@ -27,5 +28,7 @@ pub fn routes_platform_system_base(mut app AliasApp, mut ctx Context) {
 	register_routes_platform[Region](mut app, mut &Region{}, '/platform/system/base/region', mut ctx)
 	register_routes_platform[RegionAdmDiv](mut app, mut &RegionAdmDiv{},
 		'/platform/system/base/region_adm_div', mut ctx)
+	register_routes_platform[TimeZone](mut app, mut &TimeZone{}, '/platform/system/base/timezone',
+		mut ctx)
 	register_routes_platform[Utc](mut app, mut &Utc{}, '/platform/system/base/utc', mut ctx)
 }

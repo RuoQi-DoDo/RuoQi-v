@@ -11,12 +11,16 @@ class UserPageHeader extends StatelessWidget {
     required this.description,
     this.actionLabel,
     this.onAction,
+    this.actionBusy = false,
+    this.actionEnabled = true,
   });
 
   final String title;
   final String description;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final bool actionBusy;
+  final bool actionEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -50,9 +54,22 @@ class UserPageHeader extends StatelessWidget {
         if (actionLabel != null && onAction != null) ...[
           const SizedBox(width: RuQiSpacing.md),
           FilledButton(
-            onPressed: onAction,
+            onPressed: actionEnabled && !actionBusy ? onAction : null,
             style: RuQiButtonStyles.primary(context),
-            child: Text(actionLabel!),
+            child: actionBusy
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: RuQiSpacing.xs),
+                      Text(actionLabel!),
+                    ],
+                  )
+                : Text(actionLabel!),
           ),
         ],
       ],

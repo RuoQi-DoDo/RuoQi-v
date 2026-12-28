@@ -39,6 +39,34 @@ void main() {
     expect(find.text('原型'), findsNothing);
   });
 
+  testWidgets('切换开发环境后顶栏显示开发且业务域进入 API 模式', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const PlatformApp(initialLocation: '/platform/system/settings/general'),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('data-source-dev-button')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('data-source-global-development')),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('开发环境').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('data-source-apply')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('data-source-api-pending-system')),
+      findsOneWidget,
+    );
+    expect(find.text('开发'), findsOneWidget);
+  });
+
   testWidgets('切换真实 API 会保留路由并为未接入模块展示待接入态', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;

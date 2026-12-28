@@ -14,6 +14,7 @@ import 'package:ruoqi_platform_pc/system/channels_module/ott_messages_page/index
 import 'package:ruoqi_platform_pc/system/channels_module/payment_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/permissions_module/permission_management_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/sms_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/timezone_channel_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/verification_messages_page/index.dart';
 import 'package:ruoqi_platform_pc/system/users_module/roles_page/index.dart';
 import 'package:ruoqi_platform_pc/system/users_module/user_management_page/index.dart';
@@ -80,11 +81,14 @@ const _channelRouteIds = {
   'ott-messages',
   'payment',
   'auth-login',
+  'timezone-channel',
   'external-channels',
 };
 
-typedef SystemSettingsSelectionChanged =
-    void Function(String sectionSlug, String pageRouteId);
+typedef SystemSettingsSelectionChanged = void Function(
+  String sectionSlug,
+  String pageRouteId,
+);
 
 /// 将系统管理板块与页面路由统一规范化为可分享的静态地址。
 String systemSettingsLocation(String sectionSlug, String pageRouteId) {
@@ -173,6 +177,7 @@ final _businessBodies = <String, WidgetBuilder>{
   'j7jNSg7DW': (_) => const EmailSettingsBody(),
   'jOWxGolr4': (_) => const EncodingRulesBody(),
   'external-channels': (_) => const ExternalChannelsBody(),
+  'timezone-channel': (_) => const TimezoneChannelBody(),
   'ott-messages': (_) => const OttMessagesBody(),
   'payment-settings': (_) => const PaymentSettingsBody(),
   'StMQ4cWti': (_) => const UsersBody(),
@@ -225,6 +230,7 @@ const _sections = [
     _SidebarItem('OTT渠道', 'ott-messages', 'ott-messages'),
     _SidebarItem('支付渠道', 'payment', 'payment-settings'),
     _SidebarItem('auth渠道', 'auth-login', 'S6BHB6tQQ'),
+    _SidebarItem('时区渠道', 'timezone-channel', 'timezone-channel'),
     _SidebarItem('其他渠道', 'external-channels', 'external-channels'),
   ]),
   _SidebarSection('语言', [
@@ -313,6 +319,30 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
     _notifySelection();
   }
 
+  void _selectRoute(String sectionLabel, String routeId) {
+    final nextSectionIndex = _sections.indexWhere(
+      (section) => section.label == sectionLabel,
+    );
+    if (nextSectionIndex < 0) return;
+    final nextItemIndex = _sections[nextSectionIndex].items.indexWhere(
+      (item) => item.routeId == routeId,
+    );
+    if (nextItemIndex < 0) return;
+    setState(() {
+      _sectionIndex = nextSectionIndex;
+      _itemIndex = nextItemIndex;
+    });
+    _notifySelection();
+  }
+
+  void _openTimezoneDatabase() {
+    _selectRoute('基础', 'timezone-database');
+  }
+
+  void _openTimezoneChannel() {
+    _selectRoute('渠道', 'timezone-channel');
+  }
+
   Widget? _bodyFor(BuildContext context, _SidebarItem item) {
     if (item.routeId == 'login-registration') {
       return LoginRegistrationBody(
@@ -331,6 +361,12 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
     }
     if (item.prototypeId == 'XdvqIaB7_') {
       return MenusBody(applicationId: _selectedMenuApplicationId);
+    }
+    if (item.routeId == 'timezone-channel') {
+      return TimezoneChannelBody(onOpenTimezoneDatabase: _openTimezoneDatabase);
+    }
+    if (item.routeId == 'timezone-database') {
+      return TzDatabaseBody(onOpenTimezoneChannel: _openTimezoneChannel);
     }
     return _businessBodies[item.prototypeId]?.call(context);
   }

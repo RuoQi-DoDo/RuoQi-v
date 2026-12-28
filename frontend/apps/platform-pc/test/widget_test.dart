@@ -489,6 +489,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(_currentLocation(tester), '/platform/system/channels/email');
 
+    await tester.tap(find.text('时区渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(
+      _currentLocation(tester),
+      '/platform/system/channels/timezone-channel',
+    );
+
     await tester.tap(find.text('其他渠道').hitTestable().first);
     await tester.pumpAndSettle();
     expect(
