@@ -5,6 +5,7 @@ import '../bootstrap/data_source.dart';
 
 import 'package:ruoqi_platform_pc/system/channels_module/auth_login_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/email_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/exchange_rate_channel_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/encoding_rules_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/external_channels_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/general_settings_page/index.dart';
@@ -82,6 +83,7 @@ const _channelRouteIds = {
   'payment',
   'auth-login',
   'timezone-channel',
+  'exchange-rate-channel',
   'external-channels',
 };
 
@@ -178,6 +180,7 @@ final _businessBodies = <String, WidgetBuilder>{
   'jOWxGolr4': (_) => const EncodingRulesBody(),
   'external-channels': (_) => const ExternalChannelsBody(),
   'timezone-channel': (_) => const TimezoneChannelBody(),
+  'exchange-rate-channel': (_) => const ExchangeRateChannelBody(),
   'ott-messages': (_) => const OttMessagesBody(),
   'payment-settings': (_) => const PaymentSettingsBody(),
   'StMQ4cWti': (_) => const UsersBody(),
@@ -222,7 +225,7 @@ const _sections = [
     _SidebarItem('UTC', 'utc', 'OJxsBTfEu'),
     _SidebarItem('时区数据库', 'timezone-database', 'aDfXovdwxK'),
     _SidebarItem('货币', 'currency', 'kFob4v_V6'),
-    _SidebarItem('历史汇率', 'exchange-rate-history', 'zvYxL_RQg'),
+    _SidebarItem('汇率', 'exchange-rate-history', 'zvYxL_RQg'),
   ]),
   _SidebarSection('渠道', [
     _SidebarItem('电子邮件', 'email', 'j7jNSg7DW'),
@@ -231,6 +234,7 @@ const _sections = [
     _SidebarItem('支付渠道', 'payment', 'payment-settings'),
     _SidebarItem('auth渠道', 'auth-login', 'S6BHB6tQQ'),
     _SidebarItem('时区渠道', 'timezone-channel', 'timezone-channel'),
+    _SidebarItem('汇率渠道', 'exchange-rate-channel', 'exchange-rate-channel'),
     _SidebarItem('其他渠道', 'external-channels', 'external-channels'),
   ]),
   _SidebarSection('语言', [

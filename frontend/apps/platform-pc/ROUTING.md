@@ -84,13 +84,14 @@
 | 基础 | UTC | `/platform/system/basic/utc` |
 | 基础 | 时区数据库 | `/platform/system/basic/timezone-database` |
 | 基础 | 货币 | `/platform/system/basic/currency` |
-| 基础 | 历史汇率 | `/platform/system/basic/exchange-rate-history` |
+| 基础 | 汇率 | `/platform/system/basic/exchange-rate-history` |
 | 渠道 | 电子邮件 | `/platform/system/channels/email` |
 | 渠道 | 短信渠道 | `/platform/system/channels/sms` |
 | 渠道 | OTT渠道 | `/platform/system/channels/ott-messages` |
 | 渠道 | 支付渠道 | `/platform/system/channels/payment` |
 | 渠道 | auth渠道 | `/platform/system/channels/auth-login` |
 | 渠道 | 时区渠道 | `/platform/system/channels/timezone-channel` |
+| 渠道 | 汇率渠道 | `/platform/system/channels/exchange-rate-channel` |
 | 渠道 | 其他渠道 | `/platform/system/channels/external-channels` |
 | 语言 | 多语言 | `/platform/system/localization/languages` |
 | 语言 | 翻译 | `/platform/system/localization/translations` |

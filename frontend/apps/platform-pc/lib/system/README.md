@@ -6,11 +6,11 @@
 | 模块目录 | 内容 |
 | --- | --- |
 | `settings_module/` | 通用、本地化、编码规则、验证消息、登录与注册 |
-| `channels_module/` | 电子邮件、短信渠道、OTT渠道、支付渠道、auth渠道、时区渠道、其他渠道 |
+| `channels_module/` | 电子邮件、短信渠道、OTT渠道、支付渠道、auth渠道、时区渠道、汇率渠道、其他渠道 |
 | `users_module/` | 用户、角色 |
 | `permissions_module/` | 权限 |
 | `menus_module/` | 菜单 |
-| `basic_module/` | 世界地理规划、地区&国家、导入地区、UTC、时区数据库、货币、历史汇率 |
+| `basic_module/` | 世界地理规划、地区&国家、导入地区、UTC、时区数据库、货币、汇率 |
 | `localization_module/` | 多语言、翻译、导入、导出 |
 | `logs_module/` | 验证、操作、登录、支付日志 |
 

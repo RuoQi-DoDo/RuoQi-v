@@ -139,7 +139,7 @@ const menuItems = [
     permissionKey: 'base:currency',
   ),
   MenuItem(
-    name: '历史汇率',
+    name: '汇率',
     type: '左菜单',
     parent: '基础',
     sort: 3,

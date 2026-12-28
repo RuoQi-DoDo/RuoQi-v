@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ruoqi_platform_pc/system/shared/exchange_rate_channel_controller.dart';
 import 'package:ruoqi_platform_pc/system/shared/timezone_catalog_controller.dart';
 import 'package:ruoqi_platform_pc/system/system_settings_dialog.dart';
 import 'package:ruoqi_platform_pc/system/settings_content_dialog.dart';
@@ -112,6 +113,7 @@ void main() {
       '支付渠道',
       'auth渠道',
       '时区渠道',
+      '汇率渠道',
       '其他渠道',
     ]) {
       expect(inSidebar(tester, channel), isFalse, reason: '设置侧栏不应有 $channel');
@@ -127,6 +129,7 @@ void main() {
       '支付渠道',
       'auth渠道',
       '时区渠道',
+      '汇率渠道',
       '其他渠道',
     ]) {
       expect(inSidebar(tester, channel), isTrue, reason: '渠道侧栏应有 $channel');
@@ -144,9 +147,14 @@ void main() {
       reason: '时区渠道应位于 auth渠道下方',
     );
     expect(
-      tester.getTopLeft(find.text('其他渠道').hitTestable().first).dy,
+      tester.getTopLeft(find.text('汇率渠道').hitTestable().first).dy,
       greaterThan(tester.getTopLeft(find.text('时区渠道').hitTestable().first).dy),
-      reason: '其他渠道应位于时区渠道下方',
+      reason: '汇率渠道应位于时区渠道下方',
+    );
+    expect(
+      tester.getTopLeft(find.text('其他渠道').hitTestable().first).dy,
+      greaterThan(tester.getTopLeft(find.text('汇率渠道').hitTestable().first).dy),
+      reason: '其他渠道应位于汇率渠道下方',
     );
     expect(find.text('搜索菜单'), findsOneWidget);
     expect(find.text('应用组'), findsNothing);
@@ -430,8 +438,8 @@ void main() {
     expect(inContent(tester, '导入地区'), isTrue);
     await tester.tap(find.text('货币').hitTestable().first);
     await tester.pumpAndSettle();
-    expect(inSidebar(tester, '历史汇率'), isTrue);
-    await tester.tap(find.text('历史汇率').hitTestable().first);
+    expect(inSidebar(tester, '汇率'), isTrue);
+    await tester.tap(find.text('汇率').hitTestable().first);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     tester.view.reset();
@@ -568,6 +576,78 @@ void main() {
     expect(find.text('企业内网 IANA 镜像'), findsOneWidget);
     expect(find.textContaining('2026b'), findsWidgets);
     expect(find.textContaining('已切换时区数据库渠道为 企业内网 IANA 镜像'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-汇率渠道 支持在线更新并在汇率页选择渠道', (tester) async {
+    ExchangeRateChannelController.instance.resetPrototypeCatalog();
+    await openDialog(tester);
+
+    await openChannelPage(tester, '汇率渠道');
+
+    expect(inContent(tester, '汇率渠道'), isTrue);
+    expect(find.text('共 2 个'), findsOneWidget);
+    expect(find.text('Xe Currency Data'), findsOneWidget);
+    expect(find.text('欧洲央行参考汇率'), findsOneWidget);
+    expect(find.text('https://www.xe.com'), findsOneWidget);
+    expect(
+      find.text(
+        'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('渠道编码 xe · 适配器 xe'), findsOneWidget);
+    expect(find.text('渠道编码 ecb · 适配器 ecb'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('exchange-rate-channel-sync-xe')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('更新汇率渠道'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '更新'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2026.12.28'), findsOneWidget);
+    expect(
+      find.textContaining('已从 Xe Currency Data 更新 125 条汇率数据'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('基础').hitTestable().first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('汇率').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    expect(inContent(tester, '汇率'), isTrue);
+    expect(find.text('当前·汇率渠道'), findsOneWidget);
+    expect(find.text('Xe Currency Data'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('exchange-rate-channel-view')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('exchange-rate-channel-view')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('exchange-rate-channel-dialog')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find
+          .byKey(const ValueKey('exchange-rate-channel-option-ecb'))
+          .hitTestable()
+          .first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('exchange-rate-channel-apply')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('欧洲央行参考汇率'), findsOneWidget);
+    expect(find.textContaining('版本 2026.12.26 · 42 条汇率数据'), findsOneWidget);
+    expect(find.textContaining('已切换汇率渠道为 欧洲央行参考汇率'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

@@ -4,6 +4,7 @@ import 'package:common/common.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/tz_database_page/tz_database_toast.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/tz_database_page/tz_database_models.dart';
 import 'package:ruoqi_platform_pc/system/basic_module/tz_database_page/tz_sync_confirm_dialog.dart';
+import 'package:ruoqi_platform_pc/system/shared/channel_metrics_bar.dart';
 import 'package:ruoqi_platform_pc/system/shared/timezone_catalog_controller.dart';
 import 'package:ruoqi_platform_pc/system/shared/user_management_widgets.dart';
 
@@ -219,22 +220,21 @@ class _ChannelCard extends StatelessWidget {
               label: '在线更新地址',
               value: source.dataUrl,
             ),
-            const SizedBox(height: RuQiSpacing.lg),
-            Divider(height: 1, color: scheme.outlineVariant),
-            const SizedBox(height: RuQiSpacing.lg),
-            Wrap(
-              spacing: RuQiSpacing.md,
-              runSpacing: RuQiSpacing.md,
-              children: [
-                _SourceMetric(label: '当前版本', value: source.currentVersion),
-                _SourceMetric(
+            const SizedBox(height: RuQiSpacing.md),
+            RuoQiChannelMetricsBar(
+              metrics: [
+                RuoQiChannelMetric(label: '当前版本', value: source.currentVersion),
+                RuoQiChannelMetric(
                   label: '最近检查',
                   value: source.lastCheckedAt.isEmpty
                       ? '尚未检查'
                       : source.lastCheckedAt,
                 ),
-                _SourceMetric(label: '时区数量', value: '${source.timezoneCount}'),
-                _SourceMetric(
+                RuoQiChannelMetric(
+                  label: '时区数量',
+                  value: '${source.timezoneCount}',
+                ),
+                RuoQiChannelMetric(
                   label: '最近同步',
                   value: source.lastSyncedAt.isEmpty
                       ? '尚未同步'
@@ -258,7 +258,7 @@ class _ChannelCard extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: RuQiSpacing.lg),
+            const SizedBox(height: RuQiSpacing.md),
             Row(
               children: [
                 Expanded(
@@ -396,48 +396,6 @@ class _SourceUrlRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SourceMetric extends StatelessWidget {
-  const _SourceMetric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: 220,
-      padding: const EdgeInsets.all(RuQiSpacing.md),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
