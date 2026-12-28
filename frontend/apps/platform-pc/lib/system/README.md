@@ -5,7 +5,7 @@
 
 | 模块目录 | 内容 |
 | --- | --- |
-| `settings_module/` | 通用、本地化、电子邮件、编码规则、短信、auth登录、验证消息 |
+| `settings_module/` | 通用、本地化、电子邮件、编码规则、短信、支付、auth登录、验证消息 |
 | `users_module/` | 用户、角色 |
 | `permissions_module/` | 权限 |
 | `menus_module/` | 菜单 |

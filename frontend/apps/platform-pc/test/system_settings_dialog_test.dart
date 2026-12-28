@@ -84,7 +84,16 @@ void main() {
     );
     expect(exit.top, lessThan(65), reason: '返回工作台图标应位于顶部导航栏');
     // 默认 设置 板块保持普通二级菜单。
-    for (final item in ['通用', '本地化', '电子邮件', '编码规则', '短信', 'auth登录', '验证消息']) {
+    for (final item in [
+      '通用',
+      '本地化',
+      '电子邮件',
+      '编码规则',
+      '短信',
+      '支付',
+      'auth登录',
+      '验证消息',
+    ]) {
       expect(inSidebar(tester, item), isTrue, reason: '设置侧栏应有 $item');
     }
     expect(find.text('搜索菜单'), findsOneWidget);
@@ -474,6 +483,7 @@ void main() {
 
     expect(find.text('配置短信服务商与发送渠道。'), findsOneWidget);
     expect(find.text('阿里云短信'), findsWidgets);
+    expect(find.text('套餐余量：请前往阿里云控制台查看'), findsOneWidget);
 
     final settingButtons = find.descendant(
       of: find.byType(Card),
@@ -505,6 +515,114 @@ void main() {
     await tester.tap(inDialog('指定区号'));
     await tester.pumpAndSettle();
     expect(inDialog('国际电话区号'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-支付 展示四类支付渠道并可打开对应配置弹窗', (tester) async {
+    await openDialog(tester);
+
+    await tester.tap(find.text('支付').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    expect(inContent(tester, '支付'), isTrue);
+    expect(find.text('配置支付服务商与收款渠道。'), findsOneWidget);
+    expect(find.text('支付宝（中国大陆）'), findsOneWidget);
+    expect(find.text('微信支付（中国大陆）'), findsOneWidget);
+    expect(find.text('支付宝国际（Alipay+）'), findsOneWidget);
+    expect(find.text('微信支付国际（跨境）'), findsOneWidget);
+    expect(find.text('未配置'), findsNWidgets(4));
+    expect(find.text('最近验证：尚未验证'), findsNWidgets(4));
+
+    var settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    expect(settingButtons, findsNWidgets(4));
+
+    await tester.tap(settingButtons.first);
+    await tester.pumpAndSettle();
+
+    var dialog = find.byType(SettingsContentPanel);
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('支付宝（中国大陆） 设置'), findsOneWidget);
+    expect(inDialog('启用支付宝（中国大陆）'), findsOneWidget);
+    expect(inDialog('AppID*'), findsOneWidget);
+    expect(inDialog('应用私钥*'), findsOneWidget);
+    expect(inDialog('支付宝公钥证书'), findsOneWidget);
+    expect(inDialog('异步回调地址'), findsOneWidget);
+    expect(inDialog('配置说明：'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+
+    settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    await tester.tap(settingButtons.at(1));
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inWechatDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inWechatDialog('微信支付（中国大陆） 设置'), findsOneWidget);
+    expect(inWechatDialog('启用微信支付（中国大陆）'), findsOneWidget);
+    expect(inWechatDialog('AppID*'), findsOneWidget);
+    expect(inWechatDialog('商户号*'), findsOneWidget);
+    expect(inWechatDialog('商户证书序列号*'), findsOneWidget);
+    expect(inWechatDialog('APIv3密钥*'), findsOneWidget);
+    expect(inWechatDialog('商户私钥*'), findsOneWidget);
+    expect(inWechatDialog('配置说明：'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+
+    settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    await tester.tap(settingButtons.at(2));
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inInternationalDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inInternationalDialog('支付宝国际（Alipay+） 设置'), findsOneWidget);
+    expect(inInternationalDialog('启用支付宝国际（Alipay+）'), findsOneWidget);
+    expect(inInternationalDialog('Client ID*'), findsOneWidget);
+    expect(inInternationalDialog('商户账户 ID'), findsOneWidget);
+    expect(inInternationalDialog('商户私钥*'), findsOneWidget);
+    expect(inInternationalDialog('Antom 公钥*'), findsOneWidget);
+    expect(inInternationalDialog('收单地区*'), findsOneWidget);
+    expect(inInternationalDialog('结算币种*'), findsOneWidget);
+    expect(inInternationalDialog('配置说明：'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+
+    settingButtons = find.descendant(
+      of: find.byType(Card),
+      matching: find.text('设置'),
+    );
+    await tester.tap(settingButtons.last);
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inWechatInternationalDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inWechatInternationalDialog('微信支付国际（跨境） 设置'), findsOneWidget);
+    expect(inWechatInternationalDialog('启用微信支付国际（跨境）'), findsOneWidget);
+    expect(inWechatInternationalDialog('直连模式'), findsOneWidget);
+    expect(inWechatInternationalDialog('机构服务商'), findsOneWidget);
+    expect(inWechatInternationalDialog('普通服务商'), findsOneWidget);
+    expect(inWechatInternationalDialog('微信跨境支付商户号（mch_id）*'), findsOneWidget);
+    expect(inWechatInternationalDialog('AppID*'), findsOneWidget);
+    expect(inWechatInternationalDialog('APIv3密钥*'), findsOneWidget);
+    expect(inWechatInternationalDialog('商户证书序列号*'), findsOneWidget);
+    expect(inWechatInternationalDialog('结算币种*'), findsOneWidget);
+    expect(inWechatInternationalDialog('配置说明：'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

@@ -38,6 +38,7 @@ class SmsSettingsBody extends StatelessWidget {
               '阿里云短信服务为用户提供一种通信服务能力，'
               '支持快速发送短信验证码、短信通知等，服务范围覆盖全球。',
           icon: Icons.cloud_outlined,
+          information: '套餐余量：请前往阿里云控制台查看',
           onSetting: () => showAliyunSmsSettingsDialog(context),
         ),
       ],
@@ -51,12 +52,14 @@ class _ProviderCard extends StatelessWidget {
     required this.description,
     required this.icon,
     required this.onSetting,
+    this.information,
   });
 
   final String title;
   final String description;
   final IconData icon;
   final VoidCallback onSetting;
+  final String? information;
 
   @override
   Widget build(BuildContext context) {
@@ -95,13 +98,34 @@ class _ProviderCard extends StatelessWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  if (information != null) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline_rounded,
+                          size: 15,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            information!,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
             const SizedBox(width: RuQiSpacing.sm),
             TextButton(
               onPressed: onSetting,
-                  style: RuQiButtonStyles.link(context),
+              style: RuQiButtonStyles.link(context),
               child: const Text('设置'),
             ),
           ],

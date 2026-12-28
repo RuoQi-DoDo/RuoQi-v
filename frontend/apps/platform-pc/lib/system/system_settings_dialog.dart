@@ -8,6 +8,7 @@ import 'package:ruoqi_platform_pc/system/settings_module/email_settings_page/ind
 import 'package:ruoqi_platform_pc/system/settings_module/encoding_rules_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/general_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/localization_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/settings_module/payment_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/permissions_module/permission_management_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/sms_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/verification_messages_page/index.dart';
@@ -69,10 +70,8 @@ const _sectionSlugs = [
 
 const systemSettingsDefaultPageRouteId = 'general';
 
-typedef SystemSettingsSelectionChanged = void Function(
-  String sectionSlug,
-  String pageRouteId,
-);
+typedef SystemSettingsSelectionChanged =
+    void Function(String sectionSlug, String pageRouteId);
 
 /// 将系统管理板块与页面路由统一规范化为可分享的静态地址。
 String systemSettingsLocation(String sectionSlug, String pageRouteId) {
@@ -156,6 +155,7 @@ final _businessBodies = <String, WidgetBuilder>{
   'EDryRTyjx': (_) => const LocalizationBody(),
   'j7jNSg7DW': (_) => const EmailSettingsBody(),
   'jOWxGolr4': (_) => const EncodingRulesBody(),
+  'payment-settings': (_) => const PaymentSettingsBody(),
   'StMQ4cWti': (_) => const UsersBody(),
   'c50tDa7pFz': (_) => const PermissionsBody(),
   'XdvqIaB7_': (_) => const MenusBody(),
@@ -185,6 +185,7 @@ const _sections = [
     _SidebarItem('电子邮件', 'email', 'j7jNSg7DW'),
     _SidebarItem('编码规则', 'encoding-rules', 'jOWxGolr4'),
     _SidebarItem('短信', 'sms', '1_d9YGUlp'),
+    _SidebarItem('支付', 'payment', 'payment-settings'),
     _SidebarItem('auth登录', 'auth-login', 'S6BHB6tQQ'),
     _SidebarItem('验证消息', 'verification-messages', 'ja7Hc6Rku'),
   ]),

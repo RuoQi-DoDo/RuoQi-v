@@ -75,6 +75,7 @@
 | 设置 | 电子邮件 | `/platform/system/settings/email` |
 | 设置 | 编码规则 | `/platform/system/settings/encoding-rules` |
 | 设置 | 短信 | `/platform/system/settings/sms` |
+| 设置 | 支付 | `/platform/system/settings/payment` |
 | 设置 | auth 登录 | `/platform/system/settings/auth-login` |
 | 设置 | 验证消息 | `/platform/system/settings/verification-messages` |
 | 用户 | 用户 | `/platform/system/users/users` |

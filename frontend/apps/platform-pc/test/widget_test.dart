@@ -485,6 +485,10 @@ void main() {
       '/platform/system/settings/verification-messages',
     );
 
+    await tester.tap(find.text('支付').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/settings/payment');
+
     await tester.tap(find.text('用户').hitTestable().first);
     await tester.pumpAndSettle();
     expect(_currentLocation(tester), '/platform/system/users/users');
