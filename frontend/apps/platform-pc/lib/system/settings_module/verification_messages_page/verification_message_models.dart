@@ -1,3 +1,8 @@
+import 'package:ruoqi_platform_pc/system/channels_module/email_settings_page/email_models.dart';
+
+/// 验证消息的高层发送渠道分组。
+enum VerificationChannelGroup { email, sms, ott }
+
 /// 验证消息设置项。
 class VerificationMessageItem {
   const VerificationMessageItem({
@@ -7,6 +12,8 @@ class VerificationMessageItem {
     required this.sender,
     required this.sceneVariables,
     required this.channels,
+    this.isCommon = false,
+    this.inheritCommon = false,
   });
 
   final String name;
@@ -23,6 +30,12 @@ class VerificationMessageItem {
 
   /// 当前场景启用的模板渠道配置。
   final List<VerificationChannelConfig> channels;
+
+  /// 是否为「通用验证」默认配置。
+  final bool isCommon;
+
+  /// 是否继承「通用验证」的渠道、模板与优先级配置。
+  final bool inheritCommon;
 
   T? channel<T extends VerificationChannelConfig>() {
     for (final config in channels) {
@@ -43,17 +56,40 @@ sealed class VerificationChannelConfig {
 
 /// 电子邮件模板配置。
 final class VerificationEmailChannel extends VerificationChannelConfig {
-  const VerificationEmailChannel({required this.body, super.enabled = false});
+  const VerificationEmailChannel({
+    required this.body,
+    this.channelId = 'default',
+    super.enabled = false,
+  });
 
   final String body;
+
+  /// 选择的已配置电子邮件渠道 ID。
+  final String channelId;
 }
 
 /// 短信模板配置：腾讯云 / 阿里云 / Arkesel。
+enum VerificationSmsProvider { tencent, aliyun, arkesel }
+
+const _defaultSmsProviderEnabled = <VerificationSmsProvider, bool>{
+  VerificationSmsProvider.tencent: false,
+  VerificationSmsProvider.aliyun: true,
+  VerificationSmsProvider.arkesel: false,
+};
+
+const _defaultSmsProviderPriorities = <VerificationSmsProvider, int>{
+  VerificationSmsProvider.tencent: 2,
+  VerificationSmsProvider.aliyun: 1,
+  VerificationSmsProvider.arkesel: 3,
+};
+
 final class VerificationSmsChannel extends VerificationChannelConfig {
   const VerificationSmsChannel({
     required this.tencentTemplateId,
     required this.aliyunTemplateId,
     required this.body,
+    this.providerEnabled = _defaultSmsProviderEnabled,
+    this.providerPriorities = _defaultSmsProviderPriorities,
     super.enabled = false,
   });
 
@@ -62,6 +98,12 @@ final class VerificationSmsChannel extends VerificationChannelConfig {
 
   /// Arkesel 直接编写的短信内容。
   final String body;
+
+  /// 各短信服务商是否启用。
+  final Map<VerificationSmsProvider, bool> providerEnabled;
+
+  /// 短信发送优先级与失败切换顺序，数字越小越先发送。
+  final Map<VerificationSmsProvider, int> providerPriorities;
 }
 
 /// WhatsApp 模板引用配置。
@@ -106,14 +148,46 @@ const _inviteSmsBody =
 
 const _userAccountVar = '用户账号：\${user_account}';
 
+String verificationEmailChannelDisplayName(String channelId) {
+  for (final config in defaultEmailServerConfigs) {
+    if (config.id == channelId) {
+      return config.displayName;
+    }
+  }
+  return '未命名邮箱配置';
+}
+
 /// 验证消息设置项列表（对应 设置-验证消息 原型）。
 const verificationMessageItems = [
+  VerificationMessageItem(
+    name: '通用验证',
+    description: '未单独配置的验证场景默认使用此模板与发送渠道。',
+    subject: '',
+    sender: 'Avey<avey777@163.com>',
+    sceneVariables: [_userAccountVar],
+    isCommon: true,
+    channels: [
+      VerificationEmailChannel(body: _emailBody, enabled: true),
+      VerificationSmsChannel(
+        tencentTemplateId: '',
+        aliyunTemplateId: '326565',
+        body: _smsBody,
+        enabled: true,
+      ),
+      VerificationWhatsappChannel(
+        templateName: 'verify_copycode_v20250726',
+        languageCode: 'en',
+      ),
+      VerificationTelegramChannel(body: _smsBody),
+    ],
+  ),
   VerificationMessageItem(
     name: '验证码登录',
     description: '用户使用验证码登录时，发送的通知消息',
     subject: '',
     sender: 'Avey<avey777@163.com>',
     sceneVariables: [_userAccountVar],
+    inheritCommon: true,
     channels: [
       VerificationEmailChannel(body: _emailBody, enabled: true),
       VerificationSmsChannel(
@@ -135,6 +209,7 @@ const verificationMessageItems = [
     subject: '',
     sender: 'Avey<avey777@163.com>',
     sceneVariables: [_userAccountVar],
+    inheritCommon: true,
     channels: [
       VerificationEmailChannel(body: _emailBody, enabled: true),
       VerificationSmsChannel(
@@ -156,6 +231,7 @@ const verificationMessageItems = [
     subject: '',
     sender: 'Avey<avey777@163.com>',
     sceneVariables: [_userAccountVar],
+    inheritCommon: true,
     channels: [
       VerificationEmailChannel(body: _emailBody, enabled: true),
       VerificationSmsChannel(
@@ -177,6 +253,7 @@ const verificationMessageItems = [
     subject: '',
     sender: 'Avey<avey777@163.com>',
     sceneVariables: [_userAccountVar],
+    inheritCommon: true,
     channels: [
       VerificationEmailChannel(body: _emailBody, enabled: true),
       VerificationSmsChannel(
@@ -215,3 +292,54 @@ const verificationMessageItems = [
     ],
   ),
 ];
+
+VerificationMessageItem get commonVerificationMessage {
+  return verificationMessageItems.firstWhere((item) => item.isCommon);
+}
+
+List<String> verificationChannelLabels(VerificationMessageItem item) {
+  final source = item.inheritCommon
+      ? commonVerificationMessage.channels
+      : item.channels;
+  final labels = <String>[];
+  for (final config in source) {
+    if (!config.enabled) {
+      continue;
+    }
+    switch (config) {
+      case VerificationEmailChannel():
+        labels.add(
+          '电子邮件 · ${verificationEmailChannelDisplayName(config.channelId)}',
+        );
+      case VerificationSmsChannel():
+        final providers =
+            VerificationSmsProvider.values
+                .where((provider) => config.providerEnabled[provider] ?? false)
+                .toList()
+              ..sort(
+                (a, b) => (config.providerPriorities[a] ?? a.index + 1)
+                    .compareTo(config.providerPriorities[b] ?? b.index + 1),
+              );
+        for (final provider in providers) {
+          final priority =
+              config.providerPriorities[provider] ?? provider.index + 1;
+          labels.add(
+            '短信 · ${verificationSmsProviderLabel(provider)} · P$priority',
+          );
+        }
+      case VerificationWhatsappChannel():
+        labels.add('OTT · WhatsApp');
+      case VerificationTelegramChannel():
+        labels.add('OTT · Telegram');
+    }
+  }
+  return labels;
+}
+
+String verificationSmsProviderLabel(VerificationSmsProvider provider) {
+  return switch (provider) {
+    VerificationSmsProvider.tencent => '腾讯云',
+    VerificationSmsProvider.aliyun => '阿里云',
+    VerificationSmsProvider.arkesel => 'Arkesel',
+  };
+}

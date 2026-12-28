@@ -20,20 +20,18 @@ Future<T?> showSystemSettingsPanel<T>(
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: '关闭',
+    barrierLabel: '返回',
     barrierColor: Colors.transparent,
     transitionDuration: RuQiMotion.resolve(context, RuQiMotion.normal),
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       return SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(1, 0),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: RuQiMotion.resolveCurve(context, RuQiMotion.easeOut),
-          ),
-        ),
+        position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
+            .animate(
+              CurvedAnimation(
+                parent: animation,
+                curve: RuQiMotion.resolveCurve(context, RuQiMotion.easeOut),
+              ),
+            ),
         child: child,
       );
     },
@@ -77,14 +75,8 @@ class SettingsContentPanel extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           border: Border(
-            left: BorderSide(
-              color: theme.colorScheme.outlineVariant,
-              width: 1,
-            ),
-            top: BorderSide(
-              color: theme.colorScheme.outlineVariant,
-              width: 1,
-            ),
+            left: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
+            top: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
           ),
         ),
         child: Column(
@@ -92,11 +84,19 @@ class SettingsContentPanel extends StatelessWidget {
           children: [
             Container(
               height: 48,
-              padding: const EdgeInsets.only(left: RuQiSpacing.md),
-              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.only(right: RuQiSpacing.md),
               color: theme.colorScheme.surfaceContainerLow,
               child: Row(
                 children: [
+                  IconButton(
+                    onPressed: onClose ?? () => Navigator.of(context).pop(),
+                    tooltip: '返回',
+                    icon: Icon(
+                      Icons.arrow_back_rounded,
+                      color:
+                          ext?.inkMuted ?? theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   Expanded(
                     child: Text(
                       title,
@@ -106,15 +106,6 @@ class SettingsContentPanel extends StatelessWidget {
                         color: theme.colorScheme.onSurface,
                         fontWeight: FontWeight.w700,
                       ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: onClose ?? () => Navigator.of(context).pop(),
-                    tooltip: '关闭',
-                    icon: Icon(
-                      Icons.close,
-                      color:
-                          ext?.inkMuted ?? theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],

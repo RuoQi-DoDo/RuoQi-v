@@ -21,7 +21,6 @@ class GoogleLoginSettingsForm extends StatefulWidget {
 }
 
 class _GoogleLoginSettingsFormState extends State<GoogleLoginSettingsForm> {
-  bool _enabled = false;
   late final TextEditingController _clientId;
   late final TextEditingController _allowedDomain;
 
@@ -49,19 +48,6 @@ class _GoogleLoginSettingsFormState extends State<GoogleLoginSettingsForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _enabled,
-            onChanged: (value) => setState(() => _enabled = value),
-            title: const Text('启用 Google账号登录'),
-            subtitle: Text(
-              '启用后，匹配邮箱的用户可使用 Google 账户登录。',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: RuQiSpacing.sm),
           TextField(
             controller: _clientId,
             decoration: const InputDecoration(
@@ -97,7 +83,7 @@ class _GoogleLoginSettingsFormState extends State<GoogleLoginSettingsForm> {
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
                 style: RuQiButtonStyles.primary(context),
-                child: const Text('保存并启用'),
+                child: const Text('保存配置'),
               ),
             ],
           ),

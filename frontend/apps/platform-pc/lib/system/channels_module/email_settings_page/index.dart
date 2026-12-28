@@ -16,23 +16,11 @@ class EmailSettingsBody extends StatefulWidget {
 }
 
 class _EmailSettingsBodyState extends State<EmailSettingsBody> {
-  final List<EmailServerConfig> _configs = [
-    const EmailServerConfig(
-      id: 'default',
-      smtpAddress: 'smtp.yourservice.com',
-      smtpPort: '587',
-      security: EmailSecurity.none,
-      username: 'nicetoseeyou',
-      password: 'password',
-      senderName: 'CIAM',
-      senderAddress: 'email@yourcompany.com',
-      replyAddress: 'email-replies@yourcompany.com',
-    ),
-  ];
+  final List<EmailServerConfig> _configs = List.of(defaultEmailServerConfigs);
 
   bool _showForm = false;
   EmailServerConfig? _editingConfig;
-  int _nextId = 2;
+  int _nextId = defaultEmailServerConfigs.length + 1;
 
   void _startAdd() {
     setState(() {

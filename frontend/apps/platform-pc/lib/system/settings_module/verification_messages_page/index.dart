@@ -108,8 +108,10 @@ class _MessageCard extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      for (final config in item.channels)
-                        if (config.enabled) _ChannelTag(_channelLabel(config)),
+                      if (item.isCommon) const _ChannelTag('默认'),
+                      if (item.inheritCommon) const _ChannelTag('继承通用验证'),
+                      for (final label in verificationChannelLabels(item))
+                        _ChannelTag(label),
                     ],
                   ),
                 ],
@@ -127,15 +129,6 @@ class _MessageCard extends StatelessWidget {
       ),
     );
   }
-}
-
-String _channelLabel(VerificationChannelConfig config) {
-  return switch (config) {
-    VerificationEmailChannel() => '电子邮件',
-    VerificationSmsChannel() => '短信',
-    VerificationWhatsappChannel() => 'OTT · WhatsApp',
-    VerificationTelegramChannel() => 'OTT · Telegram',
-  };
 }
 
 class _ChannelTag extends StatelessWidget {

@@ -74,6 +74,7 @@
 | 设置 | 本地化 | `/platform/system/settings/localization` |
 | 设置 | 编码规则 | `/platform/system/settings/encoding-rules` |
 | 设置 | 验证消息 | `/platform/system/settings/verification-messages` |
+| 设置 | 登录与注册 | `/platform/system/settings/login-registration` |
 | 用户 | 用户 | `/platform/system/users/users` |
 | 用户 | 角色 | `/platform/system/users/roles` |
 | 权限 | 权限 | `/platform/system/permissions/permissions` |

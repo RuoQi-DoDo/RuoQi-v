@@ -9,6 +9,7 @@ import 'package:ruoqi_platform_pc/system/settings_module/encoding_rules_page/ind
 import 'package:ruoqi_platform_pc/system/channels_module/external_channels_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/general_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/localization_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/settings_module/login_registration_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/ott_messages_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/payment_settings_page/index.dart';
 import 'package:ruoqi_platform_pc/system/permissions_module/permission_management_page/index.dart';
@@ -202,6 +203,7 @@ const _sections = [
     _SidebarItem('本地化', 'localization', 'EDryRTyjx'),
     _SidebarItem('编码规则', 'encoding-rules', 'jOWxGolr4'),
     _SidebarItem('验证消息', 'verification-messages', 'ja7Hc6Rku'),
+    _SidebarItem('登录与注册', 'login-registration', 'login-registration'),
   ]),
   _SidebarSection('用户', [
     _SidebarItem('用户', 'users', 'StMQ4cWti'),
@@ -312,6 +314,18 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   }
 
   Widget? _bodyFor(BuildContext context, _SidebarItem item) {
+    if (item.routeId == 'login-registration') {
+      return LoginRegistrationBody(
+        onOpenVerificationMessages: () {
+          final index = _section.items.indexWhere(
+            (candidate) => candidate.routeId == 'verification-messages',
+          );
+          if (index >= 0) {
+            _selectItem(index);
+          }
+        },
+      );
+    }
     if (item.prototypeId == 'c11sjQSJ1') {
       return RolesBody(onOpenPermissions: _openPermissions);
     }

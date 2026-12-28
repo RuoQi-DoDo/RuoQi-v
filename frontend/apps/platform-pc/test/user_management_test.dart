@@ -161,7 +161,7 @@ void main() {
     );
 
     // 关闭面板
-    await tester.tap(find.byTooltip('关闭'));
+    await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsContentPanel), findsNothing);
 
@@ -225,7 +225,7 @@ void main() {
       find.descendant(of: panel, matching: find.text('角色名称')),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip('关闭'));
+    await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
 
     // 默认组不可删除
