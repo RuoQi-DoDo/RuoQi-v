@@ -22,7 +22,7 @@ fn (app &TimeZoneRead) openapi_tags() []veb.OpenApiTagConfig {
 		veb.OpenApiTagConfig{
 			name:        'base.timezone'
 			summary:     '时区数据库'
-			description: 'IANA 时区数据库只读查询。'
+			description: '当前时区渠道与时区数据库只读查询。'
 			parent:      'base'
 		},
 	]

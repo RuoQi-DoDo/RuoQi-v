@@ -15,7 +15,7 @@ class TzDatabaseEntry {
   final String city;
 }
 
-/// IANA 时区渠道的数据源状态。
+/// 时区渠道的数据源状态。
 class TzDataSourceInfo {
   const TzDataSourceInfo({
     required this.code,
@@ -29,9 +29,12 @@ class TzDataSourceInfo {
     required this.lastSyncedAt,
     required this.lastCheckedAt,
     required this.lastError,
+    this.provider = 'iana',
+    this.isActive = true,
   });
 
   final String code;
+  final String provider;
   final String name;
   final String homepage;
   final String dataUrl;
@@ -42,6 +45,7 @@ class TzDataSourceInfo {
   final String lastSyncedAt;
   final String lastCheckedAt;
   final String lastError;
+  final bool isActive;
 
   bool get hasUpdate =>
       latestVersion.isNotEmpty && latestVersion != currentVersion;
@@ -56,9 +60,12 @@ class TzDataSourceInfo {
     String? lastSyncedAt,
     String? lastCheckedAt,
     String? lastError,
+    String? provider,
+    bool? isActive,
   }) {
     return TzDataSourceInfo(
       code: code,
+      provider: provider ?? this.provider,
       name: name,
       homepage: homepage ?? this.homepage,
       dataUrl: dataUrl ?? this.dataUrl,
@@ -69,12 +76,14 @@ class TzDataSourceInfo {
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
       lastError: lastError ?? this.lastError,
+      isActive: isActive ?? this.isActive,
     );
   }
 }
 
 const defaultTzDataSource = TzDataSourceInfo(
   code: 'iana_tzdb',
+  provider: 'iana',
   name: 'IANA Time Zone Database',
   homepage: 'https://www.iana.org/time-zones',
   dataUrl: 'https://data.iana.org/time-zones/tzdata-latest.tar.gz',
@@ -85,7 +94,26 @@ const defaultTzDataSource = TzDataSourceInfo(
   lastSyncedAt: '2026-09-11 12:00:00',
   lastCheckedAt: '',
   lastError: '',
+  isActive: true,
 );
+
+const defaultTzMirrorSource = TzDataSourceInfo(
+  code: 'iana_mirror',
+  provider: 'iana',
+  name: '企业内网 IANA 镜像',
+  homepage: 'https://mirror.example.com/time-zones',
+  dataUrl: 'https://mirror.example.com/time-zones/tzdata-latest.tar.gz',
+  currentVersion: '2026b',
+  latestVersion: '',
+  timezoneCount: 13,
+  status: 1,
+  lastSyncedAt: '2026-06-01 09:30:00',
+  lastCheckedAt: '',
+  lastError: '',
+  isActive: false,
+);
+
+const defaultTzDataSources = [defaultTzDataSource, defaultTzMirrorSource];
 
 const tzDatabaseEntries = [
   TzDatabaseEntry(

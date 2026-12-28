@@ -5,7 +5,7 @@ import log
 import model { Context }
 import veb
 
-@[description: '只读查询 IANA 时区数据库。']
+@[description: '只读查询当前时区渠道与时区数据库。']
 @[veb.OpenApiSummary('只读查询时区数据库')]
 @['/all'; get; veb.OpenApi('find_time_zone_all_read_metadata')]
 pub fn (app &TimeZoneRead) find_time_zone_all_read_handler(mut ctx Context) veb.Result {

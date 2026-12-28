@@ -319,30 +319,6 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
     _notifySelection();
   }
 
-  void _selectRoute(String sectionLabel, String routeId) {
-    final nextSectionIndex = _sections.indexWhere(
-      (section) => section.label == sectionLabel,
-    );
-    if (nextSectionIndex < 0) return;
-    final nextItemIndex = _sections[nextSectionIndex].items.indexWhere(
-      (item) => item.routeId == routeId,
-    );
-    if (nextItemIndex < 0) return;
-    setState(() {
-      _sectionIndex = nextSectionIndex;
-      _itemIndex = nextItemIndex;
-    });
-    _notifySelection();
-  }
-
-  void _openTimezoneDatabase() {
-    _selectRoute('基础', 'timezone-database');
-  }
-
-  void _openTimezoneChannel() {
-    _selectRoute('渠道', 'timezone-channel');
-  }
-
   Widget? _bodyFor(BuildContext context, _SidebarItem item) {
     if (item.routeId == 'login-registration') {
       return LoginRegistrationBody(
@@ -361,12 +337,6 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
     }
     if (item.prototypeId == 'XdvqIaB7_') {
       return MenusBody(applicationId: _selectedMenuApplicationId);
-    }
-    if (item.routeId == 'timezone-channel') {
-      return TimezoneChannelBody(onOpenTimezoneDatabase: _openTimezoneDatabase);
-    }
-    if (item.routeId == 'timezone-database') {
-      return TzDatabaseBody(onOpenTimezoneChannel: _openTimezoneChannel);
     }
     return _businessBodies[item.prototypeId]?.call(context);
   }

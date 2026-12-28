@@ -8,7 +8,7 @@ import time
 import veb
 
 // ═══ Handler ═══
-@[description: '查询 IANA 时区数据库、当前 UTC 偏移和夏令时状态。']
+@[description: '查询当前时区渠道、时区快照、UTC 偏移和夏令时状态。']
 @[veb.OpenApiSummary('查询时区数据库')]
 @['/all'; get; veb.OpenApi('find_time_zone_all_metadata')]
 pub fn (app &TimeZone) find_time_zone_all_handler(mut ctx Context) veb.Result {
@@ -40,6 +40,7 @@ fn find_time_zone_all_domain() {
 // ═══ DTO ═══
 pub struct TimeZoneSourceData {
 	code            string @[json: 'code'; description: '数据源编码']
+	provider        string @[json: 'provider'; description: '同步适配器编码']
 	name            string @[json: 'name'; description: '数据源名称']
 	homepage        string @[json: 'homepage'; description: '数据源主页']
 	data_url        string @[json: 'dataUrl'; description: '在线更新地址']
@@ -47,6 +48,7 @@ pub struct TimeZoneSourceData {
 	latest_version  string @[json: 'latestVersion'; description: '最近检查到的版本']
 	timezone_count  int    @[json: 'timezoneCount'; description: '时区数量']
 	status          u8     @[json: 'status'; description: '状态：0 异常，1 可用']
+	is_active       bool   @[json: 'isActive'; description: '是否当前时区数据库使用的渠道']
 	last_synced_at  string @[json: 'lastSyncedAt'; description: '最近同步时间']
 	last_checked_at string @[json: 'lastCheckedAt'; description: '最近检查时间']
 	last_error      string @[json: 'lastError'; description: '最近一次同步错误']
@@ -55,7 +57,7 @@ pub struct TimeZoneSourceData {
 pub struct TimeZoneData {
 	id                 string @[json: 'id'; description: '唯一标识']
 	sort               ?int   @[json: 'sort'; description: '排序值']
-	zone_id            string @[json: 'zoneId'; description: 'IANA 时区 ID']
+	zone_id            string @[json: 'zoneId'; description: '时区 ID']
 	utc_offset_seconds int    @[json: 'utcOffsetSeconds'; description: '当前 UTC 偏移秒数']
 	utc_offset         string @[json: 'utcOffset'; description: '格式化 UTC 偏移']
 	is_dst             bool   @[json: 'isDst'; description: '当前是否处于夏令时']
@@ -80,9 +82,8 @@ fn find_time_zone_all_repo(mut ctx Context) !TimeZoneListResp {
 		select from BaseTimeZone order by sort
 	} or { return error('Failed to query time zones: ${err}') }
 
-	source_code := iana_source_code
 	source_rows := sql db {
-		select from BaseTimeZoneSource where code == source_code && del_flag == 0 limit 1
+		select from BaseTimeZoneSource where is_active == 1 && del_flag == 0 limit 1
 	} or { return error('Failed to query time zone source: ${err}') }
 
 	source := if source_rows.len > 0 {
@@ -119,12 +120,15 @@ fn find_time_zone_all_repo(mut ctx Context) !TimeZoneListResp {
 }
 
 fn default_time_zone_source() TimeZoneSourceData {
+	config := default_time_zone_source_config()
 	return TimeZoneSourceData{
-		code:            iana_source_code
-		name:            iana_source_name
-		homepage:        iana_homepage
-		data_url:        iana_data_url_from_env()
+		code:            config.code
+		provider:        config.provider
+		name:            config.name
+		homepage:        config.homepage
+		data_url:        config.data_url
 		status:          1
+		is_active:       true
 		last_synced_at:  ''
 		last_checked_at: ''
 	}
@@ -133,6 +137,7 @@ fn default_time_zone_source() TimeZoneSourceData {
 fn time_zone_source_from_row(row BaseTimeZoneSource) TimeZoneSourceData {
 	return TimeZoneSourceData{
 		code:            row.code
+		provider:        row.provider
 		name:            row.name
 		homepage:        row.homepage
 		data_url:        row.data_url
@@ -140,6 +145,7 @@ fn time_zone_source_from_row(row BaseTimeZoneSource) TimeZoneSourceData {
 		latest_version:  row.latest_version
 		timezone_count:  row.timezone_count
 		status:          row.status
+		is_active:       row.is_active != 0
 		last_synced_at:  format_optional_time(row.last_synced_at)
 		last_checked_at: format_optional_time(row.last_checked_at)
 		last_error:      row.last_error

@@ -96,6 +96,8 @@ fn test_runtime_openapi_uses_registered_routes() {
 		'platform.system.base.timezone',
 	]
 	assert openapi_test_at(timezone_sync, 'security').as_array().len == 2
+	assert openapi_test_at(timezone_sync, 'requestBody', 'content', 'application/json',
+		'schema', '$ref').str() == '#/components/schemas/timezone.SyncTimeZoneReq'
 
 	menu_list := openapi_test_at(raw, 'paths', '/platform/system/menus/find_menu_all', 'post')
 	assert openapi_test_at(menu_list, 'summary').str() == '查询菜单列表'
@@ -207,7 +209,7 @@ fn test_runtime_openapi_uses_registered_routes() {
 	}
 	assert missing_tag_controllers.len == 0, 'missing declarative OpenAPI tags for controllers: ${missing_tag_controllers}'
 	assert service_operations == 247
-	assert documented_requests == 215
+	assert documented_requests == 216
 
 	for viewer_url in ['/static/rapidoc', '/static/redoc', '/static/sleapidoc', '/static/scalar'] {
 		for surface in ['all', 'business', 'shared', 'platform', 'internal'] {

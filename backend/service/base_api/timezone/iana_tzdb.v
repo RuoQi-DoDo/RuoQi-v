@@ -63,12 +63,6 @@ struct SyncZoneSnapshot {
 	is_dst         bool
 }
 
-struct IanaSnapshot {
-	version    string
-	fetched_at time.Time
-	zones      []SyncZoneSnapshot
-}
-
 struct TzifHeader {
 	version   u8
 	ttisgmt   int
@@ -319,7 +313,7 @@ fn find_zic_path() !string {
 	return 'zic'
 }
 
-fn compile_iana_snapshot(archive IanaArchive, now time.Time) !IanaSnapshot {
+fn compile_iana_snapshot(archive IanaArchive, now time.Time) !TimeZoneSnapshot {
 	descriptors := parse_zone1970_descriptors(bytes_to_text(archive.files['zone1970.tab']))
 	if descriptors.len == 0 {
 		return error('IANA zone1970.tab 未包含可用时区')
@@ -367,14 +361,14 @@ fn compile_iana_snapshot(archive IanaArchive, now time.Time) !IanaSnapshot {
 		}
 	}
 
-	return IanaSnapshot{
+	return TimeZoneSnapshot{
 		version:    archive.version
 		fetched_at: now
 		zones:      zones
 	}
 }
 
-fn parse_iana_snapshot_from_bytes(compressed []u8, now time.Time) !IanaSnapshot {
+fn parse_iana_snapshot_from_bytes(compressed []u8, now time.Time) !TimeZoneSnapshot {
 	archive := decode_iana_archive(compressed)!
 	return compile_iana_snapshot(archive, now)
 }

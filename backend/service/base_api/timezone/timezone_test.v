@@ -17,6 +17,26 @@ fn test_city_from_zone_id() {
 	assert city_from_zone_id('UTC') == 'UTC'
 }
 
+fn test_builtin_time_zone_source_uses_provider_adapter() {
+	source := default_time_zone_source_config()
+	assert source.code == 'iana_tzdb'
+	assert source.provider == 'iana'
+	assert source.is_active
+	assert source.data_url.len > 0
+}
+
+fn test_unknown_time_zone_provider_is_rejected() {
+	source := TimeZoneSourceConfig{
+		code:     'future_channel'
+		provider: 'unsupported'
+	}
+	sync_time_zone_provider(source) or {
+		assert err.msg().contains('unsupported')
+		return
+	}
+	assert false
+}
+
 fn test_parse_zone1970_descriptors_keeps_canonical_zones() {
 	text := [
 		'# countries\tcoordinates\ttzid\tcomments',

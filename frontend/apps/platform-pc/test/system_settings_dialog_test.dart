@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruoqi_platform_pc/system/basic_module/tz_database_page/tz_database_models.dart';
 import 'package:ruoqi_platform_pc/system/shared/timezone_catalog_controller.dart';
 import 'package:ruoqi_platform_pc/system/system_settings_dialog.dart';
 import 'package:ruoqi_platform_pc/system/settings_content_dialog.dart';
@@ -484,20 +483,29 @@ void main() {
   });
 
   testWidgets('设置-时区渠道 可在线获取更新并跳转到时区数据库', (tester) async {
-    TimeZoneCatalogController.instance.replaceCatalog(
-      source: defaultTzDataSource,
-      entries: tzDatabaseEntries,
-    );
+    TimeZoneCatalogController.instance.resetPrototypeCatalog();
     await openDialog(tester);
 
     await openChannelPage(tester, '时区渠道');
 
     expect(inContent(tester, '时区渠道'), isTrue);
+    expect(find.text('共 2 个'), findsOneWidget);
     expect(find.text('IANA Time Zone Database'), findsOneWidget);
+    expect(find.text('企业内网 IANA 镜像'), findsOneWidget);
     expect(find.text('https://www.iana.org/time-zones'), findsOneWidget);
     expect(
       find.text('https://data.iana.org/time-zones/tzdata-latest.tar.gz'),
       findsOneWidget,
+    );
+    expect(
+      find.text('https://mirror.example.com/time-zones/tzdata-latest.tar.gz'),
+      findsOneWidget,
+    );
+    expect(find.text('渠道编码 iana_tzdb · 适配器 iana'), findsOneWidget);
+    expect(find.text('渠道编码 iana_mirror · 适配器 iana'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('timezone-channel-activate-iana_mirror')),
+      findsNothing,
     );
     expect(find.text('2026d'), findsOneWidget);
 
@@ -510,17 +518,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2026f'), findsOneWidget);
-    expect(find.textContaining('已从 IANA 获取 2026f'), findsOneWidget);
+    expect(
+      find.textContaining('已从 IANA Time Zone Database 获取 2026f'),
+      findsOneWidget,
+    );
 
-    final openDatabase = find.text('查看时区数据库').hitTestable().first;
-    await tester.ensureVisible(openDatabase);
-    await tester.tap(openDatabase);
+    await tester.tap(find.text('基础').hitTestable().first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('时区数据库').hitTestable().first);
     await tester.pumpAndSettle();
 
     expect(inContent(tester, '时区数据库'), isTrue);
+    expect(find.text('当前·时区渠道'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '更换'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('timezone-database-channel-value')),
+      findsOneWidget,
+    );
+    expect(find.text('查看时区渠道'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('timezone-database-channel-view')),
+      findsOneWidget,
+    );
     expect(find.text('Asia/Shanghai'), findsOneWidget);
     expect(find.text('北京 / 上海'), findsOneWidget);
+    expect(find.text('IANA Time Zone Database'), findsOneWidget);
     expect(find.textContaining('2026f'), findsWidgets);
+
+    await tester.tap(
+      find.byKey(const ValueKey('timezone-database-channel-view')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('timezone-database-channel-dialog')),
+      findsOneWidget,
+    );
+    expect(find.text('更换时区渠道'), findsOneWidget);
+    final mirrorOption = find
+        .byKey(const ValueKey('timezone-database-channel-option-iana_mirror'))
+        .hitTestable()
+        .first;
+    await tester.tap(mirrorOption);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('timezone-database-channel-apply')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('企业内网 IANA 镜像'), findsOneWidget);
+    expect(find.textContaining('2026b'), findsWidgets);
+    expect(find.textContaining('已切换时区数据库渠道为 企业内网 IANA 镜像'), findsOneWidget);
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

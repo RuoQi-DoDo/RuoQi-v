@@ -15,6 +15,7 @@ pub struct BaseTimeZoneSource {
 pub:
 	id              string     @[comment: 'UUID'; immutable; primary; sql: 'id'; sql_type: 'CHAR(36)']
 	code            string     @[comment: '数据源编码'; sql_type: 'VARCHAR(64)']
+	provider        string     @[comment: '同步适配器编码'; sql_type: 'VARCHAR(64)']
 	name            string     @[comment: '数据源名称'; sql_type: 'VARCHAR(128)']
 	homepage        string     @[comment: '数据源主页'; sql_type: 'VARCHAR(512)']
 	data_url        string     @[comment: '在线更新地址'; sql_type: 'VARCHAR(512)']
@@ -22,6 +23,7 @@ pub:
 	latest_version  string     @[comment: '最近检查到的版本'; sql_type: 'VARCHAR(32)']
 	timezone_count  int        @[comment: '时区数量'; sql_type: 'INT']
 	status          u8         @[comment: '状态：0 异常，1 可用'; sql_type: 'SMALLINT']
+	is_active       u8         @[comment: '是否当前时区数据库使用的渠道：0 否，1 是'; sql_type: 'SMALLINT']
 	last_synced_at  ?time.Time @[comment: '最近同步时间'; sql_type: 'TIMESTAMP']
 	last_checked_at ?time.Time @[comment: '最近检查时间'; sql_type: 'TIMESTAMP']
 	last_error      string     @[comment: '最近一次同步错误'; sql_type: 'TEXT']
