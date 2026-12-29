@@ -527,7 +527,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_currentLocation(tester), '/platform/system/users/users');
 
-    await tester.tap(find.text('应用域').hitTestable().first);
+    await tester.tap(find.text('应用').hitTestable().first);
     await tester.pumpAndSettle();
     expect(_currentLocation(tester), '/platform/system/domains/list');
 

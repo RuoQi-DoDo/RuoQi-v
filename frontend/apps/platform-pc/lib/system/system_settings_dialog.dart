@@ -267,7 +267,7 @@ const _sections = [
   ]),
   _SidebarSection('权限', [_SidebarItem('权限', 'permissions', 'c50tDa7pFz')]),
   _SidebarSection('菜单', [_SidebarItem('菜单', 'menus', 'XdvqIaB7_')]),
-  _SidebarSection('应用域', [
+  _SidebarSection('应用', [
     _SidebarItem('域列表', 'list', 'domain-list'),
     _SidebarItem('门户与端', 'portals', 'domain-portals'),
     _SidebarItem('应用市场', 'market', 'domain-market'),
@@ -398,10 +398,10 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
     _notifySelection();
   }
 
-  /// 应用域页「查看门户 / 端」：切换到同板块的门户清单。
+  /// 应用页「查看门户 / 端」：切换到同板块的门户清单。
   void _openDomainPortals() {
     final sectionIndex = _sections.indexWhere(
-      (section) => section.label == '应用域',
+      (section) => section.label == '应用',
     );
     if (sectionIndex < 0) return;
     final itemIndex = _sections[sectionIndex].items.indexWhere(

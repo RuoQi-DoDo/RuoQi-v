@@ -11,7 +11,7 @@ void main() {
     );
     SystemSettingsDialog.show(tester.element(find.byType(SizedBox)));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('应用域').hitTestable().first);
+    await tester.tap(find.text('应用').hitTestable().first);
     await tester.pumpAndSettle();
   }
 
