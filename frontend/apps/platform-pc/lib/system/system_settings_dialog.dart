@@ -46,6 +46,10 @@ import 'package:ruoqi_platform_pc/system/logs_module/operation_logs_page/index.d
 import 'package:ruoqi_platform_pc/system/logs_module/payment_logs_page/index.dart';
 import 'package:ruoqi_platform_pc/system/logs_module/verification_logs_page/index.dart';
 import 'package:ruoqi_platform_pc/console/shell/application_groups.dart';
+import 'package:ruoqi_platform_pc/system/domains_module/domain_management_page/index.dart';
+import 'package:ruoqi_platform_pc/system/domains_module/domain_management_page/domain_models.dart';
+import 'package:ruoqi_platform_pc/system/domains_module/domain_management_page/portal_list_page.dart';
+import 'package:ruoqi_platform_pc/system/domains_module/market_list_page/index.dart';
 
 /// 系统管理（系统全局管理）入口弹窗。
 ///
@@ -79,6 +83,7 @@ const _sectionSlugs = [
   'users',
   'permissions',
   'menus',
+  'domains',
   'basic',
   'channels',
   'localization',
@@ -116,8 +121,10 @@ const _channelRouteAliases = {
   'sso-channel': 'identity-auth',
 };
 
-typedef SystemSettingsSelectionChanged =
-    void Function(String sectionSlug, String pageRouteId);
+typedef SystemSettingsSelectionChanged = void Function(
+  String sectionSlug,
+  String pageRouteId,
+);
 
 /// 将系统管理板块与页面路由统一规范化为可分享的静态地址。
 String systemSettingsLocation(String sectionSlug, String pageRouteId) {
@@ -243,7 +250,7 @@ final _businessBodies = <String, WidgetBuilder>{
   'DwOYjtX0r': (_) => const PaymentLogsBody(),
 };
 
-/// 八个板块及其左侧菜单项，顺序与 管理后台 原型顶部导航一致。
+/// 九个板块及其左侧菜单项，顺序与 管理后台 原型顶部导航一致。
 /// 每个菜单项的裁切起点与展示尺寸由原型页面实际内容边界计算得到，
 /// 避免固定偏移把页面元素裁掉。
 const _sections = [
@@ -260,6 +267,11 @@ const _sections = [
   ]),
   _SidebarSection('权限', [_SidebarItem('权限', 'permissions', 'c50tDa7pFz')]),
   _SidebarSection('菜单', [_SidebarItem('菜单', 'menus', 'XdvqIaB7_')]),
+  _SidebarSection('应用', [
+    _SidebarItem('域列表', 'list', 'domain-list'),
+    _SidebarItem('门户与端', 'portals', 'domain-portals'),
+    _SidebarItem('应用市场', 'market', 'domain-market'),
+  ]),
   _SidebarSection('基础', [
     _SidebarItem('世界地理规划', 'world-geo', 'xZC4jWHWG'),
     _SidebarItem('地区&国家', 'regions-countries', 'X0RCGzKUh'),
@@ -340,6 +352,7 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   late int _sectionIndex;
   late int _itemIndex;
   String _selectedMenuApplicationId = 'platform-system';
+  final DomainCatalogStore _domainCatalog = DomainCatalogStore.seed();
 
   _SidebarSection get _section => _sections[_sectionIndex];
 
@@ -351,6 +364,12 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
       0,
       _sections[_sectionIndex].items.length - 1,
     );
+  }
+
+  @override
+  void dispose() {
+    _domainCatalog.dispose();
+    super.dispose();
   }
 
   void _notifySelection() {
@@ -379,6 +398,23 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
     _notifySelection();
   }
 
+  /// 应用页「查看门户 / 端」：切换到同板块的门户清单。
+  void _openDomainPortals() {
+    final sectionIndex = _sections.indexWhere(
+      (section) => section.label == '应用',
+    );
+    if (sectionIndex < 0) return;
+    final itemIndex = _sections[sectionIndex].items.indexWhere(
+      (item) => item.routeId == 'portals',
+    );
+    if (itemIndex < 0) return;
+    setState(() {
+      _sectionIndex = sectionIndex;
+      _itemIndex = itemIndex;
+    });
+    _notifySelection();
+  }
+
   void _openIdentityChannel() {
     final sectionIndex = _sections.indexWhere(
       (section) => section.label == '渠道',
@@ -395,6 +431,18 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
   }
 
   Widget? _bodyFor(BuildContext context, _SidebarItem item) {
+    if (item.prototypeId == 'domain-list') {
+      return DomainListBody(
+        store: _domainCatalog,
+        onOpenPortals: _openDomainPortals,
+      );
+    }
+    if (item.prototypeId == 'domain-portals') {
+      return PortalListBody(store: _domainCatalog);
+    }
+    if (item.prototypeId == 'domain-market') {
+      return const MarketListBody();
+    }
     if (item.routeId == 'login-registration') {
       return LoginRegistrationBody(
         onOpenVerificationMessages: () {

@@ -55,96 +55,220 @@ class ConsoleTopBar extends StatelessWidget {
   /// 选择目标应用；为空时隐藏应用切换入口。
   final ValueChanged<int>? onAppSelected;
 
+  // 窄屏下先隐藏控制台标题，再缩小品牌区，把空间留给板块导航
+  // 和右侧固定操作按钮。
+  static const _titleBreakpoint = 720.0;
+  static const _brandBreakpoint = 480.0;
+  static const _dataSourceCompactBreakpoint = 600.0;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          bottom: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
-        ),
-      ),
-      child: Row(
-        children: [
-          // 左侧整组（品牌 + 标题 + 板块 Tab）吃掉剩余宽度，标题 flex
-          // 分到的空档留在组内；返回按钮是行尾的非 flex 项，始终贴右上角。
-          Expanded(
-            child: Row(
-              children: [
-                const SizedBox(width: RuQiSpacing.md),
-                if (onAppSelected != null && appLabels.length > 1) ...[
-                  _AppSwitcher(
-                    brandLabel: brandLabel,
-                    appLabels: appLabels,
-                    selectedIndex: selectedAppIndex,
-                    onSelected: onAppSelected!,
-                  ),
-                ] else ...[
-                  RuQiBrandMark(color: theme.colorScheme.onSurface),
-                  const SizedBox(width: RuQiSpacing.xs),
-                  _BrandWordmark(label: brandLabel),
-                ],
-                const SizedBox(width: RuQiSpacing.sm),
-                Container(
-                  width: 1,
-                  height: 20,
-                  color: theme.colorScheme.outlineVariant,
-                ),
-                const SizedBox(width: RuQiSpacing.sm),
-                // 窄屏（移动端弹窗）里标题让位给右侧返回按钮，超长省略。
-                Flexible(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: RuQiSpacing.lg),
-                for (var i = 0; i < tabs.length; i++)
-                  _ConsoleTab(
-                    label: tabs[i],
-                    selected: i == sectionIndex,
-                    onTap: () => onSectionSelected?.call(i),
-                  ),
-              ],
-            ),
-          ),
-          if (RuoQiDataSourceScope.maybeOf(context)?.showSwitcher ?? false) ...[
-            const Padding(
-              padding: EdgeInsets.only(left: RuQiSpacing.xs),
-              child: RuoQiDataSourceDevButton(),
-            ),
-            const SizedBox(width: RuQiSpacing.xs),
-          ],
-          Padding(
-            padding: const EdgeInsets.only(
-              left: RuQiSpacing.sm,
-              right: RuQiSpacing.md,
-            ),
-            child: IconButton(
-              onPressed: onExit,
-              tooltip: exitTooltip,
-              // 参考微信小程序的“外圆 + 中心圆点”标记。
-              icon: const Icon(Icons.radio_button_checked_rounded, size: 14),
-              // 次按钮：默认中性描边，hover / 聚焦才亮主色。
-              style: RuQiButtonStyles.secondary(context).copyWith(
-                minimumSize: const WidgetStatePropertyAll(Size(32, 28)),
-                maximumSize: const WidgetStatePropertyAll(Size(32, 28)),
-                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                shape: const WidgetStatePropertyAll(
-                  RoundedRectangleBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(14)),
-                  ),
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compactBrand = constraints.maxWidth < _brandBreakpoint;
+        final showTitle = constraints.maxWidth >= _titleBreakpoint;
+        final compactDataSource =
+            constraints.maxWidth < _dataSourceCompactBreakpoint;
+        return Container(
+          height: 56,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            border: Border(
+              bottom: BorderSide(
+                color: theme.colorScheme.outlineVariant,
+                width: 1,
               ),
             ),
           ),
+          child: Row(
+            children: [
+              // 左侧整组（品牌 + 标题 + 板块 Tab）吃掉剩余宽度；返回按钮是
+              // 行尾的非 flex 项，始终贴右上角。Tab 区自身可横向滚动，窗口继续
+              // 变窄时不会产生 RenderFlex 溢出。
+              Expanded(
+                child: Row(
+                  children: [
+                    const SizedBox(width: RuQiSpacing.md),
+                    if (onAppSelected != null && appLabels.length > 1) ...[
+                      _AppSwitcher(
+                        brandLabel: brandLabel,
+                        appLabels: appLabels,
+                        selectedIndex: selectedAppIndex,
+                        onSelected: onAppSelected!,
+                        compact: compactBrand,
+                      ),
+                    ] else if (compactBrand) ...[
+                      Tooltip(
+                        message: brandLabel,
+                        child: RuQiBrandMark(
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ] else ...[
+                      RuQiBrandMark(color: theme.colorScheme.onSurface),
+                      const SizedBox(width: RuQiSpacing.xs),
+                      _BrandWordmark(label: brandLabel),
+                    ],
+                    const SizedBox(width: RuQiSpacing.sm),
+                    Container(
+                      width: 1,
+                      height: 20,
+                      color: theme.colorScheme.outlineVariant,
+                    ),
+                    const SizedBox(width: RuQiSpacing.sm),
+                    if (showTitle) ...[
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 160),
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: RuQiSpacing.lg),
+                    ],
+                    if (tabs.isNotEmpty)
+                      Expanded(
+                        child: _ConsoleTabs(
+                          tabs: tabs,
+                          selectedIndex: sectionIndex,
+                          onSelected: onSectionSelected,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (RuoQiDataSourceScope.maybeOf(context)?.showSwitcher ??
+                  false) ...[
+                Padding(
+                  padding: const EdgeInsets.only(left: RuQiSpacing.xs),
+                  child: RuoQiDataSourceDevButton(compact: compactDataSource),
+                ),
+                const SizedBox(width: RuQiSpacing.xs),
+              ],
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: RuQiSpacing.sm,
+                  right: RuQiSpacing.md,
+                ),
+                child: IconButton(
+                  onPressed: onExit,
+                  tooltip: exitTooltip,
+                  // 参考微信小程序的“外圆 + 中心圆点”标记。
+                  icon: const Icon(
+                    Icons.radio_button_checked_rounded,
+                    size: 14,
+                  ),
+                  // 次按钮：默认中性描边，hover / 聚焦才亮主色。
+                  style: RuQiButtonStyles.secondary(context).copyWith(
+                    minimumSize: const WidgetStatePropertyAll(Size(32, 28)),
+                    maximumSize: const WidgetStatePropertyAll(Size(32, 28)),
+                    padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                    shape: const WidgetStatePropertyAll(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(14)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ConsoleTabs extends StatefulWidget {
+  const _ConsoleTabs({
+    required this.tabs,
+    required this.selectedIndex,
+    required this.onSelected,
+  });
+
+  final List<String> tabs;
+  final int selectedIndex;
+  final ValueChanged<int>? onSelected;
+
+  @override
+  State<_ConsoleTabs> createState() => _ConsoleTabsState();
+}
+
+class _ConsoleTabsState extends State<_ConsoleTabs> {
+  static const _tabWidth = 80.0;
+
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _revealSelectedTab();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ConsoleTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      _revealSelectedTab();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 深链接直接打开末尾板块时，将选中的 Tab 滚入可视区。
+  void _revealSelectedTab() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final index = widget.selectedIndex;
+      if (index < 0 || index >= widget.tabs.length) return;
+
+      final position = _scrollController.position;
+      final tabStart = index * _tabWidth;
+      final tabEnd = tabStart + _tabWidth;
+      final viewportStart = position.pixels;
+      final viewportEnd = viewportStart + position.viewportDimension;
+      double? target;
+      if (tabStart < viewportStart) {
+        target = tabStart;
+      } else if (tabEnd > viewportEnd) {
+        target = tabEnd - position.viewportDimension;
+      }
+      if (target == null) return;
+
+      final clamped = target
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble();
+      if ((clamped - position.pixels).abs() > 0.5) {
+        position.jumpTo(clamped);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      key: const ValueKey('console-top-bar-tabs'),
+      controller: _scrollController,
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < widget.tabs.length; i++)
+            _ConsoleTab(
+              label: widget.tabs[i],
+              selected: i == widget.selectedIndex,
+              onTap: () => widget.onSelected?.call(i),
+            ),
         ],
       ),
     );
@@ -175,12 +299,14 @@ class _AppSwitcher extends StatefulWidget {
     required this.appLabels,
     required this.selectedIndex,
     required this.onSelected,
+    required this.compact,
   });
 
   final String brandLabel;
   final List<String> appLabels;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final bool compact;
 
   @override
   State<_AppSwitcher> createState() => _AppSwitcherState();
@@ -263,8 +389,10 @@ class _AppSwitcherState extends State<_AppSwitcher> {
                 children: [
                   RuQiBrandMark(color: colors.onSurface),
                   const SizedBox(width: RuQiSpacing.xs),
-                  _BrandWordmark(label: widget.brandLabel),
-                  const SizedBox(width: RuQiSpacing.xs),
+                  if (!widget.compact) ...[
+                    _BrandWordmark(label: widget.brandLabel),
+                    const SizedBox(width: RuQiSpacing.xs),
+                  ],
                   Icon(
                     Icons.swap_horiz_rounded,
                     size: 18,

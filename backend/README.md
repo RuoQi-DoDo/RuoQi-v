@@ -59,6 +59,9 @@ Team 时只使用团队成员校验。两类授权互不继承，也互不放大
 | --- | --- | --- |
 | Account | `iam_user` | 全局登录账号；当前表名保留 `user`，语义按账号处理 |
 | Tenant | `tn_tenant` | 租户/商户账户，`owner_id` 指向唯一所有者账号 |
+| Application domain | `pf_product` | 应用域/系统目录，如仓储域 WMS、电商域 Mall |
+| Portal | `pf_portal` | 应用域下的账号、权限与客户端入口 |
+| Market listing | `pf_market_listing` | 应用市场发布项，关联 `pf_product`，不关联门户 |
 | Tenant product subscription | `tn_subproduct` | 租户订阅产品后的实例 |
 | Tenant app subscription | `tn_subapp` | 租户在产品实例下开通应用模块后的实例 |
 | Portal instance | `tn_subportal` | 租户门户实例，绑定 `tenant_id` 和 `team_id` |
@@ -95,6 +98,9 @@ Business（访问平面）
 `Tenant` 是 Business 平面内的资源所有权边界；`Team` 是 Tenant 或 Platform 下的
 协作边界。后端服务、模型、字段和响应对象使用 Tenant/Team 命名，只有 URL 前缀和
 OpenAPI 顶层分组保留 Business：
+
+应用目录中的 `tenant`（租户域）用于统一归组 `business-pc` 的租户工作台和
+平台侧商业运营；它描述应用归属，不替代这里的 `Business` 路由访问平面。
 
 | 名称 | 含义 | 是否领域实体 |
 | --- | --- | --- |

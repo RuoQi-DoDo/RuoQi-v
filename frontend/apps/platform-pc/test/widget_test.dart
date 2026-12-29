@@ -32,6 +32,7 @@ void main() {
     expect(find.text('系统全局管理'), findsOneWidget);
     expect(find.text('商业运营'), findsOneWidget);
     expect(find.text('客户、订阅与准入管理'), findsOneWidget);
+    expect(find.text('租户域'), findsOneWidget);
     expect(find.text('管理后台'), findsNothing);
     expect(find.text('一账通 ID'), findsNothing);
     expect(find.text('运营端'), findsNothing);
@@ -525,6 +526,18 @@ void main() {
     await tester.tap(find.text('用户').hitTestable().first);
     await tester.pumpAndSettle();
     expect(_currentLocation(tester), '/platform/system/users/users');
+
+    await tester.tap(find.text('应用').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/domains/list');
+
+    await tester.tap(find.text('门户与端').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/domains/portals');
+
+    await tester.tap(find.text('应用市场').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/domains/market');
   });
 
   testWidgets('旧设置渠道路由重定向到渠道板块', (tester) async {

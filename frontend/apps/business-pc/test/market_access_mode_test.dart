@@ -6,13 +6,30 @@ import 'package:ruoqi_business_pc/console/market/models/market_app.dart';
 import 'package:ruoqi_business_pc/console/workspace_store.dart';
 
 void main() {
+  setUp(() {
+    TenantApplicationMarketStore.shared.reset();
+  });
+
+  tearDown(() {
+    TenantApplicationMarketStore.shared.reset();
+  });
+
   test('应用市场访问模式与共享应用策略保持一致', () {
     for (final app in marketApps) {
       final policy = tenantApplicationAccessPolicyById(app.id);
       expect(policy, isNotNull, reason: '${app.name} 缺少共享访问策略');
       expect(app.accessType, policy!.accessType);
       expect(app.authorizationScopes, policy.authorizationScopes);
+      expect(policy.domainCode, isNotEmpty);
+      expect(app.domainCode, policy.domainCode);
+      expect(policy.published, isTrue);
     }
+    expect(marketApps.map((app) => app.domainCode).toSet(), {
+      'mall',
+      'wms',
+      'erp',
+      'tms',
+    }, reason: '应用市场商品应直接映射到已发布的应用域');
     expect(
       marketApps.where((app) => app.usesUserAuthorization).map((app) => app.id),
       ['tospinomall'],
@@ -84,6 +101,28 @@ void main() {
     expect(subscriptions, hasLength(1));
     expect(subscriptions.single.status, '已开通');
     expect(activityStore.entries.first.title, '完成 TospinoMall 应用授权');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('业务端应用市场实时反映平台上下架状态', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = BusinessConsoleStore();
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ruoQiTheme(),
+        home: Scaffold(body: MarketPage(consoleStore: store)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('TosERP'), findsOneWidget);
+    TenantApplicationMarketStore.shared.setPublished('toserp', false);
+    await tester.pumpAndSettle();
+    expect(find.text('TosERP'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
