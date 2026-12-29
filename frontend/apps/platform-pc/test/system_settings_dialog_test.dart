@@ -130,7 +130,7 @@ void main() {
 
     // 顶部导航（样式还原自 管理后台 原型）
     expect(inTopBar(tester, '管理后台'), isTrue);
-    for (final tab in ['设置', '用户', '权限', '菜单', '基础', '渠道', '语言', '日志']) {
+    for (final tab in ['设置', '用户', '权限', '菜单', '应用域', '基础', '渠道', '语言', '日志']) {
       expect(inTopBar(tester, tab), isTrue, reason: '顶部 Tab 应有 $tab');
     }
     final exit = tester.getRect(

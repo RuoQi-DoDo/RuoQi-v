@@ -177,7 +177,7 @@ void main() {
 
     await tester.tap(inSidebar('订阅与计费').first);
     await tester.pumpAndSettle();
-    await tester.tap(inSidebar('应用管理').first);
+    await tester.tap(inSidebar('客户应用').first);
     await tester.pumpAndSettle();
 
     expect(inSidebar('客户列表'), findsOneWidget);
@@ -213,10 +213,10 @@ void main() {
     await tester.tap(inSidebar('团队空间').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(inSidebar('应用管理').first);
+    await tester.tap(inSidebar('客户应用').first);
     await tester.pumpAndSettle();
     expect(inSidebar('应用规则'), findsOneWidget);
-    await tester.tap(inSidebar('应用管理').first);
+    await tester.tap(inSidebar('客户应用').first);
     await tester.pumpAndSettle();
 
     await tester.tap(inSidebar('资质管理').first);

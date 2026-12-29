@@ -171,8 +171,8 @@ const tenantConsoleLinkages = <TenantConsoleLinkage>[
       'subscription-rules',
     ],
     platformLabels: ['订阅列表', '订阅审核', '订阅规则'],
-    stateSource: 'BusinessConsoleStore / OperationsStore + PlatformReviewStore',
-    note: '商城等应用由用户授权后直接生效；WMS/ERP 等平台审核型应用进入平台订阅审核队列。',
+    stateSource: 'TenantApplicationMarketStore.shared / BusinessConsoleStore / OperationsStore + PlatformReviewStore',
+    note: '市场商品、上下架和访问模式在系统管理-应用域维护；商业运营负责订阅、审核和计费。用户授权型直接生效，平台审核型进入订阅审核。',
   ),
   TenantConsoleLinkage(
     businessSection: 'team',

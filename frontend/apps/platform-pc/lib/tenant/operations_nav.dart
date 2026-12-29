@@ -79,7 +79,7 @@ class OperationsNavSection {
 }
 
 /// 板块顺序与 运营后台 一致（客户管理 / 订阅与计费 / 财务管理 / 发票管理 /
-/// 团队空间 / 协作管理 / 应用管理 / 资质管理 / 密钥管理）。
+/// 团队空间 / 协作管理 / 客户应用 / 资质管理 / 密钥管理）。
 /// 个人中心模块已移除，不再挂在运营后台下。
 /// 页面与业务端租户控制台的对应关系以 `tenantConsoleLinkages` 为唯一契约；
 /// 新增或重命名菜单时需同步更新共享契约及两端契约测试。
@@ -175,7 +175,7 @@ const operationsNavSections = [
     OperationsNavItem('任务', _build18, id: 'tasks'),
     OperationsNavItem('动态', _build19, id: 'activity'),
   ]),
-  OperationsNavSection('应用管理', [
+  OperationsNavSection('客户应用', [
     OperationsNavItem('应用列表', _build8, id: 'project-list'),
     OperationsNavItem('应用规则', _build9, id: 'project-settings'),
   ]),

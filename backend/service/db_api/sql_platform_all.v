@@ -15,6 +15,11 @@ pub fn platform_upsert(db orm.Connection) ! {
 			upsert item into schema_platform.PfPortal
 		} or { return err }
 	}
+	for item in pf_market_listing() {
+		sql db {
+			upsert item into schema_platform.PfMarketListing
+		} or { return err }
+	}
 	for item in pf_menu() {
 		sql db {
 			upsert item into schema_platform.PfMenu
@@ -31,9 +36,12 @@ fn pf_product() []schema_platform.PfProduct {
 	t := time.parse('2027-01-01 00:00:00') or { time.now() }
 	// vfmt off
 	return [
-		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000001', product_code: 'platform', product_name: 'SAAS中台', icon: '/icon/platform', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
-		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000002', product_code: 'mall', product_name: '商城', icon: '/icon/mall', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
-		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000003', product_code: 'wms', product_name: '仓储', icon: '/icon/wms', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000001', product_code: 'platform', product_name: '平台域', domain_type: 0, built_in: 1, icon: '/icon/platform', sort_no: 100, subscription_enabled: 0, access_enabled: 0, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000002', product_code: 'mall', product_name: '电商域', domain_type: 1, built_in: 0, icon: '/icon/mall', sort_no: 20, subscription_enabled: 1, access_enabled: 1, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000003', product_code: 'wms', product_name: '仓储域', domain_type: 1, built_in: 0, icon: '/icon/wms', sort_no: 10, subscription_enabled: 1, access_enabled: 1, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000004', product_code: 'tms', product_name: '运输域', domain_type: 1, built_in: 0, icon: '/icon/tms', sort_no: 30, subscription_enabled: 1, access_enabled: 1, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000005', product_code: 'tenant', product_name: '租户域', domain_type: 1, built_in: 0, icon: '/icon/tenant', sort_no: 5, subscription_enabled: 0, access_enabled: 1, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfProduct{ id: '00000000-0000-0000-0000-000000000006', product_code: 'erp', product_name: '企业协同域', domain_type: 1, built_in: 0, icon: '/icon/erp', sort_no: 25, subscription_enabled: 1, access_enabled: 1, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
 	]
 	// vfmt on
 }
@@ -42,12 +50,28 @@ fn pf_portal() []schema_platform.PfPortal {
 	t := time.parse('2027-01-01 00:00:00') or { time.now() }
 	// vfmt off
 	return [
-		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000001', product_id: '00000000-0000-0000-0000-000000000001', portal_code: 'platform_admin', portal_name: 'SaaS中台管理', portal_type: 0, description: 'SAAS中台管理门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
-		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000002', product_id: '00000000-0000-0000-0000-000000000002', portal_code: 'mall_admin', portal_name: 'Mall_平台端', portal_type: 2, description: '商城运营管理门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
-		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000003', product_id: '00000000-0000-0000-0000-000000000002', portal_code: 'mall_buyer', portal_name: 'Mall_买家端', portal_type: 1, description: '商城顾客门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
-		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000004', product_id: '00000000-0000-0000-0000-000000000002', portal_code: 'mall_seller', portal_name: 'Mall_店铺端', portal_type: 2, description: '商家店铺管理门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
-		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000005', product_id: '00000000-0000-0000-0000-000000000003', portal_code: 'wms_admin', portal_name: 'WMS_平台端', portal_type: 2, description: '仓储运营和PDA操作门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
-		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000006', product_id: '00000000-0000-0000-0000-000000000003', portal_code: 'wms_owner', portal_name: 'WMS_货主端', portal_type: 2, description: '货主管理门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000001', product_id: '00000000-0000-0000-0000-000000000001', portal_code: 'platform_admin', portal_name: '系统管理', portal_type: 0, built_in: 1, client_type: 'web', description: '平台运营账号使用的系统全局管理入口', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000002', product_id: '00000000-0000-0000-0000-000000000002', portal_code: 'mall_admin', portal_name: 'Mall平台运营端', portal_type: 2, built_in: 0, client_type: 'web', description: '商城运营管理门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000003', product_id: '00000000-0000-0000-0000-000000000002', portal_code: 'mall_buyer', portal_name: 'Mall买家端', portal_type: 1, built_in: 0, client_type: 'h5', description: '商城顾客门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000004', product_id: '00000000-0000-0000-0000-000000000002', portal_code: 'mall_seller', portal_name: 'Mall店铺端', portal_type: 2, built_in: 0, client_type: 'web', description: '商家店铺管理门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000005', product_id: '00000000-0000-0000-0000-000000000003', portal_code: 'wms_admin', portal_name: 'WMS管理后台', portal_type: 2, built_in: 0, client_type: 'web', description: '仓储运营与仓库配置门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000006', product_id: '00000000-0000-0000-0000-000000000003', portal_code: 'wms_owner', portal_name: 'WMS货主后台', portal_type: 2, built_in: 0, client_type: 'web', description: '货主管理门户', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000007', product_id: '00000000-0000-0000-0000-000000000003', portal_code: 'wms_pda', portal_name: 'WMS-PDA', portal_type: 2, built_in: 0, client_type: 'pda', description: '仓库现场扫码与移动作业端', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000008', product_id: '00000000-0000-0000-0000-000000000005', portal_code: 'tenant_workbench', portal_name: '租户工作台', portal_type: 2, built_in: 0, client_type: 'web', description: 'business-pc 登录后的租户自助控制台', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000009', product_id: '00000000-0000-0000-0000-000000000005', portal_code: 'tenant_operations', portal_name: '商业运营', portal_type: 0, built_in: 0, client_type: 'web', description: '平台侧统一管理客户、订阅、计费与准入', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfPortal{ id: '00000000-0000-0000-0000-000000000010', product_id: '00000000-0000-0000-0000-000000000006', portal_code: 'erp_admin', portal_name: 'ERP管理后台', portal_type: 2, built_in: 0, client_type: 'web', description: '订单、商品与供应链协同管理入口', status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+	]
+	// vfmt on
+}
+
+fn pf_market_listing() []schema_platform.PfMarketListing {
+	t := time.parse('2027-01-01 00:00:00') or { time.now() }
+	// vfmt off
+	return [
+		schema_platform.PfMarketListing{ id: '00000000-0000-0000-0000-000000000001', product_id: '00000000-0000-0000-0000-000000000002', listing_code: 'tospinomall', listing_name: 'TospinoMall', description: '面向跨境商家的店铺与站点经营平台', access_type: 1, sort_no: 10, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfMarketListing{ id: '00000000-0000-0000-0000-000000000002', product_id: '00000000-0000-0000-0000-000000000003', listing_code: 'toswms', listing_name: 'TosWMS', description: '仓储、库存与出入库操作中心', access_type: 0, sort_no: 20, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfMarketListing{ id: '00000000-0000-0000-0000-000000000003', product_id: '00000000-0000-0000-0000-000000000006', listing_code: 'toserp', listing_name: 'TosERP', description: '订单、商品与供应链协同管理', access_type: 0, sort_no: 30, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
+		schema_platform.PfMarketListing{ id: '00000000-0000-0000-0000-000000000004', product_id: '00000000-0000-0000-0000-000000000004', listing_code: 'tos-express', listing_name: 'Tos 快递', description: '物流轨迹与配送运单管理', access_type: 0, sort_no: 40, status: 1, updater_id: none, updated_at: t, creator_id: none, created_at: t, del_flag: 0, deleted_at: none },
 	]
 	// vfmt on
 }

@@ -1,6 +1,8 @@
 # business-pc console（租户控制台）
 
 `business-pc` 的 `console/` 是**当前租户侧**的业务控制台，不是平台管理后台。平台侧对应入口位于 `platform-pc/lib/tenant/` 的商业运营控制台。
+在应用目录中，租户工作台与平台侧商业运营共同归属“租户域（tenant）”，分别作为租户侧和平台侧入口。
+应用市场商品来自应用目录中已发布的应用域（`tenantApplicationAccessPolicies` 的 `published` 项），门户不直接作为市场商品；平台侧在“系统管理 → 应用域”维护，商业运营只处理订阅、审核与计费。
 
 ## 菜单与商业运营映射
 

@@ -171,7 +171,7 @@ void main() {
       reason: '当前仍筛选审核中，通过后应移出列表',
     );
 
-    await tester.tap(find.text('应用管理').hitTestable().first);
+    await tester.tap(find.text('客户应用').hitTestable().first);
     await tester.pumpAndSettle();
     expect(find.text('客户应用'), findsWidgets);
     expect(
