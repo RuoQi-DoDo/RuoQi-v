@@ -9,36 +9,51 @@ void main() {
 
   Future<void> pumpTopBar(
     WidgetTester tester, {
+    Size size = screen,
     String title = 'XX运营后台',
     List<String> tabs = const [],
+    int sectionIndex = 0,
+    ValueChanged<int>? onSectionSelected,
     List<String> appLabels = const [],
     int selectedAppIndex = -1,
     ValueChanged<int>? onAppSelected,
+    bool showDataSourceSwitcher = false,
   }) async {
-    tester.view.physicalSize = screen;
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: ruoQiTheme(),
-        home: Scaffold(
-          body: Column(
-            children: [
-              ConsoleTopBar(
-                title: title,
-                tabs: tabs,
-                sectionIndex: 0,
-                onSectionSelected: (_) {},
-                onExit: () {},
-                appLabels: appLabels,
-                selectedAppIndex: selectedAppIndex,
-                onAppSelected: onAppSelected,
-              ),
-              const Expanded(child: SizedBox()),
-            ],
-          ),
+    final child = MaterialApp(
+      theme: ruoQiTheme(),
+      home: Scaffold(
+        body: Column(
+          children: [
+            ConsoleTopBar(
+              title: title,
+              tabs: tabs,
+              sectionIndex: sectionIndex,
+              onSectionSelected: onSectionSelected,
+              onExit: () {},
+              appLabels: appLabels,
+              selectedAppIndex: selectedAppIndex,
+              onAppSelected: onAppSelected,
+            ),
+            const Expanded(child: SizedBox()),
+          ],
         ),
       ),
+    );
+    await tester.pumpWidget(
+      showDataSourceSwitcher
+          ? RuoQiDataSourceScope(
+              selection: const RuoQiDataSourceSelection(),
+              domains: const [
+                RuoQiDataSourceDomain(id: 'system', label: '系统管理'),
+              ],
+              showSwitcher: true,
+              onChanged: (_) {},
+              child: child,
+            )
+          : child,
     );
   }
 
@@ -102,6 +117,83 @@ void main() {
       find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
     );
     expect(414 - rect.right, lessThanOrEqualTo(RuQiSpacing.md + 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('窄屏且展示完整导航时 Tab 横向滚动且不溢出', (tester) async {
+    var selectedTab = -1;
+    const tabs = ['设置', '用户', '权限', '菜单', '基础', '渠道', '语言', '日志'];
+
+    await pumpTopBar(
+      tester,
+      size: const Size(900, 800),
+      title: '管理后台',
+      tabs: tabs,
+      sectionIndex: 0,
+      onSectionSelected: (index) => selectedTab = index,
+      appLabels: const ['系统管理', '商业运营', 'WMS管理'],
+      selectedAppIndex: 0,
+      onAppSelected: (_) {},
+      showDataSourceSwitcher: true,
+    );
+
+    expect(tester.takeException(), isNull);
+    final exit = tester.getRect(
+      find.widgetWithIcon(IconButton, Icons.radio_button_checked_rounded),
+    );
+    expect(900 - exit.right, lessThanOrEqualTo(RuQiSpacing.md + 0.5));
+
+    final tabsView = find.byKey(const ValueKey('console-top-bar-tabs'));
+    expect(tabsView, findsOneWidget);
+    expect(find.text('日志').hitTestable(), findsNothing);
+
+    await tester.drag(tabsView, const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('日志').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('日志').hitTestable());
+    expect(selectedTab, 7);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('窄屏初始选中末尾 Tab 时自动滚入可视区', (tester) async {
+    await pumpTopBar(
+      tester,
+      size: const Size(900, 800),
+      title: '管理后台',
+      tabs: const ['设置', '用户', '权限', '菜单', '基础', '渠道', '语言', '日志'],
+      sectionIndex: 7,
+      appLabels: const ['系统管理', '商业运营', 'WMS管理'],
+      selectedAppIndex: 0,
+      onAppSelected: (_) {},
+      showDataSourceSwitcher: true,
+    );
+
+    expect(find.text('日志').hitTestable(), findsOneWidget);
+    expect(find.text('设置').hitTestable(), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('手机宽度下保留品牌、Tab、数据源和返回入口且不溢出', (tester) async {
+    await pumpTopBar(
+      tester,
+      size: const Size(360, 800),
+      title: '管理后台',
+      tabs: const ['设置', '用户', '权限', '菜单', '基础', '渠道', '语言', '日志'],
+      sectionIndex: 0,
+      appLabels: const ['系统管理', '商业运营', 'WMS管理'],
+      selectedAppIndex: 0,
+      onAppSelected: (_) {},
+      showDataSourceSwitcher: true,
+    );
+
+    expect(find.text('RuoQi-Platform'), findsNothing);
+    expect(find.byType(RuQiBrandMark), findsOneWidget);
+    expect(find.byTooltip('切换应用'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('data-source-dev-button')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('console-top-bar-tabs')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
