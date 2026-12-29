@@ -82,8 +82,8 @@ class _VerificationLoginSettingsForm extends StatefulWidget {
 
 class _VerificationLoginSettingsFormState
     extends State<_VerificationLoginSettingsForm> {
-  bool _otpLoginEnabled = false;
-  bool _loginLinkEnabled = false;
+  bool _otpLoginEnabled = true;
+  bool _loginLinkEnabled = true;
   late final TextEditingController _validityMinutes;
   late final TextEditingController _resendSeconds;
   late final TextEditingController _maxAttempts;

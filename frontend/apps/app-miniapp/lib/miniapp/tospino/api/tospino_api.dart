@@ -34,6 +34,14 @@ class TospinoConfig {
     'TOSPINO_PRODUCTION_SSO_BASE_URL',
     defaultValue: _legacySsoBaseUrl,
   );
+  static const developmentApiBaseUrl = String.fromEnvironment(
+    'TOSPINO_DEV_API_BASE_URL',
+    defaultValue: RuoQiDataSourceEnvironment.developmentApiBaseUrl,
+  );
+  static const developmentSsoBaseUrl = String.fromEnvironment(
+    'TOSPINO_DEV_SSO_BASE_URL',
+    defaultValue: RuoQiDataSourceEnvironment.developmentApiBaseUrl,
+  );
   static const configuredAccessToken = String.fromEnvironment(
     'TOSPINO_ACCESS_TOKEN',
   );
@@ -57,15 +65,19 @@ class TospinoConfig {
       productionApiBaseUrl.isNotEmpty && productionSsoBaseUrl.isNotEmpty;
 
   static String apiBaseUrlFor(RuoQiDataSourceMode mode) {
-    return mode == RuoQiDataSourceMode.apiProduction
-        ? productionApiBaseUrl
-        : apiBaseUrl;
+    return switch (mode) {
+      RuoQiDataSourceMode.apiProduction => productionApiBaseUrl,
+      RuoQiDataSourceMode.apiDevelopment => developmentApiBaseUrl,
+      _ => apiBaseUrl,
+    };
   }
 
   static String ssoBaseUrlFor(RuoQiDataSourceMode mode) {
-    return mode == RuoQiDataSourceMode.apiProduction
-        ? productionSsoBaseUrl
-        : ssoBaseUrl;
+    return switch (mode) {
+      RuoQiDataSourceMode.apiProduction => productionSsoBaseUrl,
+      RuoQiDataSourceMode.apiDevelopment => developmentSsoBaseUrl,
+      _ => ssoBaseUrl,
+    };
   }
 }
 

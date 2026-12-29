@@ -30,13 +30,25 @@ void main() {
       RuoQiDataSourceMode.apiTest,
     );
     expect(
+      RuoQiDataSourceSelection.parseMode('dev'),
+      RuoQiDataSourceMode.apiDevelopment,
+    );
+    expect(
+      RuoQiDataSourceSelection.parseMode('local'),
+      RuoQiDataSourceMode.apiDevelopment,
+    );
+    expect(
+      RuoQiDataSourceSelection.parseMode('development'),
+      RuoQiDataSourceMode.apiDevelopment,
+    );
+    expect(
       RuoQiDataSourceSelection.parseMode('production'),
       RuoQiDataSourceMode.apiProduction,
     );
     expect(RuoQiDataSourceSelection.parseMode('unknown'), isNull);
   });
 
-  testWidgets('右上角按钮可以打开面板并应用真实 API 模式', (tester) async {
+  testWidgets('右上角按钮可以打开面板并应用开发环境', (tester) async {
     RuoQiDataSourceSelection? changed;
     await tester.pumpWidget(
       RuoQiDataSourceScope(
@@ -61,13 +73,21 @@ void main() {
 
     expect(find.text('数据源'), findsOneWidget);
     expect(find.text('优先使用原型数据；未提供原型的模块会继续使用测试环境。'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('data-source-global-development')),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('测试环境').first);
+    await tester.tap(find.text('开发环境').first);
     await tester.pumpAndSettle();
+    expect(
+      find.text('连接本地开发后端（http://127.0.0.1:9009）；未接入 API 的模块会显示待接入提示。'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('data-source-apply')));
     await tester.pumpAndSettle();
 
-    expect(changed?.defaultMode, RuoQiDataSourceMode.apiTest);
+    expect(changed?.defaultMode, RuoQiDataSourceMode.apiDevelopment);
   });
 
   testWidgets('未接入 API 的业务域展示明确待接入页', (tester) async {

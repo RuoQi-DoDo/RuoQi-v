@@ -1,3 +1,7 @@
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:common/common.dart';
@@ -224,7 +228,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         builder: ruoQiSelectionBuilder,
-        home: const Scaffold(body: Text('可复制的文案')),
+        home: const Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(padding: EdgeInsets.all(16), child: Text('可复制的文案')),
+          ),
+        ),
       ),
     );
 
@@ -236,6 +245,49 @@ void main() {
         matching: find.byType(SelectionArea),
       ),
       findsOneWidget,
+    );
+
+    // 点击空白不应让 SelectionArea 抢占焦点，否则所有 Focus 组件会重建，
+    // Web 上表现为整页闪一下。
+    final primaryFocusBefore = FocusManager.instance.primaryFocus;
+    await tester.tapAt(const Offset(700, 500));
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus, same(primaryFocusBefore));
+
+    // 真正拖选文案时仍能建立选区，并让选择区接管后续复制快捷键。
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final textRect = tester.getRect(find.text('可复制的文案'));
+    final gesture = await tester.startGesture(
+      textRect.centerLeft + const Offset(2, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveTo(textRect.centerRight - const Offset(2, 0));
+    await gesture.up();
+    await tester.pump();
+
+    final copied = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(copied.join(), contains('可复制的文案'), reason: '拖选后 Ctrl+C 应复制选中的文案');
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'RuoQiSelectionArea',
+      reason: '拖选后选择区应接管焦点，保证 Ctrl+C 等快捷键可用',
     );
   });
 

@@ -7,7 +7,7 @@ import 'whatsapp_settings_modal.dart';
 /// 设置-OTT渠道 业务正文。
 ///
 /// WhatsApp、Telegram 等即时通讯渠道独立配置，
-/// 不与短信渠道、电子邮件或 auth渠道配置共享状态。
+/// 不与短信渠道、电子邮件或身份认证渠道配置共享状态。
 class OttMessagesBody extends StatelessWidget {
   const OttMessagesBody({super.key});
 

@@ -1,4 +1,4 @@
-/// 历史汇率。
+/// 汇率记录。
 class RateHistory {
   const RateHistory({
     required this.type,

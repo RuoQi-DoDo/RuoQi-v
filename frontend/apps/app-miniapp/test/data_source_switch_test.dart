@@ -8,6 +8,7 @@ import 'package:ruoqi_app_miniapp/miniapp/hr/hr_miniapp.dart';
 import 'package:ruoqi_app_miniapp/miniapp/hr/hr_models.dart';
 import 'package:ruoqi_app_miniapp/miniapp/hr/hr_mock_data.dart';
 import 'package:ruoqi_app_miniapp/miniapp/hr/hr_repository.dart';
+import 'package:ruoqi_app_miniapp/miniapp/tospino/api/tospino_api.dart';
 import 'package:ruoqi_app_miniapp/miniapp/tospino/tospino_miniapp.dart';
 import 'package:ruoqi_app_miniapp/pages/profile/me_page.dart';
 import 'package:ruoqi_app_miniapp/pages/settings/data_source_page.dart';
@@ -40,6 +41,21 @@ void main() {
     expect(
       selection.modeFor(AppMiniProgramDataDomain.hr.id),
       RuoQiDataSourceMode.mock,
+    );
+  });
+
+  test('开发环境使用本地后端默认地址', () {
+    expect(
+      TospinoConfig.apiBaseUrlFor(RuoQiDataSourceMode.apiDevelopment),
+      'http://127.0.0.1:9009',
+    );
+    expect(
+      TospinoConfig.ssoBaseUrlFor(RuoQiDataSourceMode.apiDevelopment),
+      'http://127.0.0.1:9009',
+    );
+    expect(
+      HrConfig.apiBaseUrlFor(RuoQiDataSourceMode.apiDevelopment),
+      'http://127.0.0.1:9009',
     );
   });
 
@@ -112,6 +128,35 @@ void main() {
 
     expect(find.byKey(const Key('me-page')), findsOneWidget);
     expect(find.text('生产环境'), findsOneWidget);
+  });
+
+  testWidgets('数据源页面可以选择开发环境', (tester) async {
+    tester.view.physicalSize = const Size(414, 896);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const BusinessApp(initiallyAuthenticated: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('host-tab-me')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('me-data-source')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('data-source-option-development')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('data-source-option-development')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('连接本地开发后端（http://127.0.0.1:9009）；未接入 API 的模块会显示待接入提示。'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('data-source-page-apply')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('me-page')), findsOneWidget);
+    expect(find.text('开发环境'), findsOneWidget);
   });
 
   testWidgets('关闭开发入口后我的页面不显示数据源', (tester) async {

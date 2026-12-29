@@ -60,6 +60,19 @@ class _DataSourcePageState extends State<DataSourcePage> {
                   },
                 ),
                 _DataSourceOptionRow(
+                  key: const Key('data-source-option-development'),
+                  icon: Icons.computer_outlined,
+                  title: '开发环境',
+                  description:
+                      '连接本地开发后端（${RuoQiDataSourceEnvironment.developmentApiBaseUrl}）',
+                  selected: selected == RuoQiDataSourceMode.apiDevelopment,
+                  onTap: () {
+                    setState(
+                      () => _selected = RuoQiDataSourceMode.apiDevelopment,
+                    );
+                  },
+                ),
+                _DataSourceOptionRow(
                   key: const Key('data-source-option-test'),
                   icon: Icons.cloud_queue_outlined,
                   title: '测试环境',
@@ -88,9 +101,13 @@ class _DataSourcePageState extends State<DataSourcePage> {
               child: Text(
                 selected.isMock
                     ? '优先使用原型数据；未提供原型的模块会继续使用测试环境。'
-                    : selected == RuoQiDataSourceMode.apiProduction
-                    ? '连接正式后端，请确认当前账号和操作对象属于生产环境。'
-                    : '连接测试后端；未接入测试环境的模块会显示待接入提示。',
+                    : switch (selected) {
+                        RuoQiDataSourceMode.apiDevelopment =>
+                          '连接本地开发后端（${RuoQiDataSourceEnvironment.developmentApiBaseUrl}）；未接入 API 的模块会显示待接入提示。',
+                        RuoQiDataSourceMode.apiProduction =>
+                          '连接正式后端，请确认当前账号和操作对象属于生产环境。',
+                        _ => '连接测试后端；未接入测试环境的模块会显示待接入提示。',
+                      },
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.45,

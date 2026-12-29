@@ -7,6 +7,7 @@ import 'theme/tokens.dart';
 /// 页面业务数据来源。
 enum RuoQiDataSourceMode {
   mock('原型'),
+  apiDevelopment('开发环境'),
   apiTest('测试环境'),
   apiProduction('生产环境');
 
@@ -47,7 +48,7 @@ class RuoQiDataSourceDomain {
 
   /// 该域是否已经完成真实 API 接入。
   ///
-  /// 未接入时，强制选择测试/生产环境会展示明确的待接入页，
+  /// 未接入时，强制选择任一 API 环境会展示明确的待接入页，
   /// 不会悄悄回退到原型数据。
   final bool apiAvailable;
 
@@ -115,8 +116,9 @@ class RuoQiDataSourceSelection {
 
   /// 从 `--dart-define` 读取初始配置。
   ///
-  /// `DATA_SOURCE` 支持 `mock` / `test` / `production`；
-  /// `API_ENVIRONMENT` 可在 `DATA_SOURCE=api` 时指定 `test` / `production`；
+  /// `DATA_SOURCE` 支持 `mock` / `dev` / `test` / `production`；
+  /// `API_ENVIRONMENT` 可在 `DATA_SOURCE=api` 时指定
+  /// `local` / `test` / `production`；
   /// `DATA_SOURCE_OVERRIDES` 的格式示例：`system=mock,wms=test`。
   static RuoQiDataSourceSelection fromEnvironment({
     required Iterable<RuoQiDataSourceDomain> domains,
@@ -158,6 +160,10 @@ class RuoQiDataSourceSelection {
   static RuoQiDataSourceMode? parseMode(String value) {
     return switch (value.trim().toLowerCase()) {
       'mock' || 'prototype' => RuoQiDataSourceMode.mock,
+      'dev' ||
+      'local' ||
+      'development' ||
+      'api-dev' => RuoQiDataSourceMode.apiDevelopment,
       'api' || 'real' || 'test' || 'api-test' => RuoQiDataSourceMode.apiTest,
       'prod' || 'production' || 'api-prod' => RuoQiDataSourceMode.apiProduction,
       _ => null,
@@ -193,6 +199,14 @@ class RuoQiDataSourceSelection {
 abstract final class RuoQiDataSourceEnvironment {
   /// 数据源切换入口只在 Debug 开发构建中显示。
   static bool get switchEnabled => kDebugMode;
+
+  /// 本地开发后端地址。
+  ///
+  /// 默认与 `backend/etc/config_dev.toml` 的 `web.port = 9009` 保持一致。
+  static const developmentApiBaseUrl = String.fromEnvironment(
+    'RUIQI_DEV_API_BASE_URL',
+    defaultValue: 'http://127.0.0.1:9009',
+  );
 }
 
 /// 向整个应用提供当前数据源配置。
@@ -372,8 +386,10 @@ class RuoQiDataSourceDevButton extends StatelessWidget {
     switch (status) {
       RuoQiDataSourceStatus.mock => '原型',
       RuoQiDataSourceStatus.api => switch (defaultMode) {
+        RuoQiDataSourceMode.apiDevelopment => '开发',
         RuoQiDataSourceMode.apiProduction => '生产',
-        _ => '测试',
+        RuoQiDataSourceMode.apiTest => '测试',
+        RuoQiDataSourceMode.mock => '原型',
       },
       RuoQiDataSourceStatus.mixed => '混合',
     },
@@ -499,6 +515,14 @@ class _DataSourceDialogState extends State<_DataSourceDialog> {
                       icon: Icon(Icons.science_outlined),
                     ),
                     ButtonSegment(
+                      value: RuoQiDataSourceMode.apiDevelopment,
+                      label: Text(
+                        '开发环境',
+                        key: ValueKey('data-source-global-development'),
+                      ),
+                      icon: Icon(Icons.computer_outlined),
+                    ),
+                    ButtonSegment(
                       value: RuoQiDataSourceMode.apiTest,
                       label: Text(
                         '测试环境',
@@ -541,6 +565,8 @@ class _DataSourceDialogState extends State<_DataSourceDialog> {
                           _defaultMode.isMock
                               ? '优先使用原型数据；未提供原型的模块会继续使用测试环境。'
                               : switch (_defaultMode) {
+                                  RuoQiDataSourceMode.apiDevelopment =>
+                                    '连接本地开发后端（${RuoQiDataSourceEnvironment.developmentApiBaseUrl}）；未接入 API 的模块会显示待接入提示。',
                                   RuoQiDataSourceMode.apiProduction =>
                                     '连接正式后端，请确认当前账号和操作对象属于生产环境。',
                                   _ => '连接测试后端；未接入测试环境的模块会显示待接入提示。',

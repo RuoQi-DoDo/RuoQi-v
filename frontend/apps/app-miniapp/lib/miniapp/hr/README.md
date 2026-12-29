@@ -28,6 +28,9 @@ flutter run \
 生产环境地址通过 `--dart-define=HR_PRODUCTION_API_BASE_URL=...` 配置；未配置时
 生产环境会显示配置提示，不会静默请求测试地址。
 
+开发环境默认使用 `http://127.0.0.1:9009`，可通过
+`--dart-define=HR_DEV_API_BASE_URL=...` 覆盖。
+
 也可以直接向 `HrMiniProgram(repository: ...)` 注入自定义 `HrRepository`；
 测试或嵌入场景可通过 `remoteRepository` 替换真实模式下的仓库实现。
 未配置 token provider 的默认远端客户端不会自动注入鉴权头，实际接入时应传入

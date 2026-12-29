@@ -168,7 +168,7 @@ flutter run --dart-define=CUSTOMER_API_BASE_URL=https://customer.example.com
 ### 开发数据源切换
 
 `platform-pc`、`business-pc` 和 `app-miniapp` 均支持开发态数据源切换。
-开发构建可通过数据源入口在“原型数据 / 测试环境 / 生产环境”之间切换。PC 端入口位于顶栏右侧；
+开发构建可通过数据源入口在“原型数据 / 开发环境 / 测试环境 / 生产环境”之间切换。PC 端入口位于顶栏右侧；
 `app-miniapp` 集中放在底部“我”页，进入后是独立的数据源页面。
 业务域定义位于各自的 `lib/bootstrap/data_source.dart`。
 
@@ -178,26 +178,36 @@ flutter run --dart-define=CUSTOMER_API_BASE_URL=https://customer.example.com
 # 默认原型
 flutter run -d chrome --dart-define=DATA_SOURCE=mock
 
+# 默认开发环境，连接 http://127.0.0.1:9009
+flutter run -d chrome --dart-define=DATA_SOURCE=dev
+
+# 开发环境可覆盖本地后端地址
+flutter run -d chrome \
+  --dart-define=DATA_SOURCE=dev \
+  --dart-define=RUIQI_DEV_API_BASE_URL=http://192.168.1.10:9009
+
 # 默认测试环境
 flutter run -d chrome \
   --dart-define=DATA_SOURCE=test \
-  --dart-define=PLATFORM_API_BASE_URL=http://localhost:8080
+  --dart-define=PLATFORM_API_BASE_URL=https://platform-test.example.com
 
 # 默认生产环境
 flutter run -d chrome \
   --dart-define=DATA_SOURCE=production
 
-# 测试环境，WMS 暂时使用原型
+# 开发环境，WMS 暂时使用原型
 flutter run -d chrome \
-  --dart-define=DATA_SOURCE=test \
+  --dart-define=DATA_SOURCE=dev \
   --dart-define=DATA_SOURCE_OVERRIDES=wms=mock
 ```
 
-`DATA_SOURCE` 支持 `mock`、`prototype`、`test`、`api`、`real`、`production`。
+`DATA_SOURCE` 支持 `mock`、`prototype`、`dev`、`local`、`development`、
+`api-dev`、`test`、`api`、`real`、`production`。
 兼容旧的 `api`，会映射到测试环境；也可以使用
-`DATA_SOURCE=api --dart-define=API_ENVIRONMENT=production`。需要灰度迁移单个模块时，
+`DATA_SOURCE=api --dart-define=API_ENVIRONMENT=production`，或使用
+`API_ENVIRONMENT=local` 指定开发环境。需要灰度迁移单个模块时，
 可用 `DATA_SOURCE_OVERRIDES` 配置分域覆盖，格式为
-`domain=mock|test|production`。
+`domain=mock|dev|test|production`。
 当前尚未接入真实 API 的业务域在 API 模式下会明确展示“待接入”页，不会静默回退到
 原型数据。完成某域 API 接入后，需要在对应 Repository 中按
 `RuoQiDataSourceScope` 的模式选择 mock / API 实现，再将该域的 `apiAvailable`
@@ -214,6 +224,9 @@ Flutter Web 默认从 `www.gstatic.com` 加载 CanvasKit。受限网络下终端
 `app-miniapp` 当前包含 `customer`、`tospino`、`ats`、`hr`、`merchant` 和
 `platform` 数据域。HR 已同时支持原型和真实 API；Tospino 目前只有真实 API 实现，
 因此在原型模式下会继续使用测试环境。其他小程序的真实 API 尚未接入。
+选择开发环境时，HR 和 Tospino 默认使用 `RUIQI_DEV_API_BASE_URL`
+（`http://127.0.0.1:9009`），也可以分别通过 `HR_DEV_API_BASE_URL`、
+`TOSPINO_DEV_API_BASE_URL` 和 `TOSPINO_DEV_SSO_BASE_URL` 覆盖。
 
 数据源切换入口只在 Debug 开发构建中显示，Release / Profile 构建不会渲染入口。
 Release 构建默认固定使用生产环境；如需构建测试包或其他固定模式，应在构建命令中

@@ -22,7 +22,8 @@
 `SharedPreferences` 持久化。
 
 Tospino API 客户端位于 `lib/miniapp/tospino/api/tospino_api.dart`。测试环境默认
-连接与安卓 debug 构建一致的地址；生产环境地址必须显式配置：
+连接与安卓 debug 构建一致的地址；开发环境默认使用统一本地地址
+`http://127.0.0.1:9009`；生产环境地址必须显式配置：
 
 ```bash
 flutter run \
@@ -31,6 +32,8 @@ flutter run \
 ```
 
 测试环境可通过 `TOSPINO_TEST_API_BASE_URL` / `TOSPINO_TEST_SSO_BASE_URL` 覆盖。
+开发环境可通过 `TOSPINO_DEV_API_BASE_URL` / `TOSPINO_DEV_SSO_BASE_URL` 覆盖，
+默认继承 `RUIQI_DEV_API_BASE_URL`。
 旧的 `TOSPINO_API_BASE_URL` / `TOSPINO_SSO_BASE_URL` 会作为生产环境地址的兼容
 默认值。
 

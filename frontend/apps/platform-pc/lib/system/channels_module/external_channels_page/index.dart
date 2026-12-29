@@ -4,7 +4,7 @@ import 'package:ruoqi_platform_pc/system/shared/user_management_widgets.dart';
 
 /// 设置-其他渠道 业务正文。
 ///
-/// 仅用于配置未归属到短信渠道、电子邮件、OTT渠道、支付渠道和 auth渠道
+/// 仅用于配置未归属到短信渠道、电子邮件、OTT渠道、支付渠道和身份认证渠道
 /// 的第三方平台。已有独立配置页面的渠道不在此重复展示。
 class ExternalChannelsBody extends StatelessWidget {
   const ExternalChannelsBody({super.key});

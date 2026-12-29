@@ -409,13 +409,19 @@ class HrConfig {
   static const productionApiBaseUrl = String.fromEnvironment(
     'HR_PRODUCTION_API_BASE_URL',
   );
+  static const developmentApiBaseUrl = String.fromEnvironment(
+    'HR_DEV_API_BASE_URL',
+    defaultValue: RuoQiDataSourceEnvironment.developmentApiBaseUrl,
+  );
 
   static bool get hasProductionBaseUrl => productionApiBaseUrl.isNotEmpty;
 
   static String apiBaseUrlFor(RuoQiDataSourceMode mode) {
-    return mode == RuoQiDataSourceMode.apiProduction
-        ? productionApiBaseUrl
-        : apiBaseUrl;
+    return switch (mode) {
+      RuoQiDataSourceMode.apiProduction => productionApiBaseUrl,
+      RuoQiDataSourceMode.apiDevelopment => developmentApiBaseUrl,
+      _ => apiBaseUrl,
+    };
   }
 
   static HrRepository repository({bool? mock, String? apiBaseUrl}) {

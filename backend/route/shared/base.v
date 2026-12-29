@@ -8,6 +8,7 @@ import service.base_api.currency { CurrencyRead }
 import service.base_api.language { LanguageRead }
 import service.base_api.region { RegionRead }
 import service.base_api.region_adm_div { RegionAdmDivRead }
+import service.base_api.timezone { TimeZoneRead }
 import service.base_api.utc { UtcRead }
 
 pub fn routes_shared_base(mut app AliasApp, mut ctx Context) {
@@ -26,5 +27,7 @@ pub fn routes_shared_base(mut app AliasApp, mut ctx Context) {
 	register_routes_no_auth[RegionRead](mut app, mut &RegionRead{}, '/base/region', mut ctx)
 	register_routes_no_auth[RegionAdmDivRead](mut app, mut &RegionAdmDivRead{},
 		'/base/region_adm_div', mut ctx)
+	register_routes_no_auth[TimeZoneRead](mut app, mut &TimeZoneRead{}, '/base/timezone',
+		mut ctx)
 	register_routes_no_auth[UtcRead](mut app, mut &UtcRead{}, '/base/utc', mut ctx)
 }

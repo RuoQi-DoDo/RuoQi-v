@@ -30,7 +30,8 @@ RUN apk add --no-cache \
     libatomic \
     libpq \
     mariadb-connector-c \
-    ca-certificates && \
+    ca-certificates \
+    tzdata && \
     rm -rf /var/cache/apk/* /tmp/* /var/tmp/*
 
 # 复制构建产物

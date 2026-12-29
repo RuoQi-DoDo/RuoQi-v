@@ -4,10 +4,20 @@ import 'package:common/common.dart';
 import 'auth_login_settings_modal.dart';
 import 'google_login_settings_modal.dart';
 
-/// 设置-auth渠道 业务正文（替换静态原型复刻页）。
-///
-/// 仅配置 Google、Telegram 等第三方授权连接器凭证；
-/// 是否允许登录或注册在「设置 → 登录与注册」中管理。
+/// 第三方登录选项卡。
+class ThirdPartyLoginTab extends StatelessWidget {
+  const ThirdPartyLoginTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: const [_ThirdPartyConnectorList()],
+    );
+  }
+}
+
+/// 兼容旧版独立 Auth 页面。
 class AuthLoginBody extends StatelessWidget {
   const AuthLoginBody({super.key});
 
@@ -18,7 +28,7 @@ class AuthLoginBody extends StatelessWidget {
       padding: const EdgeInsets.all(RuQiSpacing.lg),
       children: [
         Text(
-          'auth渠道',
+          '身份认证渠道',
           style: zh(
             theme.textTheme.headlineSmall!.copyWith(
               color: theme.colorScheme.onSurface,
@@ -28,12 +38,26 @@ class AuthLoginBody extends StatelessWidget {
         ),
         const SizedBox(height: RuQiSpacing.xxs),
         Text(
-          '配置第三方授权连接器凭证；登录与注册方式在「设置 → 登录与注册」中管理。',
+          '配置第三方授权连接器凭证；登录与注册方式在「设置 → 身份认证」中管理。',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: RuQiSpacing.lg),
+        const _ThirdPartyConnectorList(),
+      ],
+    );
+  }
+}
+
+class _ThirdPartyConnectorList extends StatelessWidget {
+  const _ThirdPartyConnectorList();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         const _SectionTitle('第三方授权连接器'),
         const SizedBox(height: RuQiSpacing.sm),
         _LoginCard(
