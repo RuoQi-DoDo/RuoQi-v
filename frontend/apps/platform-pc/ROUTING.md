@@ -74,7 +74,7 @@
 | 设置 | 本地化 | `/platform/system/settings/localization` |
 | 设置 | 编码规则 | `/platform/system/settings/encoding-rules` |
 | 设置 | 验证消息 | `/platform/system/settings/verification-messages` |
-| 设置 | 登录与注册 | `/platform/system/settings/login-registration` |
+| 设置 | 身份认证 | `/platform/system/settings/login-registration` |
 | 用户 | 用户 | `/platform/system/users/users` |
 | 用户 | 角色 | `/platform/system/users/roles` |
 | 权限 | 权限 | `/platform/system/permissions/permissions` |
@@ -85,13 +85,24 @@
 | 基础 | 时区数据库 | `/platform/system/basic/timezone-database` |
 | 基础 | 货币 | `/platform/system/basic/currency` |
 | 基础 | 汇率 | `/platform/system/basic/exchange-rate-history` |
+| 渠道 | 身份渠道 | `/platform/system/channels/identity-auth` |
 | 渠道 | 电子邮件 | `/platform/system/channels/email` |
 | 渠道 | 短信渠道 | `/platform/system/channels/sms` |
 | 渠道 | OTT渠道 | `/platform/system/channels/ott-messages` |
 | 渠道 | 支付渠道 | `/platform/system/channels/payment` |
-| 渠道 | auth渠道 | `/platform/system/channels/auth-login` |
+| 渠道 | 付款渠道 | `/platform/system/channels/payout-channel` |
 | 渠道 | 时区渠道 | `/platform/system/channels/timezone-channel` |
 | 渠道 | 汇率渠道 | `/platform/system/channels/exchange-rate-channel` |
+| 渠道 | 税率合规渠道 | `/platform/system/channels/tax-compliance-channel` |
+| 渠道 | 翻译渠道 | `/platform/system/channels/translation-channel` |
+| 渠道 | OCR渠道 | `/platform/system/channels/ocr-channel` |
+| 渠道 | AI渠道 | `/platform/system/channels/ai-channel` |
+| 渠道 | 推送渠道 | `/platform/system/channels/push-channel` |
+| 渠道 | Webhook | `/platform/system/channels/webhook` |
+| 渠道 | 地理编码渠道 | `/platform/system/channels/geocoding-channel` |
+| 渠道 | 物流渠道 | `/platform/system/channels/logistics-channel` |
+| 渠道 | 电商平台集成渠道 | `/platform/system/channels/ecommerce-platform-channel` |
+| 渠道 | ERP/CRM系统渠道 | `/platform/system/channels/erp-crm-channel` |
 | 渠道 | 其他渠道 | `/platform/system/channels/external-channels` |
 | 语言 | 多语言 | `/platform/system/localization/languages` |
 | 语言 | 翻译 | `/platform/system/localization/translations` |
@@ -110,3 +121,5 @@
 `/platform/system/settings/ott-messages`、`/platform/system/settings/payment`、
 `/platform/system/settings/auth-login`、`/platform/system/settings/external-channels`
 会兼容重定向到对应的 `/platform/system/channels/...` 地址。
+旧 `/platform/system/channels/auth-login` 和
+`/platform/system/channels/sso-channel` 会重定向到“身份渠道”。

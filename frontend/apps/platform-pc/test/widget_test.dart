@@ -487,7 +487,7 @@ void main() {
 
     await tester.tap(find.text('渠道').hitTestable().first);
     await tester.pumpAndSettle();
-    expect(_currentLocation(tester), '/platform/system/channels/email');
+    expect(_currentLocation(tester), '/platform/system/channels/identity-auth');
 
     await tester.tap(find.text('时区渠道').hitTestable().first);
     await tester.pumpAndSettle();
@@ -502,6 +502,10 @@ void main() {
       _currentLocation(tester),
       '/platform/system/channels/exchange-rate-channel',
     );
+
+    await tester.tap(find.text('AI渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+    expect(_currentLocation(tester), '/platform/system/channels/ai-channel');
 
     await tester.tap(find.text('其他渠道').hitTestable().first);
     await tester.pumpAndSettle();

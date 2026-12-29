@@ -5,6 +5,28 @@ import 'package:ruoqi_platform_pc/system/shared/timezone_catalog_controller.dart
 import 'package:ruoqi_platform_pc/system/system_settings_dialog.dart';
 import 'package:ruoqi_platform_pc/system/settings_content_dialog.dart';
 
+const _channelLabels = [
+  '身份渠道',
+  '电子邮件',
+  '短信渠道',
+  'OTT渠道',
+  '支付渠道',
+  '付款渠道',
+  '时区渠道',
+  '汇率渠道',
+  '税率合规渠道',
+  '翻译渠道',
+  'OCR渠道',
+  'AI渠道',
+  '推送渠道',
+  'Webhook',
+  '地理编码渠道',
+  '物流渠道',
+  '电商平台集成渠道',
+  'ERP/CRM系统渠道',
+  '其他渠道',
+];
+
 void main() {
   Future<void> openDialog(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
@@ -80,6 +102,29 @@ void main() {
     }
   }
 
+  Future<void> scrollContentTo(
+    WidgetTester tester,
+    Finder target, {
+    int maxScrolls = 12,
+  }) async {
+    for (var i = 0; i < maxScrolls; i++) {
+      if (target.evaluate().isNotEmpty) {
+        await tester.ensureVisible(target.first);
+        await tester.pumpAndSettle();
+        return;
+      }
+      await scrollContent(tester);
+    }
+    expect(target, findsWidgets);
+  }
+
+  Future<void> scrollContentToTop(WidgetTester tester) async {
+    for (var i = 0; i < 8; i++) {
+      await tester.dragFrom(const Offset(900, 260), const Offset(0, 700));
+      await tester.pumpAndSettle();
+    }
+  }
+
   testWidgets('仅菜单板块左侧展示平台与业务应用组', (tester) async {
     await openDialog(tester);
 
@@ -93,7 +138,7 @@ void main() {
     );
     expect(exit.top, lessThan(65), reason: '返回工作台图标应位于顶部导航栏');
     // 默认 设置 板块保持普通二级菜单。
-    for (final item in ['通用', '本地化', '编码规则', '验证消息', '登录与注册']) {
+    for (final item in ['通用', '本地化', '编码规则', '验证消息', '身份认证']) {
       expect(inSidebar(tester, item), isTrue, reason: '设置侧栏应有 $item');
     }
     expect(
@@ -102,60 +147,33 @@ void main() {
       reason: '验证消息应位于编码规则下方',
     );
     expect(
-      tester.getTopLeft(find.text('登录与注册').hitTestable().first).dy,
+      tester.getTopLeft(find.text('身份认证').hitTestable().first).dy,
       greaterThan(tester.getTopLeft(find.text('验证消息').hitTestable().first).dy),
-      reason: '登录与注册应位于验证消息下方',
+      reason: '身份认证应位于验证消息下方',
     );
-    for (final channel in [
-      '电子邮件',
-      '短信渠道',
-      'OTT渠道',
-      '支付渠道',
-      'auth渠道',
-      '时区渠道',
-      '汇率渠道',
-      '其他渠道',
-    ]) {
+    for (final channel in _channelLabels) {
       expect(inSidebar(tester, channel), isFalse, reason: '设置侧栏不应有 $channel');
     }
 
     await tester.tap(find.text('渠道').hitTestable().first);
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '通用'), isFalse);
-    for (final channel in [
-      '电子邮件',
-      '短信渠道',
-      'OTT渠道',
-      '支付渠道',
-      'auth渠道',
-      '时区渠道',
-      '汇率渠道',
-      '其他渠道',
-    ]) {
+    for (final channel in _channelLabels) {
       expect(inSidebar(tester, channel), isTrue, reason: '渠道侧栏应有 $channel');
     }
-    expect(
-      tester.getTopLeft(find.text('电子邮件').hitTestable().first).dy,
-      lessThan(tester.getTopLeft(find.text('短信渠道').hitTestable().first).dy),
-      reason: '电子邮件应位于短信渠道上方',
-    );
-    expect(
-      tester.getTopLeft(find.text('时区渠道').hitTestable().first).dy,
-      greaterThan(
-        tester.getTopLeft(find.text('auth渠道').hitTestable().first).dy,
-      ),
-      reason: '时区渠道应位于 auth渠道下方',
-    );
-    expect(
-      tester.getTopLeft(find.text('汇率渠道').hitTestable().first).dy,
-      greaterThan(tester.getTopLeft(find.text('时区渠道').hitTestable().first).dy),
-      reason: '汇率渠道应位于时区渠道下方',
-    );
-    expect(
-      tester.getTopLeft(find.text('其他渠道').hitTestable().first).dy,
-      greaterThan(tester.getTopLeft(find.text('汇率渠道').hitTestable().first).dy),
-      reason: '其他渠道应位于汇率渠道下方',
-    );
+    for (var index = 1; index < _channelLabels.length; index++) {
+      final previous = tester.getTopLeft(
+        find.text(_channelLabels[index - 1]).hitTestable().first,
+      );
+      final current = tester.getTopLeft(
+        find.text(_channelLabels[index]).hitTestable().first,
+      );
+      expect(
+        current.dy,
+        greaterThan(previous.dy),
+        reason: '${_channelLabels[index]} 应位于 ${_channelLabels[index - 1]} 下方',
+      );
+    }
     expect(find.text('搜索菜单'), findsOneWidget);
     expect(find.text('应用组'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -202,7 +220,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(inSidebar(tester, '用户'), isTrue);
     expect(inSidebar(tester, '角色'), isTrue);
-    expect(inSidebar(tester, 'auth渠道'), isFalse);
+    expect(inSidebar(tester, '身份渠道'), isFalse);
     expect(find.text('搜索菜单'), findsOneWidget);
 
     // 切换到 日志：侧栏变为 4 个日志项。
@@ -649,6 +667,69 @@ void main() {
     expect(find.textContaining('版本 2026.12.26 · 42 条汇率数据'), findsOneWidget);
     expect(find.textContaining('已切换汇率渠道为 欧洲央行参考汇率'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('新增渠道路由均规范化到渠道板块', (tester) async {
+    const routes = {
+      'push-channel': '推送渠道',
+      'payout-channel': '付款渠道',
+      'webhook': 'Webhook',
+      'logistics-channel': '物流渠道',
+      'geocoding-channel': '地理编码渠道',
+      'tax-compliance-channel': '税率合规渠道',
+      'ecommerce-platform-channel': '电商平台集成渠道',
+      'erp-crm-channel': 'ERP/CRM系统渠道',
+      'translation-channel': '翻译渠道',
+      'ocr-channel': 'OCR渠道',
+      'ai-channel': 'AI渠道',
+    };
+    for (final routeId in routes.keys) {
+      expect(
+        systemSettingsLocation('settings', routeId),
+        '/platform/system/channels/$routeId',
+      );
+    }
+    expect(
+      systemSettingsLocation('settings', 'auth-login'),
+      '/platform/system/channels/identity-auth',
+    );
+    expect(
+      systemSettingsLocation('settings', 'sso-channel'),
+      '/platform/system/channels/identity-auth',
+    );
+  });
+
+  testWidgets('新增扩展渠道页面均可正常打开', (tester) async {
+    await openDialog(tester);
+    await tester.tap(find.text('渠道').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    const pages = {
+      '推送渠道': 'Firebase Cloud Messaging',
+      '付款渠道': 'Stripe Payouts',
+      'Webhook': '订单事件 Webhook',
+      '物流渠道': 'DHL',
+      '地理编码渠道': 'Mapbox',
+      '税率合规渠道': 'Avalara',
+      '电商平台集成渠道': 'Amazon',
+      'ERP/CRM系统渠道': 'SAP',
+      '翻译渠道': 'DeepL',
+      'OCR渠道': 'Tesseract',
+      'AI渠道': 'OpenAI',
+    };
+    for (final entry in pages.entries) {
+      await tester.tap(find.text(entry.key).hitTestable().first);
+      await tester.pumpAndSettle();
+      expect(
+        inContent(tester, entry.key),
+        isTrue,
+        reason: '${entry.key} 页面应正常展示',
+      );
+      expect(find.text('支持的服务商'), findsOneWidget);
+      expect(find.text(entry.value), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: '${entry.key} 页面不应出现布局异常');
+    }
     tester.view.reset();
   });
 
@@ -1124,24 +1205,58 @@ void main() {
   testWidgets('设置-登录与注册 配置登录方式、注册方式与账号规则', (tester) async {
     await openDialog(tester);
 
-    await tester.tap(find.text('登录与注册').hitTestable().first);
+    await tester.tap(find.text('身份认证').hitTestable().first);
     await tester.pumpAndSettle();
 
-    expect(inContent(tester, '登录与注册'), isTrue);
-    expect(find.text('配置平台允许的登录方式、注册方式与账号规则。'), findsOneWidget);
-    expect(find.text('账号规则'), findsOneWidget);
-    expect(find.text('账号创建与绑定规则'), findsOneWidget);
-    expect(find.text('登录方式'), findsOneWidget);
-    expect(find.text('验证码 / 登录链接'), findsOneWidget);
-    expect(find.text('账号密码登录'), findsOneWidget);
+    expect(inContent(tester, '身份认证'), isTrue);
+    expect(find.text('全站认证方式与使用规则；连接配置由「身份渠道」管理。'), findsOneWidget);
+    expect(find.text('当前认证方式'), findsOneWidget);
+    expect(find.text('本地认证'), findsWidgets);
+    expect(find.text('全站使用平台本地账号。'), findsOneWidget);
+    expect(find.text('账号规则'), findsNothing);
+    expect(find.text('账号创建与绑定规则'), findsNothing);
+    expect(find.text('认证方式'), findsOneWidget);
+    expect(find.text('外部认证'), findsOneWidget);
+    final localAuthCard = find.byKey(const ValueKey('login-local-provider'));
+    expect(localAuthCard, findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('账号规则').hitTestable().first).dy,
-      lessThan(tester.getTopLeft(find.text('登录方式').hitTestable().first).dy),
-      reason: '全局账号规则应位于登录方式上方',
+      find.descendant(of: localAuthCard, matching: find.text('当前使用')),
+      findsOneWidget,
+    );
+    expect(find.text('登录方式'), findsNothing);
+    expect(find.text('验证码 / 登录链接'), findsNothing);
+
+    await tester.tap(
+      find.descendant(of: localAuthCard, matching: find.text('设置')),
+    );
+    await tester.pumpAndSettle();
+    final localPanel = find.byType(SettingsContentPanel).last;
+    expect(
+      find.descendant(
+        of: localPanel,
+        matching: find.byKey(const ValueKey('settings-panel-back-primary')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: localPanel, matching: find.text('本地认证设置')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: localPanel, matching: find.text('登录方式')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: localPanel, matching: find.text('验证码 / 登录链接')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: localPanel, matching: find.text('账号密码登录')),
+      findsOneWidget,
     );
 
     final verificationCard = find.ancestor(
-      of: find.text('验证码 / 登录链接'),
+      of: find.descendant(of: localPanel, matching: find.text('验证码 / 登录链接')),
       matching: find.byType(Card),
     );
     await tester.tap(
@@ -1149,7 +1264,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    var dialog = find.byType(SettingsContentPanel);
+    var dialog = find.byType(SettingsContentPanel).last;
+    expect(
+      find.descendant(
+        of: dialog,
+        matching: find.byKey(const ValueKey('settings-panel-back-nested')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('返回')),
+      findsOneWidget,
+    );
     Finder inDialog(String text) =>
         find.descendant(of: dialog, matching: find.text(text));
     expect(inDialog('验证码 / 登录链接 设置'), findsOneWidget);
@@ -1169,60 +1295,40 @@ void main() {
     );
     expect(inDialog('前往验证消息配置'), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(
-        of: dialog,
-        matching: find.widgetWithText(SwitchListTile, '启用验证码登录'),
-      ),
+    final verificationLoginSwitch = find.descendant(
+      of: dialog,
+      matching: find.widgetWithText(SwitchListTile, '启用验证码登录'),
     );
+    expect(
+      tester.widget<SwitchListTile>(verificationLoginSwitch).value,
+      isTrue,
+    );
+    await tester.tap(verificationLoginSwitch);
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widget<SwitchListTile>(
-            find.descendant(
-              of: dialog,
-              matching: find.widgetWithText(SwitchListTile, '启用验证码登录'),
-            ),
-          )
-          .value,
-      isTrue,
+      tester.widget<SwitchListTile>(verificationLoginSwitch).value,
+      isFalse,
     );
 
     await tester.tap(inDialog('前往验证消息配置'));
     await tester.pumpAndSettle();
     expect(find.text('配置各类验证消息的通知模板与发送渠道。'), findsOneWidget);
 
-    await tester.tap(find.text('登录与注册').hitTestable().first);
+    await tester.tap(find.text('身份认证').hitTestable().first);
     await tester.pumpAndSettle();
 
-    expect(find.text('账号规则'), findsOneWidget);
-    expect(find.text('第三方授权登录'), findsOneWidget);
+    expect(find.text('账号规则'), findsNothing);
     expect(find.text('Google授权登录'), findsNothing);
     expect(find.text('Telegram授权登录'), findsNothing);
 
-    final rulesCard = find.ancestor(
-      of: find.text('账号创建与绑定规则'),
-      matching: find.byType(Card),
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-local-provider')),
+        matching: find.text('设置'),
+      ),
     );
-    await tester.tap(find.descendant(of: rulesCard, matching: find.text('设置')));
     await tester.pumpAndSettle();
-
-    dialog = find.byType(SettingsContentPanel);
-    Finder inRulesDialog(String text) =>
-        find.descendant(of: dialog, matching: find.text(text));
-    expect(inRulesDialog('账号创建与绑定规则 设置'), findsOneWidget);
-    expect(inRulesDialog('第三方首次登录自动注册'), findsOneWidget);
-    expect(inRulesDialog('未注册手机号自动创建账号'), findsOneWidget);
-    expect(inRulesDialog('允许第三方身份绑定已有账号'), findsOneWidget);
-    expect(inRulesDialog('注册需要邀请码'), findsOneWidget);
-    expect(
-      find.descendant(of: dialog, matching: find.text('保存修改')),
-      findsOneWidget,
-    );
-
-    await tester.tap(find.byTooltip('返回'));
-    await tester.pumpAndSettle();
-
+    await scrollContent(tester, times: 1);
     final thirdPartyLoginCard = find.ancestor(
       of: find.text('第三方授权登录'),
       matching: find.byType(Card),
@@ -1232,36 +1338,396 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    dialog = find.byType(SettingsContentPanel);
+    dialog = find.byType(SettingsContentPanel).last;
     Finder inThirdPartyLoginDialog(String text) =>
         find.descendant(of: dialog, matching: find.text(text));
     expect(inThirdPartyLoginDialog('第三方授权登录 设置'), findsOneWidget);
     expect(inThirdPartyLoginDialog('允许 Google 登录'), findsOneWidget);
     expect(inThirdPartyLoginDialog('允许 Telegram 登录'), findsOneWidget);
+    expect(inThirdPartyLoginDialog('允许第三方身份绑定已有账号'), findsOneWidget);
     expect(
       find.descendant(
         of: dialog,
-        matching: find.textContaining('授权连接器凭证在「渠道 → auth渠道」中配置'),
+        matching: find.textContaining('授权连接器凭证在「渠道 → 身份渠道」中配置'),
       ),
       findsOneWidget,
     );
 
-    await tester.tap(find.byTooltip('返回'));
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.byTooltip('返回')),
+    );
     await tester.pumpAndSettle();
 
-    await scrollContent(tester, times: 4);
+    await scrollContentTo(tester, find.text('注册方式'));
     expect(find.text('注册方式'), findsOneWidget);
+    expect(find.text('注册通用策略'), findsOneWidget);
     expect(find.text('第三方授权注册'), findsOneWidget);
+
+    final registrationPolicyCard = find.ancestor(
+      of: find.text('注册通用策略'),
+      matching: find.byType(Card),
+    );
+    await tester.tap(
+      find.descendant(of: registrationPolicyCard, matching: find.text('设置')),
+    );
+    await tester.pumpAndSettle();
+    dialog = find.byType(SettingsContentPanel).last;
+    expect(
+      find.descendant(of: dialog, matching: find.text('注册通用策略 设置')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('注册需要邀请码')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });
 
-  testWidgets('设置-auth渠道 仅配置第三方授权连接器凭证', (tester) async {
+  testWidgets('设置-登录与注册 账号密码与验证码登录默认开启', (tester) async {
+    await openDialog(tester);
+    await tester.tap(find.text('身份认证').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-local-provider')),
+        matching: find.text('设置'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final localPanel = find.byType(SettingsContentPanel).last;
+    expect(
+      find.descendant(of: localPanel, matching: find.text('已启用')),
+      findsNWidgets(2),
+    );
+
+    final accountPasswordCard = find.ancestor(
+      of: find.descendant(of: localPanel, matching: find.text('账号密码登录')),
+      matching: find.byType(Card),
+    );
+    await tester.tap(
+      find.descendant(of: accountPasswordCard, matching: find.text('设置')),
+    );
+    await tester.pumpAndSettle();
+
+    var dialog = find.byType(SettingsContentPanel).last;
+    final accountPasswordSwitch = find.descendant(
+      of: dialog,
+      matching: find.widgetWithText(SwitchListTile, '允许账号密码登录'),
+    );
+    expect(
+      tester.widget<SwitchListTile>(accountPasswordSwitch).value,
+      isTrue,
+      reason: '账号密码登录应默认开启',
+    );
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.byTooltip('返回')),
+    );
+    await tester.pumpAndSettle();
+
+    final verificationCard = find.ancestor(
+      of: find.descendant(of: localPanel, matching: find.text('验证码 / 登录链接')),
+      matching: find.byType(Card),
+    );
+    await tester.tap(
+      find.descendant(of: verificationCard, matching: find.text('设置')),
+    );
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel).last;
+    for (final label in ['启用验证码登录', '启用登录链接']) {
+      final toggle = find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(SwitchListTile, label),
+      );
+      expect(
+        tester.widget<SwitchListTile>(toggle).value,
+        isTrue,
+        reason: '$label 应默认开启',
+      );
+    }
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-登录与注册 同时展示本地与外部认证配置并可预先设置规则', (tester) async {
+    await openDialog(tester);
+    await tester.tap(find.text('身份认证').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('认证方式'), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-local-provider')), findsOneWidget);
+    expect(find.text('登录方式'), findsNothing);
+
+    await scrollContentTo(tester, find.text('外部认证'));
+    expect(find.text('外部认证'), findsOneWidget);
+    expect(find.text('基于身份渠道 · 登录入口 · 账号映射 · 应急管理员'), findsOneWidget);
+    for (final provider in ['ferrisKey', 'oidc', 'saml', 'ldap']) {
+      expect(
+        find.byKey(ValueKey('login-external-provider-$provider')),
+        findsOneWidget,
+        reason: '应始终展示 $provider 认证源配置入口',
+      );
+    }
+    final ferrisKeyRect = tester.getRect(
+      find.byKey(const ValueKey('login-external-provider-ferrisKey')),
+    );
+    final oidcRect = tester.getRect(
+      find.byKey(const ValueKey('login-external-provider-oidc')),
+    );
+    expect(
+      oidcRect.top,
+      greaterThan(ferrisKeyRect.bottom),
+      reason: '外部认证源应使用单列规则列表',
+    );
+
+    final ferrisKeyCard = find.byKey(
+      const ValueKey('login-external-provider-ferrisKey'),
+    );
+    expect(
+      find.descendant(of: ferrisKeyCard, matching: find.text('身份源未配置')),
+      findsOneWidget,
+    );
+    await scrollContentTo(tester, ferrisKeyCard);
+    for (final statusLabel in ['身份源未配置', '规则待配置']) {
+      await tester.tap(
+        find.descendant(of: ferrisKeyCard, matching: find.text(statusLabel)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(SettingsContentPanel),
+        findsNothing,
+        reason: '$statusLabel 只展示状态，不应触发配置面板',
+      );
+    }
+    await tester.tap(
+      find.descendant(of: ferrisKeyCard, matching: find.text('设置')),
+    );
+    await tester.pumpAndSettle();
+
+    var dialog = find.byType(SettingsContentPanel);
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('FerrisKey 使用规则'), findsOneWidget);
+    expect(inDialog('统一登录入口'), findsOneWidget);
+    expect(inDialog('账号创建与映射'), findsOneWidget);
+    expect(inDialog('应急管理员登录'), findsOneWidget);
+    expect(inDialog('启用 FerrisKey 统一登录'), findsOneWidget);
+    expect(inDialog('自动跳转外部身份源'), findsOneWidget);
+    expect(inDialog('首次登录自动创建账号'), findsOneWidget);
+    expect(inDialog('保留本地应急管理员入口'), findsOneWidget);
+
+    final autoRedirect = find.descendant(
+      of: dialog,
+      matching: find.widgetWithText(SwitchListTile, '自动跳转外部身份源'),
+    );
+    expect(tester.widget<SwitchListTile>(autoRedirect).value, isTrue);
+    await tester.tap(autoRedirect);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(autoRedirect).value, isFalse);
+
+    await tester.tap(
+      find.byKey(const ValueKey('login-external-provider-save-ferrisKey')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: ferrisKeyCard, matching: find.text('规则已配置')),
+      findsOneWidget,
+      reason: '保存子视图后，认证规则应显示已配置状态',
+    );
+
+    await scrollContentToTop(tester);
+    await tester.tap(find.byKey(const ValueKey('login-global-source-change')));
+    await tester.pumpAndSettle();
+    expect(find.text('选择认证方式'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('login-global-source-dialog')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey('login-global-source-option-external')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('外部认证规则'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('login-global-provider-option-ferrisKey')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('login-global-provider-option-oidc')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('login-global-provider-option-saml')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('login-global-provider-option-ldap')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('login-global-provider-option-ferrisKey')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(
+          const ValueKey('login-global-provider-option-ferrisKey'),
+        ),
+        matching: find.text('规则已配置'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('login-global-source-apply')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('外部认证 · FerrisKey'), findsOneWidget);
+    expect(find.text('全站用户统一跳转 FerrisKey 完成验证。同时保留应急管理员本地登录。'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-global-source-status')),
+        matching: find.text('身份源未配置'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-global-auth-status')),
+        matching: find.text('规则已配置'),
+      ),
+      findsOneWidget,
+    );
+    // 切换外部认证后，本地认证入口仍保留在同一页面。
+    expect(find.text('认证方式'), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-local-provider')), findsOneWidget);
+    expect(find.text('登录方式'), findsNothing);
+
+    await scrollContentTo(
+      tester,
+      find.byKey(const ValueKey('login-external-provider-ferrisKey')),
+    );
+    expect(find.text('当前：FerrisKey'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-external-provider-ferrisKey')),
+        matching: find.text('当前使用'),
+      ),
+      findsOneWidget,
+    );
+
+    await scrollContentToTop(tester);
+    await tester.tap(find.byKey(const ValueKey('login-global-source-change')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('login-global-provider-option-oidc')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('login-global-source-apply')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('外部认证 · OIDC'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-global-auth-status')),
+        matching: find.text('规则待配置'),
+      ),
+      findsOneWidget,
+    );
+    await scrollContentTo(
+      tester,
+      find.byKey(const ValueKey('login-external-provider-oidc')),
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-external-provider-oidc')),
+        matching: find.text('当前使用'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-external-provider-ferrisKey')),
+        matching: find.text('规则已配置'),
+      ),
+      findsOneWidget,
+      reason: '未选中的外部认证源仍保留已配置状态',
+    );
+    for (final provider in ['saml', 'ldap']) {
+      expect(
+        find.byKey(ValueKey('login-external-provider-$provider')),
+        findsOneWidget,
+      );
+    }
+
+    await scrollContentTo(
+      tester,
+      find.byKey(const ValueKey('login-configure-identity-channel')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('login-configure-identity-channel')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(inContent(tester, '身份认证渠道'), isTrue);
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-登录与注册 提供 Passkey 与 MFA 登录方式设置', (tester) async {
+    await openDialog(tester);
+    await tester.tap(find.text('身份认证').hitTestable().first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('login-local-provider')),
+        matching: find.text('设置'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await scrollContentTo(tester, find.text('Passkey / WebAuthn'));
+    expect(find.text('Passkey / WebAuthn'), findsOneWidget);
+    await scrollContentTo(tester, find.text('MFA / TOTP'));
+    expect(find.text('MFA / TOTP'), findsOneWidget);
+
+    final mfaCard = find.ancestor(
+      of: find.text('MFA / TOTP'),
+      matching: find.byType(Card),
+    );
+    await tester.tap(find.descendant(of: mfaCard, matching: find.text('设置')));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(SettingsContentPanel).last;
+    expect(
+      find.descendant(of: dialog, matching: find.text('MFA / TOTP 设置')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('启用 MFA / TOTP')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('管理员可要求成员开启 MFA')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    tester.view.reset();
+  });
+
+  testWidgets('设置-身份认证渠道 提供第三方登录与企业身份源选项卡', (tester) async {
     await openDialog(tester);
 
-    await openChannelPage(tester, 'auth渠道');
+    await openChannelPage(tester, '身份渠道');
 
-    expect(find.text('配置第三方授权连接器凭证；登录与注册方式在「设置 → 登录与注册」中管理。'), findsOneWidget);
+    expect(inContent(tester, '身份认证渠道'), isTrue);
+    for (final tab in ['第三方登录', '企业身份源 / SSO']) {
+      expect(find.text(tab), findsOneWidget, reason: '应有 $tab 选项卡');
+    }
+    expect(find.text('全局身份源'), findsNothing);
+    expect(find.text('账号密码'), findsNothing);
+    expect(find.text('Passkey / WebAuthn'), findsNothing);
     expect(find.text('第三方授权连接器'), findsOneWidget);
     expect(find.text('验证码 / 登录链接'), findsNothing);
     expect(find.text('Google账号登录'), findsOneWidget);
@@ -1307,6 +1773,54 @@ void main() {
     expect(inTelegramLoginDialog('授权回调地址'), findsOneWidget);
     expect(inTelegramLoginDialog('保存配置'), findsOneWidget);
     expect(inTelegramLoginDialog('启用 Telegram 授权登录'), findsNothing);
+
+    await tester.tap(find.byTooltip('返回'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('identity-auth-tab-enterprise')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('企业身份源 / SSO'), findsWidgets);
+    expect(find.text('OIDC'), findsOneWidget);
+    expect(find.text('SAML 2.0'), findsOneWidget);
+    expect(find.text('LDAP / Active Directory'), findsOneWidget);
+    expect(find.text('FerrisKey'), findsWidgets);
+    expect(find.text('ghcr.io/ferriskey/ferriskey'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('integration-provider-configure-FerrisKey')),
+    );
+    await tester.pumpAndSettle();
+
+    dialog = find.byType(SettingsContentPanel);
+    Finder inFerrisKeyDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inFerrisKeyDialog('FerrisKey 配置'), findsOneWidget);
+    expect(inFerrisKeyDialog('服务地址（SERVER_PUBLIC_URL）'), findsOneWidget);
+    expect(inFerrisKeyDialog('Realm'), findsOneWidget);
+    expect(inFerrisKeyDialog('Issuer / Authority'), findsOneWidget);
+    expect(inFerrisKeyDialog('Discovery Endpoint'), findsOneWidget);
+    expect(inFerrisKeyDialog('Client ID'), findsOneWidget);
+    expect(inFerrisKeyDialog('Client Secret'), findsOneWidget);
+    expect(inFerrisKeyDialog('Redirect URI'), findsOneWidget);
+    expect(inFerrisKeyDialog('Scopes'), findsOneWidget);
+    expect(inFerrisKeyDialog('Require PKCE（S256）'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ferriskey-protocol')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SAML 2.0').last);
+    await tester.pumpAndSettle();
+
+    expect(inFerrisKeyDialog('IdP Entity ID'), findsOneWidget);
+    expect(inFerrisKeyDialog('IdP Metadata URL'), findsOneWidget);
+    expect(inFerrisKeyDialog('SP Entity ID'), findsOneWidget);
+    expect(inFerrisKeyDialog('ACS URL'), findsOneWidget);
+    expect(inFerrisKeyDialog('Name ID Format'), findsOneWidget);
+    expect(inFerrisKeyDialog('Want AuthnRequests Signed'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '保存配置'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     tester.view.reset();
   });

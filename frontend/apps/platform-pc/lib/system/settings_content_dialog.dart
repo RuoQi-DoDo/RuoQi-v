@@ -17,6 +17,7 @@ Future<T?> showSystemSettingsPanel<T>(
   required String title,
   required Widget child,
 }) {
+  final nested = _hasSettingsPanelAncestor(context);
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
@@ -43,7 +44,11 @@ Future<T?> showSystemSettingsPanel<T>(
             top: systemSettingsTopBarHeight,
             right: 0,
             bottom: 0,
-            child: SettingsContentPanel(title: title, child: child),
+            child: SettingsContentPanel(
+              title: title,
+              nested: nested,
+              child: child,
+            ),
           ),
         ],
       );
@@ -51,13 +56,26 @@ Future<T?> showSystemSettingsPanel<T>(
   );
 }
 
-/// 内容区尺寸的设置面板：标题条 + 可滚动正文。
+bool _hasSettingsPanelAncestor(BuildContext context) {
+  var nested = false;
+  context.visitAncestorElements((element) {
+    if (element.widget is SettingsContentPanel) {
+      nested = true;
+      return false;
+    }
+    return true;
+  });
+  return nested;
+}
+
+/// 内容区尺寸的设置面板：页面标题区 + 可滚动正文。
 class SettingsContentPanel extends StatelessWidget {
   const SettingsContentPanel({
     super.key,
     required this.title,
     required this.child,
     this.onClose,
+    this.nested = false,
   });
 
   final String title;
@@ -66,52 +84,71 @@ class SettingsContentPanel extends StatelessWidget {
   /// 自定义关闭行为；为空时直接 [Navigator.pop]。
   final VoidCallback? onClose;
 
+  /// 是否由已有设置面板继续打开，用于区分一级 / 二级子视图的返回图标。
+  final bool nested;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ext = theme.extension<RuQiThemeExtension>();
+    final scheme = theme.colorScheme;
+    final close = onClose ?? () => Navigator.of(context).pop();
     return Material(
-      color: theme.colorScheme.surface,
+      color: scheme.surface,
       child: Container(
         decoration: BoxDecoration(
           border: Border(
-            left: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
-            top: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
+            left: BorderSide(color: scheme.outlineVariant, width: 1),
+            top: BorderSide(color: scheme.outlineVariant, width: 1),
           ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              height: 48,
-              padding: const EdgeInsets.only(right: RuQiSpacing.md),
-              color: theme.colorScheme.surfaceContainerLow,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                RuQiSpacing.lg,
+                RuQiSpacing.md,
+                RuQiSpacing.lg,
+                0,
+              ),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: onClose ?? () => Navigator.of(context).pop(),
-                    tooltip: '返回',
-                    icon: Icon(
-                      Icons.arrow_back_rounded,
-                      color:
-                          ext?.inkMuted ?? theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
                   Expanded(
                     child: Text(
                       title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
+                      style: zh(
+                        theme.textTheme.headlineSmall!.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                    ),
+                  ),
+                  const SizedBox(width: RuQiSpacing.md),
+                  Tooltip(
+                    message: '返回',
+                    child: TextButton.icon(
+                      key: ValueKey(
+                        nested
+                            ? 'settings-panel-back-nested'
+                            : 'settings-panel-back-primary',
+                      ),
+                      onPressed: close,
+                      style: RuQiButtonStyles.link(context),
+                      icon: Icon(
+                        nested
+                            ? Icons.chevron_left_rounded
+                            : Icons.arrow_back_rounded,
+                        size: 17,
+                      ),
+                      label: const Text('返回'),
                     ),
                   ),
                 ],
               ),
             ),
-            Divider(height: 1, color: theme.colorScheme.outlineVariant),
             Expanded(child: child),
           ],
         ),

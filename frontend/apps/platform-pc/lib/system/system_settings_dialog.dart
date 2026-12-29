@@ -3,9 +3,15 @@ import 'package:common/common.dart';
 
 import '../bootstrap/data_source.dart';
 
-import 'package:ruoqi_platform_pc/system/channels_module/auth_login_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/ai_channel_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/ecommerce_platform_channel_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/email_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/erp_crm_channel_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/exchange_rate_channel_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/geocoding_channel_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/identity_auth_channel_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/logistics_channel_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/ocr_channel_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/encoding_rules_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/external_channels_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/general_settings_page/index.dart';
@@ -13,9 +19,14 @@ import 'package:ruoqi_platform_pc/system/settings_module/localization_settings_p
 import 'package:ruoqi_platform_pc/system/settings_module/login_registration_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/ott_messages_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/payment_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/payout_channel_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/push_channel_page/index.dart';
 import 'package:ruoqi_platform_pc/system/permissions_module/permission_management_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/sms_settings_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/tax_compliance_channel_page/index.dart';
 import 'package:ruoqi_platform_pc/system/channels_module/timezone_channel_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/translation_channel_page/index.dart';
+import 'package:ruoqi_platform_pc/system/channels_module/webhook_page/index.dart';
 import 'package:ruoqi_platform_pc/system/settings_module/verification_messages_page/index.dart';
 import 'package:ruoqi_platform_pc/system/users_module/roles_page/index.dart';
 import 'package:ruoqi_platform_pc/system/users_module/user_management_page/index.dart';
@@ -81,19 +92,36 @@ const _channelRouteIds = {
   'sms',
   'ott-messages',
   'payment',
+  'identity-auth',
   'auth-login',
   'timezone-channel',
   'exchange-rate-channel',
+  'push-channel',
+  'payout-channel',
+  'webhook',
+  'sso-channel',
+  'logistics-channel',
+  'geocoding-channel',
+  'tax-compliance-channel',
+  'ecommerce-platform-channel',
+  'erp-crm-channel',
+  'translation-channel',
+  'ocr-channel',
+  'ai-channel',
   'external-channels',
 };
 
-typedef SystemSettingsSelectionChanged = void Function(
-  String sectionSlug,
-  String pageRouteId,
-);
+const _channelRouteAliases = {
+  'auth-login': 'identity-auth',
+  'sso-channel': 'identity-auth',
+};
+
+typedef SystemSettingsSelectionChanged =
+    void Function(String sectionSlug, String pageRouteId);
 
 /// 将系统管理板块与页面路由统一规范化为可分享的静态地址。
 String systemSettingsLocation(String sectionSlug, String pageRouteId) {
+  final canonicalPageRouteId = _channelRouteAliases[pageRouteId] ?? pageRouteId;
   final normalizedSectionSlug =
       sectionSlug == 'settings' && _channelRouteIds.contains(pageRouteId)
       ? 'channels'
@@ -101,7 +129,9 @@ String systemSettingsLocation(String sectionSlug, String pageRouteId) {
   final sectionIndex = _sectionSlugs.indexOf(normalizedSectionSlug);
   final safeSectionIndex = sectionIndex < 0 ? 0 : sectionIndex;
   final items = _sections[safeSectionIndex].items;
-  final itemIndex = items.indexWhere((item) => item.routeId == pageRouteId);
+  final itemIndex = items.indexWhere(
+    (item) => item.routeId == canonicalPageRouteId,
+  );
   final safeItemIndex = itemIndex < 0 ? 0 : itemIndex;
   return '/platform/system/'
       '${_sectionSlugs[safeSectionIndex]}/${items[safeItemIndex].routeId}';
@@ -173,7 +203,6 @@ class _SidebarSection {
 final _businessBodies = <String, WidgetBuilder>{
   'ja7Hc6Rku': (_) => const VerificationMessagesBody(),
   '1_d9YGUlp': (_) => const SmsSettingsBody(),
-  'S6BHB6tQQ': (_) => const AuthLoginBody(),
   'Z0K3xYMgZ': (_) => const GeneralSettingsBody(),
   'EDryRTyjx': (_) => const LocalizationBody(),
   'j7jNSg7DW': (_) => const EmailSettingsBody(),
@@ -181,6 +210,18 @@ final _businessBodies = <String, WidgetBuilder>{
   'external-channels': (_) => const ExternalChannelsBody(),
   'timezone-channel': (_) => const TimezoneChannelBody(),
   'exchange-rate-channel': (_) => const ExchangeRateChannelBody(),
+  'identity-auth': (_) => const IdentityAuthBody(),
+  'push-channel': (_) => const PushChannelBody(),
+  'payout-channel': (_) => const PayoutChannelBody(),
+  'webhook': (_) => const WebhookBody(),
+  'logistics-channel': (_) => const LogisticsChannelBody(),
+  'geocoding-channel': (_) => const GeocodingChannelBody(),
+  'tax-compliance-channel': (_) => const TaxComplianceChannelBody(),
+  'ecommerce-platform-channel': (_) => const EcommercePlatformChannelBody(),
+  'erp-crm-channel': (_) => const ErpCrmChannelBody(),
+  'translation-channel': (_) => const TranslationChannelBody(),
+  'ocr-channel': (_) => const OcrChannelBody(),
+  'ai-channel': (_) => const AiChannelBody(),
   'ott-messages': (_) => const OttMessagesBody(),
   'payment-settings': (_) => const PaymentSettingsBody(),
   'StMQ4cWti': (_) => const UsersBody(),
@@ -211,7 +252,7 @@ const _sections = [
     _SidebarItem('本地化', 'localization', 'EDryRTyjx'),
     _SidebarItem('编码规则', 'encoding-rules', 'jOWxGolr4'),
     _SidebarItem('验证消息', 'verification-messages', 'ja7Hc6Rku'),
-    _SidebarItem('登录与注册', 'login-registration', 'login-registration'),
+    _SidebarItem('身份认证', 'login-registration', 'login-registration'),
   ]),
   _SidebarSection('用户', [
     _SidebarItem('用户', 'users', 'StMQ4cWti'),
@@ -228,13 +269,28 @@ const _sections = [
     _SidebarItem('汇率', 'exchange-rate-history', 'zvYxL_RQg'),
   ]),
   _SidebarSection('渠道', [
+    _SidebarItem('身份渠道', 'identity-auth', 'identity-auth'),
     _SidebarItem('电子邮件', 'email', 'j7jNSg7DW'),
     _SidebarItem('短信渠道', 'sms', '1_d9YGUlp'),
     _SidebarItem('OTT渠道', 'ott-messages', 'ott-messages'),
     _SidebarItem('支付渠道', 'payment', 'payment-settings'),
-    _SidebarItem('auth渠道', 'auth-login', 'S6BHB6tQQ'),
+    _SidebarItem('付款渠道', 'payout-channel', 'payout-channel'),
     _SidebarItem('时区渠道', 'timezone-channel', 'timezone-channel'),
     _SidebarItem('汇率渠道', 'exchange-rate-channel', 'exchange-rate-channel'),
+    _SidebarItem('税率合规渠道', 'tax-compliance-channel', 'tax-compliance-channel'),
+    _SidebarItem('翻译渠道', 'translation-channel', 'translation-channel'),
+    _SidebarItem('OCR渠道', 'ocr-channel', 'ocr-channel'),
+    _SidebarItem('AI渠道', 'ai-channel', 'ai-channel'),
+    _SidebarItem('推送渠道', 'push-channel', 'push-channel'),
+    _SidebarItem('Webhook', 'webhook', 'webhook'),
+    _SidebarItem('地理编码渠道', 'geocoding-channel', 'geocoding-channel'),
+    _SidebarItem('物流渠道', 'logistics-channel', 'logistics-channel'),
+    _SidebarItem(
+      '电商平台集成渠道',
+      'ecommerce-platform-channel',
+      'ecommerce-platform-channel',
+    ),
+    _SidebarItem('ERP/CRM系统渠道', 'erp-crm-channel', 'erp-crm-channel'),
     _SidebarItem('其他渠道', 'external-channels', 'external-channels'),
   ]),
   _SidebarSection('语言', [
@@ -323,6 +379,21 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
     _notifySelection();
   }
 
+  void _openIdentityChannel() {
+    final sectionIndex = _sections.indexWhere(
+      (section) => section.label == '渠道',
+    );
+    final itemIndex = _sections[sectionIndex].items.indexWhere(
+      (item) => item.routeId == 'identity-auth',
+    );
+    if (itemIndex < 0) return;
+    setState(() {
+      _sectionIndex = sectionIndex;
+      _itemIndex = itemIndex;
+    });
+    _notifySelection();
+  }
+
   Widget? _bodyFor(BuildContext context, _SidebarItem item) {
     if (item.routeId == 'login-registration') {
       return LoginRegistrationBody(
@@ -334,6 +405,7 @@ class _SystemSettingsDialogState extends State<_SystemSettingsDialog> {
             _selectItem(index);
           }
         },
+        onOpenIdentityChannel: _openIdentityChannel,
       );
     }
     if (item.prototypeId == 'c11sjQSJ1') {
